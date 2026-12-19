@@ -17,12 +17,16 @@ main{max-width:920px;margin:0 auto;padding:18px 16px 50px}
 header{text-align:center;padding:22px 0 6px;position:relative}
 .logo{font-family:Jua,sans-serif;font-size:clamp(44px,11vw,84px);line-height:1;margin:0;letter-spacing:-1px;color:#ffd23f;text-shadow:0 5px 0 #b3541e,0 10px 24px rgba(0,0,0,.4)}
 .en{font-family:Jua,sans-serif;letter-spacing:6px;font-size:15px;color:#c9b8ff;margin-top:6px}
-.motto{margin:14px auto 0;max-width:520px;font-size:15px;opacity:.9}
+.motto{margin:14px auto 0;max-width:560px;font-size:17px;opacity:.9}
 .motto small{display:block;opacity:.65;font-size:12px}
-.who{display:grid;grid-template-columns:160px 1fr;gap:16px;align-items:center;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.12);border-radius:22px;padding:16px;margin:22px 0}
-.who canvas{width:160px;height:170px;border-radius:18px;background:linear-gradient(#86ccff,#fff2cf 70%,#f0c27e 70%)}
-.who label{display:grid;gap:4px;font-size:14px}
-.who input{font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:2px solid #4d4590;background:#221c55;color:#fff}
+.who{display:block;gap:16px;align-items:center;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.12);border-radius:22px;padding:16px;margin:22px 0}
+.chs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.chs button{border:4px solid rgba(255,255,255,.15);border-radius:20px;background:#2c2566;color:#fff;padding:10px;display:flex;align-items:center;gap:10px;font-size:26px}
+.chs button.on{border-color:#ffd23f;background:#3d3488}
+.chs i{width:74px;height:100px;background-size:600% 100%;background-position:0 0;background-repeat:no-repeat;flex:0 0 auto}
+.chs small{display:block;font-family:"Gowun Dodum",sans-serif;font-size:14px;opacity:.75}
+.who label{display:grid;gap:6px;font-size:17px}
+.who input{font:inherit;font-size:22px;padding:10px 12px;border-radius:12px;border:2px solid #4d4590;background:#221c55;color:#fff}
 .who input:focus{outline:3px solid #ffd23f}
 .sw{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
 .sw button{width:38px;height:38px;border-radius:50%;border:3px solid transparent}
@@ -30,24 +34,26 @@ header{text-align:center;padding:22px 0 6px;position:relative}
 .hats button{width:auto;height:auto;border-radius:12px;padding:6px 10px;background:#2c2566;color:#fff;font-size:14px;border:2px solid transparent}
 .hats button.on{border-color:#ffd23f;background:#3d3488}
 .worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-.wc{display:block;text-decoration:none;border-radius:24px;padding:20px;color:#2b2340;position:relative;overflow:hidden;min-height:230px;box-shadow:0 7px 0 rgba(0,0,0,.3);transition:transform .15s}
+.wc{display:block;text-decoration:none;border-radius:24px;padding:20px;color:#2b2340;position:relative;overflow:hidden;min-height:260px;box-shadow:0 7px 0 rgba(0,0,0,.3);transition:transform .15s}
 .wc:hover{transform:translateY(-3px)}
 .wc h2{font-family:Jua,sans-serif;font-weight:400;font-size:36px;margin:0;line-height:1.1}
-.wc .d{font-size:15px;opacity:.85}
-.wc .tagl{display:inline-block;margin-top:8px;font-family:Jua,sans-serif;background:rgba(255,255,255,.8);border-radius:10px;padding:2px 10px;font-size:14px}
+.wc .d{font-size:17px;opacity:.9}
+.wc .tagl{display:inline-block;margin-top:8px;font-family:Jua,sans-serif;background:rgba(255,255,255,.85);border-radius:10px;padding:2px 10px;font-size:16px}
 .wc .go{position:absolute;left:20px;bottom:16px;font-family:Jua,sans-serif;font-size:20px;background:#2b2340;color:#ffd23f;border-radius:14px;padding:8px 16px}
 .wc .pr{position:absolute;right:16px;bottom:18px;font-family:Jua,sans-serif;font-size:15px;color:#2b2340;background:rgba(255,255,255,.85);border-radius:10px;padding:3px 10px}
-.land{background:linear-gradient(170deg,#86ccff 0 52%,#f0c27e 52%)}
-.world{background:linear-gradient(170deg,#3d2b72 0 55%,#4b4688 55%);color:#fff}
+.land{background:url(img/bg1.jpg) center 30%/cover}
+.world{background:url(img/bg4.jpg) center 40%/cover;color:#fff}.world h2,.world .d{text-shadow:0 2px 6px rgba(0,0,0,.6)}.land h2{color:#2b2340;text-shadow:0 2px 0 #fff}.land .d{background:rgba(255,255,255,.75);display:inline-block;border-radius:8px;padding:0 8px}
 .world .tagl{color:#2b2340}
-.wc svg{position:absolute;right:10px;top:70px;width:170px;height:120px}
-.thisweek{text-align:center;margin:22px 0 8px;font-size:15px;opacity:.9}
+.wc .art{position:absolute;right:8px;bottom:56px;height:150px;pointer-events:none}
+.wc .art2{position:absolute;right:120px;bottom:60px;height:60px;pointer-events:none}
+.wc .go{display:flex;align-items:center;gap:8px}.wc .go img{width:30px;height:30px}
+.thisweek{text-align:center;margin:22px 0 8px;font-size:17px;opacity:.9}
 .thisweek b{font-family:Jua,sans-serif;font-weight:400;color:#ffd23f;font-size:20px;display:block}
-details{background:rgba(255,255,255,.07);border-radius:16px;padding:12px 16px;margin-top:18px;font-size:15px}
+details{background:rgba(255,255,255,.07);border-radius:16px;padding:12px 16px;margin-top:18px;font-size:16px}
 summary{font-family:Jua,sans-serif;font-size:17px;cursor:pointer}
 details li{margin:4px 0}
 footer{text-align:center;font-size:12px;opacity:.55;margin-top:26px}
-@media (max-width:520px){.who{grid-template-columns:1fr}.who canvas{margin:0 auto}}
+@media (max-width:520px){.wc .art{height:120px}.wc .art2{display:none}}
 </style>
 </head>
 <body>
@@ -58,16 +64,13 @@ footer{text-align:center;font-size:12px;opacity:.55;margin-top:26px}
   <p class="motto">"그러므로 우리가 흔들리지 않는 나라를 받았은즉"<small>히브리서 12장 28절 · 착한이웃교회 키움키즈 · 키움유스</small></p>
 </header>
 
-<section class="who" aria-label="내 캐릭터 만들기">
-  <canvas id="pv" width="320" height="340" aria-label="내 캐릭터 미리보기"></canvas>
-  <div>
-    <label>내 이름 (별명도 좋아요, 6글자까지)
-      <input id="nm" maxlength="6" autocomplete="off" placeholder="예: 하은">
-    </label>
-    <div style="font-size:14px;margin-top:10px">옷 색</div>
-    <div class="sw" id="cols"></div>
-    <div style="font-size:14px">꾸미기</div>
-    <div class="sw hats" id="hats"></div>
+<section class="who" aria-label="내 캐릭터">
+  <label>내 이름 (별명도 좋아요, 6글자까지)
+    <input id="nm" maxlength="6" autocomplete="off" placeholder="예: 하은">
+  </label>
+  <div class="chs" id="chs">
+    <button type="button" data-c="boy"><i style="background-image:url(img/hero_boy.png)"></i><span>하늘<small>파란 띠 탐험가</small></span></button>
+    <button type="button" data-c="girl"><i style="background-image:url(img/hero_girl.png)"></i><span>온유<small>노란 리본 탐험가</small></span></button>
   </div>
 </section>
 
@@ -76,15 +79,15 @@ footer{text-align:center;font-size:12px;opacity:.55;margin-top:26px}
 <div class="worlds">
   <a class="wc land" href="land.html" id="goLand">
     <h2>키움랜드</h2><div class="d">초등부 · 달리며 모으는 말씀 런</div>
-    <span class="tagl">점프! 슬라이드! 말씀 조각 모으기</span>
-    <svg viewBox="0 0 170 120" aria-hidden="true"><path d="M0 100h170v20H0z" fill="#c98f4f"/><circle cx="60" cy="58" r="16" fill="#ffe0c2"/><rect x="48" y="72" width="24" height="20" rx="8" fill="#ff6b8b"/><path d="M110 40l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffd23f" stroke="#e09b00" stroke-width="2"/><path d="M140 70l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffd23f"/><rect x="118" y="84" width="40" height="16" rx="6" fill="#fff4c2" stroke="#e0a100" stroke-width="2"/></svg>
-    <span class="go">달리러 가기 ›</span><span class="pr" id="prL"></span>
+    <span class="tagl">주차마다 3단계 · 기록 저장 · 자랑하기</span>
+    <canvas class="art" id="artLc" width="171" height="232" aria-hidden="true"></canvas><img class="art2" src="img/i_coin.png" alt="">
+    <span class="go"><img src="img/u_play.png" alt="">달리러 가기</span><span class="pr" id="prL"></span>
   </a>
   <a class="wc world" href="world.html" id="goWorld">
     <h2 style="color:#ffd23f">키움월드</h2><div class="d">중고등부 · 퀘스트로 떠나는 성경 탐험</div>
-    <span class="tagl">NPC · 퀘스트 · 레벨 업</span>
-    <svg viewBox="0 0 170 120" aria-hidden="true"><rect x="10" y="80" width="70" height="10" rx="5" fill="#7b74c4"/><rect x="90" y="50" width="70" height="10" rx="5" fill="#7b74c4"/><path d="M128 50V10" stroke="#8a5a2b" stroke-width="4"/><circle cx="40" cy="58" r="13" fill="#ffe0c2"/><rect x="30" y="68" width="20" height="14" rx="6" fill="#3a86ff"/><text x="128" y="40" font-size="26" text-anchor="middle" fill="#ffd23f" font-family="Jua">!</text><circle cx="128" cy="24" r="0"/><path d="M150 14l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#fff6c4"/></svg>
-    <span class="go">탐험하러 가기 ›</span><span class="pr" id="prW"></span>
+    <span class="tagl">주차마다 3단계 · 퀘스트 · 레벨 업</span>
+    <img class="art" src="img/i_portal.png" alt=""><img class="art2" src="img/n_moses.png" alt="" style="height:110px;right:130px">
+    <span class="go"><img src="img/u_map.png" alt="">탐험하러 가기</span><span class="pr" id="prW"></span>
   </a>
 </div>
 
@@ -92,8 +95,8 @@ footer{text-align:center;font-size:12px;opacity:.55;margin-top:26px}
   <summary>선생님·부모님께</summary>
   <ul>
     <li>매주 주일 설교 말씀으로 한 판(스테이지)이 열립니다. 지금은 대림절 1~4주가 들어 있습니다.</li>
-    <li>키움랜드(초등부)는 달리기 게임입니다. 완주 뒤 말씀 퀴즈와 선포를 마치면 도장을 받습니다.</li>
-    <li>키움월드(중고등부)는 퀘스트 게임입니다. 성경 인물에게 퀘스트를 받아 말씀을 따라가고, 마지막에 선포로 맵을 클리어합니다.</li>
+    <li>키움랜드(초등부)는 달리기 게임입니다. 주차마다 새싹(쉬움)·나무(보통)·열매(어려움) 3단계가 있고, 완주 뒤 말씀 퀴즈와 선포를 마치면 도장을 받습니다. 최고 기록이 저장되고, 기록 카드를 친구에게 보내 도전할 수 있습니다.</li>
+    <li>키움월드(중고등부)는 퀘스트 게임입니다. 주차마다 3단계 지역이 포털로 이어집니다. 화면 아래 '지금 할 일'과 노란 화살표를 따라가면 됩니다. 마지막에 선포로 맵을 클리어합니다.</li>
     <li>채팅이나 회원가입이 없습니다. 이름과 기록은 이 기기에만 저장되고 서버로 보내지 않습니다.</li>
     <li>성경 구절은 개역개정입니다.</li>
   </ul>
@@ -105,27 +108,25 @@ footer{text-align:center;font-size:12px;opacity:.55;margin-top:26px}
 <script>
 (() => {
   const S = U.S, $ = id => document.getElementById(id);
-  const pv = $("pv"), g = pv.getContext("2d");
-  if (!S.name) $("nm").value = ""; else $("nm").value = S.name;
+    if (!S.name) $("nm").value = ""; else $("nm").value = S.name;
   $("nm").addEventListener("input", e => { S.name = e.target.value.trim().slice(0, 6); U.save(); });
-  $("cols").innerHTML = U.COLORS.map(c => `<button type="button" aria-label="색" data-c="${c}" style="background:${c}" class="${c === S.col ? "on" : ""}"></button>`).join("");
-  $("cols").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.col = b.dataset.c; U.save(); $("cols").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
-  $("hats").innerHTML = U.HATS.map((h, i) => `<button type="button" data-h="${i}" class="${i === S.hat ? "on" : ""}">${h}</button>`).join("");
-  $("hats").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.hat = +b.dataset.h; U.save(); $("hats").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
+  S.char = S.char || "boy";
+  const setC = () => { $("chs").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.c === S.char)); };
+  $("chs").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.char = b.dataset.c; U.save(); setC(); };
+  setC();
   const wk = UNS.weeks[U.currentWeek() - 1];
   $("tw").innerHTML = `이번 주 말씀 · ${wk.label} (${wk.day})<b>${U.esc(wk.title)}</b>${U.esc(wk.text)}`;
   const nl = UNS.weeks.filter(w => (S.land[w.id] || {}).stamp).length, nw = UNS.weeks.filter(w => (S.world.w[w.id] || {}).clear).length;
   $("prL").textContent = `도장 ${nl}/${UNS.weeks.length}`; $("prW").textContent = `Lv.${S.world.lv} · 클리어 ${nw}/${UNS.weeks.length}`;
   const need = e => { if (!S.name) { e.preventDefault(); $("nm").focus(); $("nm").placeholder = "먼저 이름을 적어 주세요!"; $("nm").style.borderColor = "#ffd23f"; } };
   $("goLand").onclick = need; $("goWorld").onclick = need;
+  const lc = $("artLc"), lg = lc.getContext("2d"); const imB = new Image(), imG = new Image(); imB.src = "img/hero_boy.png"; imG.src = "img/hero_girl.png";
   function loop(t) {
-    g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 160, 170);
-    g.fillStyle = "rgba(0,0,0,.15)"; g.beginPath(); g.ellipse(80, 140, 30, 6, 0, 0, 7); g.fill();
-    U.hero(g, 80, 138, { col: S.col, hat: S.hat, dir: 1, pose: "idle", t: t / 1000, s: 1.7 });
-    if (S.name) U.nameTag(g, 80, 156, S.name);
+    const im = S.char === "girl" ? imG : imB, cw = S.char === "girl" ? 174 : 171;
+    if (im.complete && im.naturalWidth) { lg.clearRect(0, 0, 171, 232); const f = Math.floor(t / 110) % 4; lg.drawImage(im, f * cw, 0, cw, im.height, 0, 232 - im.height * 171 / cw, 171, im.height * 171 / cw); }
     requestAnimationFrame(loop);
   }
-  (document.fonts ? document.fonts.load("20px Jua") : Promise.resolve()).finally(() => requestAnimationFrame(loop));
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>

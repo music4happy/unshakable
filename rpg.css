@@ -327,3 +327,6 @@ body.layedit #lpad .dpad button{pointer-events:none}
 .srvs .srv small{padding-right:40px}
 .srvs .srv.off small{padding-right:0}
 @media (max-height:520px){.tmenu{grid-template-columns:1fr}.logo{top:4%}}
+
+body.touch #lpad,body.touch #rpad{grid-area:ctrl;grid-row:4;grid-column:1;height:var(--ch);align-self:stretch}
+body.touch #rpad{background:none}

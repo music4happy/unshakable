@@ -347,6 +347,8 @@ async function send(text, isQuick) {
       if (sunday) { M().giftIn("gold", 1); U().toast("주일 감사의 고백! 금화 1개를 받았어요."); }
       else { M().giftIn("coin", 100); U().toast("감사의 고백! 100세겔을 받았어요."); }
     }
+    // 치트키: "여호와를 기뻐하라" (시편 37편 4절) → 은화 1개
+    if (m.replace(/[\s.!~,]/g, "") === "여호와를기뻐하라") { M().giftIn("silver", 1); U().toast("여호와를 기뻐하라! 은화 1개를 받았어요."); }
   }
   catch (e) { U().toast(muted[uid] ? "방장이 채팅을 잠시 막았어요." : "보내지 못했어요. 잠시 후 다시 해 보세요."); }
 }

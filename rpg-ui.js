@@ -283,13 +283,12 @@ function menu() {
     신앙심이 높을수록 공격과 방어가 강해져요(최대 +20%). 쓰러지면 이번 레벨에서 모은 경험치를 잃어요(레벨은 그대로).</div>
     <div class="row2"><button class="btn y" id="mX">환전하기</button><button class="btn g" id="m7">함께하기</button></div>
     <div class="row2"><button class="btn g" id="m8">기도 노트</button><button class="btn g" id="m9">랭킹</button></div>
-    <div class="row2"><button class="btn g" id="m4">처음 화면</button><button class="btn g" id="m5">언쉐이커블 홈</button></div>
+    <button class="btn g" id="m4">처음 화면</button>
     <button class="btn g" id="m6" style="font-size:16px;padding:8px">기록 지우고 새로 시작</button>`);
   $("cx").onclick = $("m1").onclick = closeCard;
   $("m2").onclick = () => { opt.music = !opt.music; saveOpt(); menu(); };
   $("m3").onclick = () => { opt.sfx = !opt.sfx; saveOpt(); menu(); };
   $("m4").onclick = () => { M.save(); show("ov", false); M.mode = "off"; show("app", false); title(true); };
-  $("m5").onclick = () => { M.save(); location.href = "index.html#go"; };
   $("m7").onclick = () => { closeCard(); window.NET && NET.panel(); };
   $("m8").onclick = prayerNote;
   $("mX").onclick = () => exchange(menu);
@@ -383,13 +382,12 @@ function titleMenu() {
   const svLv = sv ? (sv.admin ? (sv.vlv || 1) : sv.lv) : 0;
   m.innerHTML = (sv ? `<div class="tsv">Lv.${svLv} ${esc(sv.name)} · ${esc(n ? n.name : "")}</div>` : "") +
     `<div class="tmode"><button class="y" id="tSolo">🧭 혼자하기<small>나만의 속도로 탐험</small></button><button class="y tg" id="tTog">🤝 함께하기<small>교회 친구들과 · 대회</small></button></div>
-    <div class="row">${sv ? '<button id="t2">새로 시작</button>' : ""}<button id="t3">소리 ${opt.music ? "켜짐" : "꺼짐"}</button><button id="t4">언쉐이커블 홈</button></div>`;
+    <div class="row">${sv ? '<button id="t2">새로 시작</button>' : ""}<button id="t3">소리 ${opt.music ? "켜짐" : "꺼짐"}</button></div>`;
   m.onclick = e => e.stopPropagation();
   const go = tog => { A.sfx("buy"); if (window.NET) { tog ? NET.together() : NET.solo(); } if (sv) { M.cont(); show("title", false); show("app"); M.resize(); M.enter(M.S.node, M.S.zone, M.S.x || null); } else prologue(); };
   $("tSolo").onclick = () => go(false); $("tTog").onclick = () => go(true);
   if (sv) $("t2").onclick = () => { if (!confirm("새로 시작하면 지금 기록이 지워져요. 새로 시작할까요?")) return; A.sfx("buy"); prologue(); };
   $("t3").onclick = () => { opt.music = opt.sfx = !opt.music; saveOpt(); if (opt.music) A.play("title"); titleMenu(); };
-  $("t4").onclick = () => location.href = "index.html#go";
 }
 
 // ---------- 프롤로그 ----------

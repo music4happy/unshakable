@@ -4,108 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14123a">
-<title>언쉐이커블 · 착한이웃교회 온라인 성경 탐험</title>
-<meta name="description" content="착한이웃교회 키움유스의 온라인 성경 탐험. 키움월드에서 친구들과 함께 구약 성경을 여행해요.">
-<meta property="og:title" content="언쉐이커블 · 온라인 성경 탐험">
-<meta property="og:description" content="흔들리지 않는 나라를 받았은즉 (히브리서 12장 28절) · 키움월드">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<style>
-body{background:radial-gradient(120% 70% at 50% 0,#3d2b72 0,#14123a 60%) fixed;color:#fff;min-height:100%}
-main{max-width:920px;margin:0 auto;padding:18px 16px 50px}
-header{text-align:center;padding:22px 0 6px;position:relative}
-.logo{font-family:Jua,sans-serif;font-size:clamp(44px,11vw,84px);line-height:1;margin:0;letter-spacing:-1px;color:#ffd23f;text-shadow:0 5px 0 #b3541e,0 10px 24px rgba(0,0,0,.4)}
-.en{font-family:Jua,sans-serif;letter-spacing:6px;font-size:15px;color:#c9b8ff;margin-top:6px}
-.motto{margin:14px auto 0;max-width:560px;font-size:17px;opacity:.9}
-.motto small{display:block;opacity:.65;font-size:12px}
-.who{display:block;gap:16px;align-items:center;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.12);border-radius:22px;padding:16px;margin:22px 0}
-.chs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.chs button{border:4px solid rgba(255,255,255,.15);border-radius:20px;background:#2c2566;color:#fff;padding:10px;display:flex;align-items:center;gap:10px;font-size:26px}
-.chs button.on{border-color:#ffd23f;background:#3d3488}
-.chs i{width:74px;height:100px;background-size:600% 100%;background-position:0 0;background-repeat:no-repeat;flex:0 0 auto}
-.chs small{display:block;font-family:"Gowun Dodum",sans-serif;font-size:14px;opacity:.75}
-.who label{display:grid;gap:6px;font-size:17px}
-.who input{font:inherit;font-size:22px;padding:10px 12px;border-radius:12px;border:2px solid #4d4590;background:#221c55;color:#fff}
-.who input:focus{outline:3px solid #ffd23f}
-.sw{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
-.sw button{width:38px;height:38px;border-radius:50%;border:3px solid transparent}
-.sw button.on{border-color:#fff;box-shadow:0 0 0 3px #ffd23f}
-.hats button{width:auto;height:auto;border-radius:12px;padding:6px 10px;background:#2c2566;color:#fff;font-size:14px;border:2px solid transparent}
-.hats button.on{border-color:#ffd23f;background:#3d3488}
-.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-.wc{display:block;text-decoration:none;border-radius:24px;padding:20px;color:#2b2340;position:relative;overflow:hidden;min-height:260px;box-shadow:0 7px 0 rgba(0,0,0,.3);transition:transform .15s}
-.wc:hover{transform:translateY(-3px)}
-.wc h2{font-family:Jua,sans-serif;font-weight:400;font-size:36px;margin:0;line-height:1.1}
-.wc .d{font-size:17px;opacity:.9}
-.wc .tagl{display:inline-block;margin-top:8px;font-family:Jua,sans-serif;background:rgba(255,255,255,.85);border-radius:10px;padding:2px 10px;font-size:16px}
-.wc .go{position:absolute;left:20px;bottom:16px;font-family:Jua,sans-serif;font-size:20px;background:#2b2340;color:#ffd23f;border-radius:14px;padding:8px 16px}
-.wc .pr{position:absolute;right:16px;bottom:18px;font-family:Jua,sans-serif;font-size:15px;color:#2b2340;background:rgba(255,255,255,.85);border-radius:10px;padding:3px 10px}
-.land{background:url(img/bg1.jpg) center 30%/cover}
-.world{background:url(img/bg4.jpg) center 40%/cover;color:#fff}.world h2,.world .d{text-shadow:0 2px 6px rgba(0,0,0,.6)}.land h2{color:#2b2340;text-shadow:0 2px 0 #fff}.land .d{background:rgba(255,255,255,.75);display:inline-block;border-radius:8px;padding:0 8px}
-.world .tagl{color:#2b2340}
-.wc .art{position:absolute;right:8px;bottom:56px;height:150px;pointer-events:none}
-.wc .art2{position:absolute;right:120px;bottom:60px;height:60px;pointer-events:none}
-.wc .go{display:flex;align-items:center;gap:8px}.wc .go img{width:30px;height:30px}
-.thisweek{text-align:center;margin:22px 0 8px;font-size:17px;opacity:.9}
-.thisweek b{font-family:Jua,sans-serif;font-weight:400;color:#ffd23f;font-size:20px;display:block}
-details{background:rgba(255,255,255,.07);border-radius:16px;padding:12px 16px;margin-top:18px;font-size:16px}
-summary{font-family:Jua,sans-serif;font-size:17px;cursor:pointer}
-details li{margin:4px 0}
-footer{text-align:center;font-size:12px;opacity:.55;margin-top:26px}
-@media (max-width:520px){.wc .art{height:120px}.wc .art2{display:none}}
-
-.enter{display:block;margin:34px auto 0;font-family:Jua,sans-serif;font-size:30px;background:#ffd23f;color:#2b2340;border:0;border-radius:22px;padding:16px 54px;box-shadow:0 7px 0 #b3541e;cursor:pointer}
-.enter:active{transform:translateY(4px);box-shadow:0 3px 0 #b3541e}
-.splash{min-height:70vh;display:flex;flex-direction:column;justify-content:center}
-.splash .logo{font-size:clamp(56px,15vw,110px)}
-.soon{filter:grayscale(.35);cursor:default}.soon:hover{transform:none}
-.soon .go{background:#6b6488;color:#fff}
-#pick{display:none}
-body.in #pick{display:block}body.in .splash{min-height:auto}body.in .enter{display:none}
-.pickh{font-family:Jua,sans-serif;text-align:center;font-size:24px;margin:20px 0 14px;color:#ffd23f}
-</style>
+<title>키움월드 · 언쉐이커블</title>
+<meta name="description" content="착한이웃교회 다음세대의 온라인 성경 탐험. 키움월드에서 친구들과 함께 구약 성경을 여행해요.">
+<meta property="og:title" content="키움월드 · 언쉐이커블">
+<meta property="og:description" content="그러므로 우리가 흔들리지 않는 나라를 받았은즉 (히브리서 12장 28절)">
+<meta http-equiv="refresh" content="0; url=world.html">
+<script>location.replace("world.html" + location.search + location.hash.replace("#go", ""));</script>
+<style>body{margin:0;background:#120f2e;color:#ffd23f;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}a{color:#ffd23f}</style>
 </head>
-<body>
-<main>
-<header class="splash">
-  <h1 class="logo">언쉐이커블</h1>
-  <div class="en">UNSHAKABLE · 온라인 성경 탐험</div>
-  <p class="motto">"그러므로 우리가 흔들리지 않는 나라를 받았은즉"<small>히브리서 12장 28절 · 착한이웃교회 키움키즈 · 키움유스</small></p>
-  <button class="enter" id="enterB">들어가기</button>
-</header>
-
-<section id="pick">
-
-<div class="worlds">
-  <a class="wc world" href="world.html" id="goWorld">
-    <h2 style="color:#ffd23f">키움월드</h2><div class="d">중고등부 · 구약 성경 RPG</div>
-    <span class="tagl">친구와 함께 · 직업 · 장비 · 대회 · 레벨 업</span>
-    <img class="art" src="img/i_portal.png" alt=""><img class="art2" src="img/n_moses.png" alt="" style="height:110px;right:130px">
-    <span class="go"><img src="img/u_map.png" alt="">탐험하러 가기</span><span class="pr" id="prW"></span>
-  </a>
-</div>
-
-<details>
-  <summary>선생님·부모님께</summary>
-  <ul>
-    <li>키움월드(중고등부)는 구약 성경 RPG입니다. 직업을 고르고 캐릭터를 꾸민 뒤 지도를 따라 출애굽 여정을 여행합니다. 지역을 마치면 말씀 정리와 기도 제목 쓰기가 있습니다.</li>
-    <li>게임을 시작하면 교회 방(코드 AMEN7)에 자동으로 들어가, 같은 시간에 접속한 친구들과 함께 싸우고 이야기할 수 있습니다. 회원가입은 없고, 게임 속 이름만 보입니다.</li>
-    <li>채팅은 욕설이 자동으로 가려지고 전화번호 등은 막히며, 대화는 30초 뒤 사라집니다. 방장(선생님)은 음소거·내보내기·채팅 잠금을 할 수 있습니다.</li>
-    <li>성경 구절은 개역개정입니다.</li>
-  </ul>
-</details>
-</section>
-<footer>착한이웃교회 · 천안 백석동 · 언쉐이커블</footer>
-</main>
-<script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const go = () => { document.body.classList.add("in"); $("pick").scrollIntoView({ behavior: "smooth", block: "start" }); };
-  $("enterB").onclick = () => { go(); history.replaceState(null, "", "#go"); };
-  if (location.hash === "#go") document.body.classList.add("in");
-  $("prW").textContent = (() => { try { const r = JSON.parse(localStorage.getItem("unshakable-rpg-v1") || "null"); return r && r.cls ? `Lv.${r.admin ? (r.vlv || 1) : r.lv} ${r.name}` : "새 모험 시작"; } catch (e) { return ""; } })();
-})();
-</script>
-</body>
+<body><a href="world.html">키움월드로 가기</a></body>
 </html>

@@ -33,7 +33,7 @@ function hud() {
   $("fpB").style.width = (100 * S.fp / SS.fp) + "%"; $("fpT").textContent = `신앙심 ${Math.floor(S.fp)}/${SS.fp} · 힘 +${Math.round(M.fb() * 100)}%`;
   $("xpB").style.width = (100 * S.exp / M.need(S.lv)) + "%"; $("xpT").textContent = `EXP ${S.exp}/${M.need(S.lv)}`;
   $("coinT").innerHTML = `${S.coin}${S.gold || S.silver ? `<small> · 은${S.silver || 0} · 금${S.gold || 0}</small>` : ""}`;
-  const food = ["bread", "figs", "pomegranate", "honey"].reduce((a, k) => a + (S.inv[k] || 0), 0); $("eatT").textContent = food; const ep = $("eatPT"); if (ep) ep.textContent = food;
+  const food = ["bread", "figs", "pomegranate", "honey"].reduce((a, k) => a + (S.inv[k] || 0), 0); $("eatT").textContent = food; 
   const fk = JSON.stringify([S.look, S.eq.head]); if (fk !== faceKey) { faceKey = fk; drawFace($("faceC")); }
 }
 let tk = 0;
@@ -490,9 +490,9 @@ function bindPads() {
 }
 
 // ---------- 화면·조작 설정 (버튼 크기, 글자 크기, 화면 크기, 버튼 위치) ----------
-const LAYK = "unshakable-layout";
+const LAYK = "unshakable-layout2";
 let layEdit = false;
-const MOVABLE = () => [["lpad", $("lpad")], ["atk", $("atkB")], ["jump", $("jmB")], ["skill", $("skB")], ["skill2", $("sk2B")], ["act", $("actB")], ["eat", $("eatP")], ["chat", $("chatBtn")]].filter(x => x[1]);
+const MOVABLE = () => [["lpad", document.querySelector("#lpad .dpad")], ["atk", $("atkB")], ["jump", $("jmB")], ["skill", $("skB")], ["skill2", $("sk2B")], ["act", $("actB")]].filter(x => x[1]);
 function loadLay() { try { return JSON.parse(localStorage.getItem(LAYK) || "{}"); } catch (e) { return {}; } }
 function applyView() {
   const r = document.documentElement.style;
@@ -500,6 +500,7 @@ function applyView() {
   window.VIEWZ = opt.view || 1;
   const L = loadLay();
   MOVABLE().forEach(([k, el]) => { const p = L[k]; el.classList.toggle("moved", !!p); if (p) { el.style.left = p.x + "%"; el.style.top = p.y + "%"; } else { el.style.left = el.style.top = ""; } });
+  const cbn = $("chatBtn"), hud = $("hud"); if (cbn && hud && cbn.parentNode !== hud) hud.insertBefore(cbn, $("menuB"));
   M.resize && M.resize();
 }
 function settings() {
@@ -510,7 +511,7 @@ function settings() {
     ${row("글자 크기", "fs", [[0.9, "작게"], [1, "보통"], [1.15, "크게"], [1.3, "아주 크게"]])}
     ${row("화면 크기", "view", [[0.85, "넓게 보기"], [1, "보통"], [1.15, "크게 보기"], [1.3, "아주 크게"]])}
     <div class="row2" style="margin-top:12px"><button class="btn y" id="layB">버튼 위치 바꾸기</button><button class="btn g" id="layR">버튼 위치 처음대로</button></div>
-    <p class="small">'버튼 위치 바꾸기'를 누르면 공격·점프·기술·방향키·먹기·채팅 버튼을 손가락으로 끌어서 원하는 곳에 둘 수 있어요. 설정은 이 기기에만 저장돼요.</p>
+    <p class="small">'버튼 위치 바꾸기'를 누르면 아래 버튼 칸 안에서 공격·점프·기술·대화·방향키를 손가락으로 끌어 원하는 곳에 둘 수 있어요. 설정은 이 기기에만 저장돼요.</p>
     <button class="btn g" id="setBack">돌아가기</button>`);
   $("cx").onclick = closeCard; $("setBack").onclick = menu;
   $("cd").querySelectorAll("[data-o]").forEach(b => b.onclick = () => { opt[b.dataset.o] = +b.dataset.v; saveOpt(); applyView(); settings(); });
@@ -521,11 +522,12 @@ function layoutEdit() {
   if (!document.body.classList.contains("touch")) { document.body.classList.add("touch"); M.resize(); }
   layEdit = true; pause(); document.body.classList.add("layedit");
   const bar = document.createElement("div"); bar.id = "layBar"; bar.innerHTML = `<span>버튼을 끌어서 옮겨요</span><button id="layDone">완료</button>`; document.body.append(bar);
-  const L = loadLay(); const cb = $("chatBtn"); if (cb) cb.dataset.wasHidden = cb.hidden ? "1" : ""; if (cb) cb.hidden = false;
+  const L = loadLay(); const cb = null;
   const offs = [];
   MOVABLE().forEach(([k, el]) => {
     const down = e => { e.preventDefault(); e.stopPropagation(); const r = el.getBoundingClientRect(); const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-      const mv = ev => { const x = Math.max(3, Math.min(97, (ev.clientX - dx) / innerWidth * 100)), y = Math.max(8, Math.min(97, (ev.clientY - dy) / innerHeight * 100)); L[k] = { x: +x.toFixed(1), y: +y.toFixed(1) }; el.classList.add("moved"); el.style.left = L[k].x + "%"; el.style.top = L[k].y + "%"; };
+      const box = $("rpad").getBoundingClientRect(), hw = r.width / 2 / box.width * 100, hh = r.height / 2 / box.height * 100;
+      const mv = ev => { const x = Math.max(hw, Math.min(100 - hw, (ev.clientX - dx - box.left) / box.width * 100)), y = Math.max(hh, Math.min(100 - hh, (ev.clientY - dy - box.top) / box.height * 100)); L[k] = { x: +x.toFixed(1), y: +y.toFixed(1) }; el.classList.add("moved"); el.style.left = L[k].x + "%"; el.style.top = L[k].y + "%"; };
       const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
       addEventListener("pointermove", mv); addEventListener("pointerup", up); };
     el.addEventListener("pointerdown", down, true); offs.push(() => el.removeEventListener("pointerdown", down, true));

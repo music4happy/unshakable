@@ -325,7 +325,7 @@ function ui() {
   const st = $("stage"); if (!st) return;
   const pill = el("netPill", "button"); pill.hidden = !joined;
   if (joined) { pill.innerHTML = `${code === HOME ? esc(SRVNAME) : "방 <b>" + esc(code) + "</b>"} · ${Math.max(1, Object.keys(members).length)}명${muted[uid] ? " · 채팅 막힘" : ""}`; pill.onclick = () => panel(); }
-  const cb = el("chatBtn", "button"); cb.hidden = !joined || chatOpen; cb.innerHTML = "💬<small>채팅</small>"; cb.classList.add("padlike"); cb.onclick = openChat;
+  const cb = el("chatBtn", "button"); cb.hidden = !joined || chatOpen; cb.innerHTML = "💬<small>채팅</small>"; { const hud = $("hud"); if (hud && cb.parentNode !== hud) hud.insertBefore(cb, $("menuB")); } cb.onclick = openChat;
   const pf = el("partyF"); const ids = joined ? partyIds() : [];
   pf.hidden = !ids.length;
   if (ids.length) {

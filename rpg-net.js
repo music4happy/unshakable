@@ -339,7 +339,10 @@ async function send(text, isQuick) {
   const msg = { u: uid, n: cleanName(M().S.name), m: m.slice(0, 60), t: TS(), q: !!isQuick };
   if (chatTab === "party" && (myPt() || partyIds().length)) msg.p = myPt() || uid;
   up["chat/" + key] = msg; up["last/" + uid] = TS();
-  try { await room.update(up); myChat.push(key); room.child("chat/" + key).onDisconnect().remove(); }
+  try { await room.update(up); myChat.push(key); room.child("chat/" + key).onDisconnect().remove();
+    // 치트키: "하나님 감사합니다" → 금화 1개
+    if (m.replace(/[\s.!~,]/g, "") === "하나님감사합니다") { M().giftIn("gold", 1); U().toast("감사의 고백! 금화 1개를 받았어요."); }
+  }
   catch (e) { U().toast(muted[uid] ? "방장이 채팅을 잠시 막았어요." : "보내지 못했어요. 잠시 후 다시 해 보세요."); }
 }
 

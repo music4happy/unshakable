@@ -129,19 +129,23 @@ function shop(kind, npc) {
     } else {
       const ids = Object.keys(R.ITEMS).filter(id => R.ITEMS[id].slot === slot && R.ITEMS[id].tier <= tierNow());
       list = ids.map(id => {
-        const it = R.ITEMS[id], p = M.price(id), have = (S.inv[id] || 0) + (S.eq[it.slot] === id ? 1 : 0), can = M.canUse(id) || slot === "food";
-        const b = slot === "food" ? `<button data-buy="${id}" ${S.coin < p ? "disabled" : ""}>사기</button>` :
-          S.eq[it.slot] === id ? `<button class="g" disabled>입는 중</button>` : S.inv[id] && can ? `<button data-eq="${id}">입기</button>` : (it.slot === "weapon" && !M.CLS().wt.includes(it.wt)) ? `<button class="g" disabled>못 씀</button>` : `<button data-buy="${id}" ${S.coin < p ? "disabled" : ""}>사기</button>`;
-        return `<div class="it ${S.eq[it.slot] === id ? "eq" : ""} ${can ? "" : "no"}"><img src="img/e_${id}.png" alt=""><div><b>${esc(it.name)}</b>${have ? ` <span class="tag">가짐 ${have}</span>` : ""}<small>${statTxt(it)}${it.desc ? " · " + esc(it.desc) : ""}</small><small>${reqTxt(id)}</small></div><div style="text-align:right"><div class="pr">${p}세겔</div>${b}</div></div>`;
+        const it = R.ITEMS[id], c = M.cost(id), have = M.owned(id), can = M.canUse(id) || slot === "food";
+        const cn = c.cur === "coin" ? `${c.n}세겔` : c.cur === "silver" ? `🥈 은화 ${c.n}` : `🥇 금화 ${c.n}`;
+        const buyB = `<button data-buy="${id}" ${M.afford(id) ? "" : "disabled"}>사기</button>`;
+        const other = it.slot === "weapon" && !M.CLS().wt.includes(it.wt);
+        const b = slot === "food" ? buyB : [
+          S.eq[it.slot] === id ? `<button class="g" disabled>입는 중</button>` : S.inv[id] && can ? `<button data-eq="${id}">입기</button>` : "",
+          have >= 3 ? `<button class="g" disabled>최대 3개</button>` : buyB].join("");
+        return `<div class="it ${S.eq[it.slot] === id ? "eq" : ""} ${can ? "" : "no"}"><img src="img/e_${id}.png" alt=""><div><b>${esc(it.name)}</b>${have ? ` <span class="tag">가짐 ${have}${slot === "food" ? "" : "/3"}</span>` : ""}<small>${statTxt(it)}${it.desc ? " · " + esc(it.desc) : ""}</small><small>${reqTxt(id)}${other ? " · 선물용으로 살 수 있어요" : ""}</small></div><div style="text-align:right"><div class="pr">${cn}</div>${b}</div></div>`;
       }).join("");
       if (tierNow() < 2 && slot !== "food") list += `<p class="small">더 좋은 물건은 다음 마을에서 팔아요.</p>`;
     }
-    card(`<button class="x" id="cx">✕</button><div class="shead"><img src="img/${N.img}.png" alt=""><div><h2 style="margin:0">${esc(N.name)}</h2><div class="small">${esc(N.idle)}</div></div><div class="mny"><img src="img/i_coin.png" alt="">${S.coin}<button id="shEx" class="exb">환전</button></div></div>
+    card(`<button class="x" id="cx">✕</button><div class="shead"><img src="img/${N.img}.png" alt=""><div><h2 style="margin:0">${esc(N.name)}</h2><div class="small">${esc(N.idle)}</div></div><div class="mny"><img src="img/i_coin.png" alt="">${S.coin} · 🥈${S.silver || 0} · 🥇${S.gold || 0}<button id="shEx" class="exb">환전</button></div></div>
       <div class="tabs">${tabs.map((t, i) => `<button data-tab="${i}" class="${i === tab ? "on" : ""}">${t[0]}</button>`).join("")}</div><div class="ilist">${list}</div>
       ${M.SS.disc ? `<p class="small">귀족 할인 ${Math.round(M.SS.disc * 100)}% 적용 중</p>` : ""}`, true);
     $("cx").onclick = closeCard; $("shEx").onclick = () => exchange(() => shop(kind, npc));
     $("cd").querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = +b.dataset.tab; render(); });
-    $("cd").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const id = b.dataset.buy; if (M.buy(id)) { toast(`${R.ITEMS[id].name}을(를) 샀어요!`); if (R.ITEMS[id].slot !== "food" && M.canUse(id) && !M.S.eq[R.ITEMS[id].slot]) M.equip(id); } else toast("세겔이 모자라요"); render(); });
+    $("cd").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const id = b.dataset.buy; const r = M.buy(id); if (r === true) { toast(`${R.ITEMS[id].name}을(를) 샀어요!`); if (R.ITEMS[id].slot !== "food" && M.canUse(id) && !M.S.eq[R.ITEMS[id].slot]) M.equip(id); } else if (r === "max") toast("같은 물건은 3개까지만 가질 수 있어요"); else toast({ coin: "세겔", silver: "은화", gold: "금화" }[M.cost(id).cur] + "이(가) 모자라요. 환전해 보세요"); render(); });
     $("cd").querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { M.equip(b.dataset.eq); render(); });
     $("cd").querySelectorAll("[data-sell]").forEach(b => b.onclick = () => { const v = M.sell(b.dataset.sell); if (v) toast(`${v}세겔을 받았어요`); render(); });
   };
@@ -306,29 +310,43 @@ function dead(lost) {
 
 // ---------- 지도 ----------
 let mapSel = null, mapFromTitle = false;
+let mapPg = null;
 function map(fromTitle) {
   mapFromTitle = !!fromTitle; pause(); M.save && M.save();
   const S = M.S; show("mapv"); A.sfx("pop");
   $("mSub").textContent = `Lv.${M.showLv()} ${S.name} · ${S.coin}세겔`;
   const fc = document.createElement("canvas"); fc.width = fc.height = 96; drawFace(fc, 1.1, 1.3);
   document.documentElement.style.setProperty("--me", `url(${fc.toDataURL()})`);
+  // 지도 두 장: 출애굽(여리고까지) · 가나안(여리고 이후, 여리고를 클리어하면 보임)
+  const JI = R.NODES.findIndex(n => n.id === "jericho");
+  const curI = R.NODES.findIndex(n => n.id === (mapSel || S.node));
+  if (mapPg == null) mapPg = curI > JI ? 1 : 0;
+  const cnOpen = !!S.clear.jericho || !!S.admin;
+  const NS = mapPg ? R.NODES.slice(JI) : R.NODES.slice(0, JI + 1);
+  const XY = n => mapPg ? [(n.x - 0.5) * 2, n.y * 2] : [n.x, n.y];
+  $("mbox").classList.toggle("cn", !!mapPg);
+  let tb = $("mTabs"); if (!tb) { tb = document.createElement("div"); tb.id = "mTabs"; tb.className = "mtabs"; $("mbox").parentNode.insertBefore(tb, $("mbox")); }
+  tb.innerHTML = `<button class="${mapPg ? "" : "on"}" data-pg="0">출애굽 지도</button><button class="${mapPg ? "on" : ""}" data-pg="1">가나안 지도${cnOpen ? "" : " 🔒"}</button>`;
+  tb.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { mapPg = +b.dataset.pg; A.sfx("pop"); map(mapFromTitle); });
+  let cover = $("mCover"); if (!cover) { cover = document.createElement("div"); cover.id = "mCover"; cover.className = "mcover"; $("mbox").append(cover); }
+  cover.hidden = !(mapPg && !cnOpen); cover.innerHTML = "<b>🔒</b><p>여리고 성을 무너뜨리면<br>가나안 지도가 열려요</p>";
   const svg = $("msvg"); let lines = "";
   [1, 2, 3].forEach(ch => { const ns = R.NODES.filter(n => n.ch === ch); const all = R.NODES; 
     for (let i = 0; i < all.length - 1; i++) { const a = all[i], b = all[i + 1]; const open = M.unlocked(b.id); lines += `<line x1="${a.x * 1000}" y1="${a.y * 1000}" x2="${b.x * 1000}" y2="${b.y * 1000}" stroke="${open ? "#fff3c4" : "rgba(60,40,20,.55)"}" stroke-width="${open ? 6 : 4}" stroke-dasharray="${open ? "14 10" : "6 10"}" stroke-linecap="round"/>`; } });
   svg.innerHTML = lines.split("</line>").slice(0, R.NODES.length - 1).join("");
-  svg.innerHTML = (() => { let s = ""; for (let i = 0; i < R.NODES.length - 1; i++) { const a = R.NODES[i], b = R.NODES[i + 1], open = M.unlocked(b.id); s += `<line x1="${a.x * 1000}" y1="${a.y * 1000}" x2="${b.x * 1000}" y2="${b.y * 1000}" stroke="${open ? "#fff3c4" : "rgba(60,40,20,.6)"}" stroke-width="${open ? 6 : 4}" stroke-dasharray="${open ? "14 10" : "6 10"}" stroke-linecap="round"/>`; } return s; })();
+  svg.innerHTML = mapPg && !cnOpen ? "" : (() => { let s = ""; for (let i = 0; i < NS.length - 1; i++) { const a = NS[i], b = NS[i + 1], open = M.unlocked(b.id), [ax, ay] = XY(a), [bx, by] = XY(b); s += `<line x1="${ax * 1000}" y1="${ay * 1000}" x2="${bx * 1000}" y2="${by * 1000}" stroke="${open ? "#fff3c4" : "rgba(60,40,20,.6)"}" stroke-width="${open ? 6 : 4}" stroke-dasharray="${open ? "14 10" : "6 10"}" stroke-linecap="round"/>`; } return s; })();
   const pins = $("mpins"); pins.innerHTML = "";
-  R.NODES.forEach(n => {
+  (mapPg && !cnOpen ? [] : NS).forEach(n => {
     const b = document.createElement("button"); const un = M.unlocked(n.id), cl = S.clear[n.id], here = M.node && M.node.id === n.id && !fromTitle || (fromTitle && S.node === n.id);
     b.className = `pin ${n.kind === "town" ? "town" : ""} ${cl ? "clear" : ""} ${un ? "" : "lock"} ${here ? "here" : ""}`;
-    b.style.left = n.x * 100 + "%"; b.style.top = n.y * 100 + "%";
+    { const [px, py] = XY(n); b.style.left = px * 100 + "%"; b.style.top = py * 100 + "%"; }
     b.innerHTML = `<i>${!un ? '<img src="img/u_lock.png" alt="잠김">' : cl ? "✓" : n.kind === "town" ? "⌂" : "!"}</i><span>${esc(n.name)}</span>`;
     b.onclick = () => { mapSel = n.id; A.sfx("pop"); info(); pins.querySelectorAll(".pin").forEach(p => p.classList.toggle("sel", p === b)); };
     if (n.id === (mapSel || S.node)) b.classList.add("sel");
     pins.append(b);
   });
-  mapSel = mapSel || S.node; info();
-  $("mClose").onclick = () => { show("mapv", false); if (mapFromTitle) { M.enter(S.node, S.zone, S.x || null); show("app"); M.resize(); } else resume(); };
+  mapSel = mapSel || S.node; if (!NS.some(n => n.id === mapSel)) mapSel = NS[0].id; info();
+  $("mClose").onclick = () => { mapPg = null; show("mapv", false); if (mapFromTitle) { M.enter(S.node, S.zone, S.x || null); show("app"); M.resize(); } else resume(); };
 }
 function info() {
   const S = M.S, n = M.NODE(mapSel); const ch = R.CH.find(c => c.id === n.ch); const un = M.unlocked(n.id);

@@ -223,8 +223,8 @@ function dropCard() {
   const g = M(), S = g.S, R = window.RPG;
   const items = Object.keys(S.inv).filter(id => R.ITEMS[id] && S.inv[id] > 0);
   U().card(`<button class="x" id="dfX">✕</button><h2>바닥에 떨구기</h2><p>떨군 물건은 <b>지금 있는 곳 바닥</b>에 놓이고, 같은 방의 누구나 그 위로 걸어가면 주울 수 있어요. 10분이 지나면 사라져요.</p><p>세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0}</p>
-    <div class="ctm">${[10, 50, 100, 500].map(n => `<button data-k="coin" data-n="${n}">${n}세겔</button>`).join("")}<button data-k="silver" data-n="1">은화 1</button><button data-k="gold" data-n="1">금화 1</button></div>
-    <div class="nlist">${items.map(id => `<div class="nm"><span><b>${esc(R.ITEMS[id].name)}</b> ×${S.inv[id]}</span><button data-k="${id}" data-n="1">1개 떨구기</button></div>`).join("") || "<p>떨굴 아이템이 없어요.</p>"}</div><button class="btn g" id="dfB">돌아가기</button>`);
+    <div class="ctm">${[10, 50, 100, 500].map(n => `<button data-k="coin" data-n="${n}" ${S.coin < n ? "disabled" : ""}>${n}세겔</button>`).join("")}${[1, 5].map(n => `<button data-k="silver" data-n="${n}" ${(S.silver || 0) < n ? "disabled" : ""}>은화 ${n}</button>`).join("")}${[1, 5].map(n => `<button data-k="gold" data-n="${n}" ${(S.gold || 0) < n ? "disabled" : ""}>금화 ${n}</button>`).join("")}</div>
+    <div class="nlist">${items.map(id => `<div class="nm"><span><b>${esc(R.ITEMS[id].name)}</b> ×${S.inv[id]}</span><button data-k="${id}" data-n="1">1개</button>${S.inv[id] >= 5 ? `<button data-k="${id}" data-n="5">5개</button>` : ""}${S.inv[id] > 1 ? `<button data-k="${id}" data-n="${S.inv[id]}">모두(${S.inv[id]})</button>` : ""}</div>`).join("") || "<p>떨굴 아이템이 없어요.</p>"}</div><button class="btn g" id="dfB">돌아가기</button>`);
   $("dfX").onclick = () => U().closeCard(); $("dfB").onclick = () => panel();
   document.querySelectorAll("#cd [data-k]").forEach(b => b.onclick = async () => { if (await dropOut(b.dataset.k, +b.dataset.n)) U().closeCard(); });
 }
@@ -298,8 +298,8 @@ function giftCard(u) {
   const g = M(), S = g.S, R = window.RPG; const nm = (members[u] || {}).n || "친구";
   const items = Object.keys(S.inv).filter(id => R.ITEMS[id] && S.inv[id] > 0);
   U().card(`<button class="x" id="gfX">✕</button><h2>${esc(nm)}에게 선물하기</h2><p>세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0}</p>
-    <div class="ctm">${[10, 50, 100, 500].map(n => `<button data-k="coin" data-n="${n}">${n}세겔</button>`).join("")}<button data-k="silver" data-n="1">은화 1</button><button data-k="gold" data-n="1">금화 1</button></div>
-    <div class="nlist">${items.map(id => `<div class="nm"><span><b>${esc(R.ITEMS[id].name)}</b> ×${S.inv[id]}</span><button data-k="${id}" data-n="1">1개 주기</button></div>`).join("") || "<p>줄 수 있는 아이템이 없어요.</p>"}</div><button class="btn g" id="gfB">돌아가기</button>`);
+    <div class="ctm">${[10, 50, 100, 500].map(n => `<button data-k="coin" data-n="${n}" ${S.coin < n ? "disabled" : ""}>${n}세겔</button>`).join("")}${[1, 5].map(n => `<button data-k="silver" data-n="${n}" ${(S.silver || 0) < n ? "disabled" : ""}>은화 ${n}</button>`).join("")}${[1, 5].map(n => `<button data-k="gold" data-n="${n}" ${(S.gold || 0) < n ? "disabled" : ""}>금화 ${n}</button>`).join("")}</div>
+    <div class="nlist">${items.map(id => `<div class="nm"><span><b>${esc(R.ITEMS[id].name)}</b> ×${S.inv[id]}</span><button data-k="${id}" data-n="1">1개</button>${S.inv[id] >= 5 ? `<button data-k="${id}" data-n="5">5개</button>` : ""}${S.inv[id] > 1 ? `<button data-k="${id}" data-n="${S.inv[id]}">모두(${S.inv[id]})</button>` : ""}</div>`).join("") || "<p>줄 수 있는 아이템이 없어요.</p>"}</div><button class="btn g" id="gfB">돌아가기</button>`);
   $("gfX").onclick = () => U().closeCard(); $("gfB").onclick = () => panel();
   document.querySelectorAll("#cd [data-k]").forEach(b => b.onclick = async () => { if (await gift(u, b.dataset.k, +b.dataset.n)) giftCard(u); });
 }
@@ -347,6 +347,8 @@ async function send(text, isQuick) {
       if (sunday) { M().giftIn("gold", 1); U().toast("주일 감사의 고백! 금화 1개를 받았어요."); }
       else { M().giftIn("coin", 100); U().toast("감사의 고백! 100세겔을 받았어요."); }
     }
+    // 치트키: "예수님이 가라사대 클리어" → 지금 미션 완료, "예수님이 가라사대 레벨업" → 레벨 1 올림
+    { const mk = m.replace(/[\s.!~,]/g, ""); if (mk === "예수님이가라사대클리어") M().cheatClear(); if (mk === "예수님이가라사대레벨업") M().cheatLv(); }
     // 치트키: "여호와를 기뻐하라" (시편 37편 4절) → 은화 1개
     if (m.replace(/[\s.!~,]/g, "") === "여호와를기뻐하라") { M().giftIn("silver", 1); U().toast("여호와를 기뻐하라! 은화 1개를 받았어요."); }
   }

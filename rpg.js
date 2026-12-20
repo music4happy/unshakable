@@ -568,6 +568,9 @@ function complete(q, skipLines) {
   if (skipLines || !q.doneLines) { if (q.doneLines && skipLines && q.type !== "talk") return UI().say(q.turnIn || q.giver, q.doneLines, fin); return fin(); }
   UI().say(q.turnIn || q.giver, q.doneLines, fin);
 }
+// 치트키: 지금 미션 클리어, 레벨 업
+function cheatClear() { const q = curQ(); if (!q) { toast("이곳의 미션은 이미 다 끝났어요."); return false; } return partyDone(q.id, "예수님 말씀"); }
+function cheatLv() { if (!S || !P) return false; if (S.admin) S.vexp = Math.max(S.vexp || 0, need(S.vlv || 1)); else S.exp = Math.max(S.exp, need(S.lv)); gainExp(0); save(); UI().hud(); return true; }
 // 연합 친구가 같은 퀘스트를 끝내면 나도 완료 (지금 하고 있는 퀘스트가 같을 때만)
 function partyDone(id, from) {
   if (!S || !P) return false; const q = curQ(); if (!q || q.id !== id || qs(id) === 3) return false;
@@ -1013,9 +1016,24 @@ function equip(id) { const it = R.ITEMS[id]; if (!it || !S.inv[id] || !canUse(id
 function unequip(slot) { const id = S.eq[slot]; if (!id || slot === "weapon") return false; S.inv[id] = (S.inv[id] || 0) + 1; delete S.eq[slot]; recalc(); A && A.sfx("equip"); save(); UI().hud(); return true; }
 const price = id => Math.max(1, Math.round(R.ITEMS[id].price * (R.ITEMS[id].slot === "food" ? 1 : 1.5) * (1 - SS.disc)));
 const wealth = () => S.coin + 500 * (S.silver || 0) + 1000 * (S.gold || 0);
-function buy(id, n = 1) { const p = price(id) * n; if (wealth() < p) { A && A.sfx("no"); return false; }
-  while (S.coin < p && (S.silver || 0) > 0) { S.silver--; S.coin += 500; } while (S.coin < p && (S.gold || 0) > 0) { S.gold--; S.coin += 1000; }
-  S.coin -= p; S.inv[id] = (S.inv[id] || 0) + n; A && A.sfx("buy"); save(); UI().hud(); return true; }
+// 값: 처음 마을(0단계)·음식은 세겔, 엘림부터 파는 물건(1~2단계)은 은화, 고급(3단계)은 금화
+const VAL = { coin: 1, silver: 500, gold: 1000 };
+function cost(id) { const it = R.ITEMS[id], p = price(id);
+  if (it.slot === "food" || !it.tier) return { cur: "coin", n: p };
+  if (it.tier <= 2) return { cur: "silver", n: Math.max(1, Math.ceil(p / 150)) };
+  return { cur: "gold", n: Math.max(1, Math.ceil(p / 600)) }; }
+const owned = id => (S.inv[id] || 0) + (S.eq[R.ITEMS[id].slot] === id ? 1 : 0);
+const afford = (id, n = 1) => { const c = cost(id); return wealth() >= c.n * n * VAL[c.cur]; };
+function pay(cur, n) {
+  if (cur === "coin") { while (S.coin < n && (S.silver || 0) > 0) { S.silver--; S.coin += 500; } while (S.coin < n && (S.gold || 0) > 0) { S.gold--; S.coin += 1000; } S.coin -= n; return; }
+  S.silver = S.silver || 0; S.gold = S.gold || 0;
+  if (cur === "silver") { while (S.silver < n && S.gold > 0) { S.gold--; S.silver += 2; } while (S.silver < n) { S.coin -= 500; S.silver++; } S.silver -= n; return; }
+  while (S.gold < n && S.silver >= 2) { S.silver -= 2; S.gold++; } while (S.gold < n && S.silver > 0 && S.coin >= 500) { S.silver--; S.coin -= 500; S.gold++; } while (S.gold < n) { S.coin -= 1000; S.gold++; } S.gold -= n;
+}
+function buy(id, n = 1) { const it = R.ITEMS[id], c = cost(id);
+  if (it.slot !== "food" && owned(id) + n > 3) { A && A.sfx("no"); return "max"; }
+  if (!afford(id, n)) { A && A.sfx("no"); return false; }
+  pay(c.cur, c.n * n); S.inv[id] = (S.inv[id] || 0) + n; A && A.sfx("buy"); save(); UI().hud(); return true; }
 function sell(id) { if (!S.inv[id]) return false; S.inv[id]--; if (!S.inv[id]) delete S.inv[id]; const v = Math.max(1, Math.floor(R.ITEMS[id].price * 0.4)); S.coin += v; A && A.sfx("coin"); save(); UI().hud(); return v; }
 // ---------- 무술대회 시합장 ----------
 let arenaHp = null;
@@ -1118,7 +1136,7 @@ function newGame(o) {
 function cont() { S = load(); if (!S) return false; if (!S.eq.weapon) S.eq.weapon = CLS().start.weapon; recalc(); if (S.hp <= 0) S.hp = SS.hp; return true; }
 
 return {
-  boot, sim, enter, travel, partyDone, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
+  boot, sim, enter, travel, cheatClear, cheatLv, partyDone, cost, afford, owned, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
   get S() { return S; }, get SS() { return SS; }, get P() { return P; }, get node() { return node; }, get zi() { return zi; }, get mode() { return mode; }, set mode(v) { mode = v; },
   get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename, showLv, showExp, setServer, get server() { return SRV; }
 };

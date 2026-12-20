@@ -128,7 +128,9 @@ const ITEMS = {
   bread: { slot: "food", name: "떡", hp: 40, price: 8, tier: 0 },
   figs: { slot: "food", name: "무화과", hp: 90, price: 20, tier: 0 },
   pomegranate: { slot: "food", name: "석류", hp: 170, price: 40, tier: 1 },
-  honey: { slot: "food", name: "꿀", fp: 50, price: 25, tier: 0, desc: "신앙심 +50" }
+  honey: { slot: "food", name: "꿀", fp: 50, price: 25, tier: 0, desc: "신앙심 +50" },
+  grain: { slot: "food", name: "볶은 곡식", hp: 30, fp: 40, price: 15, tier: 0, desc: "신앙심 +40, HP +30 (룻기 2장 14절)" },
+  raisin: { slot: "food", name: "건포도 송이", fp: 120, price: 60, tier: 1, desc: "신앙심 +120 (사무엘상 25장 18절)" },
 };
 const WT_NAME = { melee: "칼·막대기", spear: "창", bow: "활", sling: "물매", magic: "지팡이" };
 

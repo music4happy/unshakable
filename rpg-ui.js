@@ -534,6 +534,7 @@ function layoutEdit() {
 }
 
 function start() {
+  if (window.PHONE_OK === false) return; // 휴대폰 전용
   M.boot(); bindPads(); applyView(); addEventListener("resize", () => setTimeout(applyView, 50));
   const cb = document.querySelector("#hud .coin, .coin"); if (cb) { cb.style.cursor = "pointer"; cb.title = "환전하기"; cb.onclick = () => { if (M.mode === "play") exchange(); }; }
   ["map", "i_cloud", "bg_elim", "bg4", "bg2", "bg1", "bg_sea"].forEach(n => M.img(n));

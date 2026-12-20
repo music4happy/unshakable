@@ -51,6 +51,24 @@
   </div>
 </div>
 
+<!-- 휴대폰 전용 안내 -->
+<div id="pcOnly" hidden style="position:fixed;inset:0;z-index:99;background:radial-gradient(120% 80% at 50% 0,#3d2b72 0,#14123a 65%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:'Gowun Dodum',sans-serif">
+  <div style="font-family:Jua,sans-serif;font-size:56px;color:#ffd23f;text-shadow:0 4px 0 #b3541e">언쉐이커블</div>
+  <p style="font-size:22px;margin:16px 0 6px">언쉐이커블은 <b style="color:#ffd23f">휴대폰</b>에서만 할 수 있어요.</p>
+  <p style="font-size:17px;opacity:.8;margin:0 0 18px">휴대폰 카메라로 아래 QR 코드를 찍어 들어오세요.</p>
+  <img alt="QR 코드" width="220" height="220" style="background:#fff;padding:10px;border-radius:16px" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&amp;data=https%3A%2F%2Fmusic4happy.github.io%2Funshakable%2F">
+  <p style="font-size:16px;margin-top:14px;opacity:.85">music4happy.github.io/unshakable</p>
+</div>
+<script>
+(function () {
+  var q = location.search, touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+  var phoneUA = /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent);
+  var shortSide = Math.min(screen.width, screen.height);
+  window.PHONE_OK = /[?&]pc=1/.test(q) || (touch && (phoneUA || shortSide <= 820));
+  if (!window.PHONE_OK) document.getElementById("pcOnly").hidden = false;
+})();
+</script>
+
 <!-- 타이틀 -->
 <div id="title" class="scr">
   <canvas id="tcv"></canvas>

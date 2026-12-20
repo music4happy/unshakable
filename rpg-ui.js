@@ -379,11 +379,14 @@ function title(back) {
 function titleMenu() {
   const m = $("tmenu"), sv = M.load(); show("tmenu");
   const n = sv && M.NODE(sv.node);
-  m.innerHTML = (sv ? `<button class="y" id="t1">이어하기<br><small style="font-size:15px">Lv.${sv.lv} ${esc(sv.name)} · ${esc(n ? n.name : "")}</small></button>` : "") +
-    `<button class="${sv ? "" : "y"}" id="t2">새로 시작</button><div class="row"><button id="t3">소리 ${opt.music ? "켜짐" : "꺼짐"}</button><button id="t4">언쉐이커블 홈</button></div>`;
+  const svLv = sv ? (sv.admin ? (sv.vlv || 1) : sv.lv) : 0;
+  m.innerHTML = (sv ? `<div class="tsv">Lv.${svLv} ${esc(sv.name)} · ${esc(n ? n.name : "")}</div>` : "") +
+    `<div class="tmode"><button class="y" id="tSolo">🧭 혼자하기<small>나만의 속도로 탐험</small></button><button class="y tg" id="tTog">🤝 함께하기<small>교회 친구들과 · 대회</small></button></div>
+    <div class="row">${sv ? '<button id="t2">새로 시작</button>' : ""}<button id="t3">소리 ${opt.music ? "켜짐" : "꺼짐"}</button><button id="t4">언쉐이커블 홈</button></div>`;
   m.onclick = e => e.stopPropagation();
-  if (sv) $("t1").onclick = () => { A.sfx("buy"); M.cont(); show("title", false); show("app"); M.resize(); M.enter(M.S.node, M.S.zone, M.S.x || null); };
-  $("t2").onclick = () => { if (sv && !confirm("새로 시작하면 지금 기록이 지워져요. 새로 시작할까요?")) return; A.sfx("buy"); prologue(); };
+  const go = tog => { A.sfx("buy"); if (window.NET) { tog ? NET.together() : NET.solo(); } if (sv) { M.cont(); show("title", false); show("app"); M.resize(); M.enter(M.S.node, M.S.zone, M.S.x || null); } else prologue(); };
+  $("tSolo").onclick = () => go(false); $("tTog").onclick = () => go(true);
+  if (sv) $("t2").onclick = () => { if (!confirm("새로 시작하면 지금 기록이 지워져요. 새로 시작할까요?")) return; A.sfx("buy"); prologue(); };
   $("t3").onclick = () => { opt.music = opt.sfx = !opt.music; saveOpt(); if (opt.music) A.play("title"); titleMenu(); };
   $("t4").onclick = () => location.href = "index.html#go";
 }

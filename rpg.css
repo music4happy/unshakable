@@ -253,3 +253,16 @@ body.touch.ls #rpad{grid-template:repeat(3,62px)/repeat(2,70px)}
 .exn button{border:0;border-radius:10px;padding:6px 12px;font-weight:700;background:rgba(255,255,255,.15);color:inherit;font-size:15px}
 .exn button.on{background:#ffd34d;color:#3a2600}
 .mny .exb{margin-left:6px;border:0;border-radius:8px;padding:3px 8px;background:#ffd34d;color:#3a2600;font-weight:800;font-size:13px;cursor:pointer}
+
+/* 혼자하기 · 함께하기 */
+.tmenu{width:min(440px,90vw)}
+.tsv{text-align:center;font-size:16px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+.tmode{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tmode button{font-size:24px;padding:14px 8px;line-height:1.2}
+.tmode button small{display:block;font-size:13px;opacity:.8;margin-top:4px}
+.tmode button.tg{background:linear-gradient(#9fe3ff,#4aa8f0)}
+.hub{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 12px}
+.hub .hb1{border:0;border-radius:16px;padding:14px 10px;background:linear-gradient(#ffe27a,#f6b93b);color:#2b2340;box-shadow:0 4px 0 rgba(0,0,0,.25);cursor:pointer;text-align:center}
+.hub .hb1.g{background:#ece8ff}
+.hub .hb1 b{display:block;font-size:20px}.hub .hb1 small{display:block;font-size:13px;opacity:.75;margin-top:3px}
+@media (max-height:480px){.tmode button{font-size:19px;padding:9px 6px}.tmode button small{display:none}}

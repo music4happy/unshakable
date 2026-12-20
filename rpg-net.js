@@ -188,7 +188,26 @@ function memUpdate(force) {
 }
 setInterval(tick, 200);
 setInterval(() => { memUpdate(); pruneChat(); if (pendingRoom && M() && M().mode === "play") { const c = pendingRoom; pendingRoom = null; panel(c); }
-  else if (!joined && !homeTried && !pendingRoom && !homeOff() && M() && M().mode === "play" && M().S && M().S.cls) { homeTried = true; join(HOME).catch(() => {}); } }, 2000);
+  else if (!joined && !homeTried && !pendingRoom && !homeOff() && M() && M().mode === "play" && M().S && M().S.cls) { homeTried = true; join(HOME).then(() => { if (wantHub) { wantHub = false; hub(); } }).catch(e => { if (wantHub) { wantHub = false; U().toast(e.message || "교회 방에 들어가지 못했어요."); panel(); } }); } }, 2000);
+// ---------- 함께하기 화면 (대회·친구·채팅을 한눈에) ----------
+let wantHub = false;
+function together() { setHome("on"); homeTried = false; wantHub = true; }
+function solo() { setHome("off"); homeTried = true; wantHub = false; if (joined) leave(true); }
+function hub() {
+  if (!joined) { panel(); return; }
+  const n = Object.keys(members).length;
+  U().card(`<button class="x" id="hbX">✕</button><h2>함께하기</h2><p>방 <b>${esc(code)}</b> · 지금 <b>${n}명</b>이 함께 있어요</p>
+    <div class="hub">
+      <button class="hb1" id="hbQ"><b>📖 신앙대회</b><small>말씀 퀴즈 5문제 · 1~3등 상금</small></button>
+      <button class="hb1" id="hbM"><b>⚔️ 무술대회</b><small>1:1 · 2:2 · 3:3 · 시합장 5곳</small></button>
+      <button class="hb1 g" id="hbF"><b>👥 친구 · 연합</b><small>누가 있는지 보고 연합 맺기 · 선물</small></button>
+      <button class="hb1 g" id="hbC"><b>💬 채팅</b><small>대화는 30초 뒤 사라져요</small></button>
+    </div>
+    <button class="btn" id="hbG">함께 탐험하기</button>`);
+  $("hbX").onclick = $("hbG").onclick = () => U().closeCard();
+  $("hbQ").onclick = () => contest(); $("hbM").onclick = () => contest();
+  $("hbF").onclick = () => panel(); $("hbC").onclick = () => { U().closeCard(); openChat(); };
+}
 
 // ---------- 함께 싸우기 ----------
 function hit(id, d, r) { if (!joined || role !== "guest") return; room.child("hit/" + zone).push({ u: uid, i: String(id), d: Math.round(d), r: r || 1, c: TS() }).catch(() => {}); }
@@ -401,7 +420,7 @@ function bindPanel() {
 
 // 시작할 때: 버튼, 단축키, 방 링크
 function boot() {
-  const nb = $("netB"); if (nb) nb.onclick = () => { if (M().mode === "play") panel(); };
+  const nb = $("netB"); if (nb) nb.onclick = () => { if (M().mode === "play") { if (joined) hub(); else panel(); } };
   addEventListener("keydown", e => {
     if (!joined || M().mode !== "play") return;
     if (e.key === "Enter" && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); e.stopImmediatePropagation(); openChat(); }
@@ -560,7 +579,7 @@ async function prayers() {
 }
 
 return {
-  create, join, leave, panel, gift, claimJubilee, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
+  create, join, leave, panel, gift, claimJubilee, hub, together, solo, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
   role: () => role, others: others4ai, get joined() { return joined; }, get code() { return code; }, get uid() { return uid; }
 };
 })();

@@ -328,3 +328,4 @@ body.touch.pt.padswap #rpad{justify-content:start}body.touch.pt.padswap #lpad{ju
 .mcover{position:absolute;inset:0;z-index:3;background:rgba(20,12,4,.72);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:Jua,sans-serif;border-radius:6px}
 .mcover[hidden]{display:none}
 .mcover b{font-size:56px}.mcover p{font-size:22px;margin:8px 0 0;line-height:1.4}
+.mtabs{flex-wrap:wrap}.mtabs button{padding:6px 10px;font-size:16px}.mcover small{font-size:16px;opacity:.85}

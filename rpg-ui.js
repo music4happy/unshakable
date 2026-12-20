@@ -322,21 +322,23 @@ function map(fromTitle) {
   const curI = R.NODES.findIndex(n => n.id === (mapSel || S.node));
   if (mapPg == null) mapPg = curI > JI ? 1 : 0;
   const cnOpen = !!S.clear.jericho || !!S.admin;
-  const NS = mapPg ? R.NODES.slice(JI) : R.NODES.slice(0, JI + 1);
+  const later = mapPg >= 2; // 왕국·포로와 귀환 지도는 아직 준비 중
+  const NS = later ? [] : mapPg ? R.NODES.slice(JI) : R.NODES.slice(0, JI + 1);
   const XY = n => mapPg ? [(n.x - 0.5) * 2, n.y * 2] : [n.x, n.y];
-  $("mbox").classList.toggle("cn", !!mapPg);
+  $("mbox").classList.toggle("cn", mapPg === 1);
   let tb = $("mTabs"); if (!tb) { tb = document.createElement("div"); tb.id = "mTabs"; tb.className = "mtabs"; $("mbox").parentNode.insertBefore(tb, $("mbox")); }
-  tb.innerHTML = `<button class="${mapPg ? "" : "on"}" data-pg="0">출애굽 지도</button><button class="${mapPg ? "on" : ""}" data-pg="1">가나안 지도${cnOpen ? "" : " 🔒"}</button>`;
+  tb.innerHTML = [["출애굽", 1], ["가나안", cnOpen], ["왕국", 0], ["포로·귀환", 0]].map(([t, op], i) => `<button class="${mapPg === i ? "on" : ""}" data-pg="${i}">${t}${op ? "" : " 🔒"}</button>`).join("");
   tb.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { mapPg = +b.dataset.pg; A.sfx("pop"); map(mapFromTitle); });
   let cover = $("mCover"); if (!cover) { cover = document.createElement("div"); cover.id = "mCover"; cover.className = "mcover"; $("mbox").append(cover); }
-  cover.hidden = !(mapPg && !cnOpen); cover.innerHTML = "<b>🔒</b><p>여리고 성을 무너뜨리면<br>가나안 지도가 열려요</p>";
+  cover.hidden = !(later || (mapPg === 1 && !cnOpen));
+  cover.innerHTML = mapPg === 2 ? "<b>🔒</b><p>이스라엘 왕국 지도<br><small>사무엘 · 사울 · 다윗 · 솔로몬<br>곧 열려요</small></p>" : mapPg === 3 ? "<b>🔒</b><p>포로와 귀환 지도<br><small>바벨론 · 다니엘 · 에스더 · 에스라 · 느헤미야<br>곧 열려요</small></p>" : "<b>🔒</b><p>여리고 성을 무너뜨리면<br>가나안 지도가 열려요</p>";
   const svg = $("msvg"); let lines = "";
   [1, 2, 3].forEach(ch => { const ns = R.NODES.filter(n => n.ch === ch); const all = R.NODES; 
     for (let i = 0; i < all.length - 1; i++) { const a = all[i], b = all[i + 1]; const open = M.unlocked(b.id); lines += `<line x1="${a.x * 1000}" y1="${a.y * 1000}" x2="${b.x * 1000}" y2="${b.y * 1000}" stroke="${open ? "#fff3c4" : "rgba(60,40,20,.55)"}" stroke-width="${open ? 6 : 4}" stroke-dasharray="${open ? "14 10" : "6 10"}" stroke-linecap="round"/>`; } });
   svg.innerHTML = lines.split("</line>").slice(0, R.NODES.length - 1).join("");
-  svg.innerHTML = mapPg && !cnOpen ? "" : (() => { let s = ""; for (let i = 0; i < NS.length - 1; i++) { const a = NS[i], b = NS[i + 1], open = M.unlocked(b.id), [ax, ay] = XY(a), [bx, by] = XY(b); s += `<line x1="${ax * 1000}" y1="${ay * 1000}" x2="${bx * 1000}" y2="${by * 1000}" stroke="${open ? "#fff3c4" : "rgba(60,40,20,.6)"}" stroke-width="${open ? 6 : 4}" stroke-dasharray="${open ? "14 10" : "6 10"}" stroke-linecap="round"/>`; } return s; })();
+  svg.innerHTML = !NS.length || (mapPg === 1 && !cnOpen) ? "" : (() => { let s = ""; for (let i = 0; i < NS.length - 1; i++) { const a = NS[i], b = NS[i + 1], open = M.unlocked(b.id), [ax, ay] = XY(a), [bx, by] = XY(b); s += `<line x1="${ax * 1000}" y1="${ay * 1000}" x2="${bx * 1000}" y2="${by * 1000}" stroke="${open ? "#fff3c4" : "rgba(60,40,20,.6)"}" stroke-width="${open ? 6 : 4}" stroke-dasharray="${open ? "14 10" : "6 10"}" stroke-linecap="round"/>`; } return s; })();
   const pins = $("mpins"); pins.innerHTML = "";
-  (mapPg && !cnOpen ? [] : NS).forEach(n => {
+  (mapPg === 1 && !cnOpen ? [] : NS).forEach(n => {
     const b = document.createElement("button"); const un = M.unlocked(n.id), cl = S.clear[n.id], here = M.node && M.node.id === n.id && !fromTitle || (fromTitle && S.node === n.id);
     b.className = `pin ${n.kind === "town" ? "town" : ""} ${cl ? "clear" : ""} ${un ? "" : "lock"} ${here ? "here" : ""}`;
     { const [px, py] = XY(n); b.style.left = px * 100 + "%"; b.style.top = py * 100 + "%"; }
@@ -345,7 +347,7 @@ function map(fromTitle) {
     if (n.id === (mapSel || S.node)) b.classList.add("sel");
     pins.append(b);
   });
-  mapSel = mapSel || S.node; if (!NS.some(n => n.id === mapSel)) mapSel = NS[0].id; info();
+  mapSel = mapSel || S.node; if (NS.length && !NS.some(n => n.id === mapSel)) mapSel = NS[0].id; info();
   $("mClose").onclick = () => { mapPg = null; show("mapv", false); if (mapFromTitle) { M.enter(S.node, S.zone, S.x || null); show("app"); M.resize(); } else resume(); };
 }
 function info() {

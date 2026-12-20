@@ -82,8 +82,8 @@ async function join(c) {
   if (joined) await leave(true);
   let h = null, mem = {};
   try { h = (await db.ref("rooms/" + c + "/host").get()).val(); mem = (await db.ref("rooms/" + c + "/members").get()).val() || {}; }
-  catch (e) { throw new Error("방을 찾을 수 없어요. 코드를 확인해 주세요."); }
-  if (!h && c === HOME) { await db.ref("rooms/" + c).update({ host: uid, created: TS() }); h = uid; }
+  catch (e) { if (c !== HOME) throw new Error("방을 찾을 수 없어요. 코드를 확인해 주세요."); }
+  if (!h && c === HOME) { try { await db.ref("rooms/" + c).update({ host: uid, created: TS() }); h = uid; } catch (e) { throw new Error("교회 방에 들어갈 수 없어요."); } }
   if (!h) throw new Error("방을 찾을 수 없어요. 코드를 확인해 주세요.");
   if (Object.keys(mem).length >= MAXP && !mem[uid]) throw new Error(`방이 꽉 찼어요 (최대 ${MAXP}명)`);
   code = c; room = db.ref("rooms/" + c); host = h; members = mem;

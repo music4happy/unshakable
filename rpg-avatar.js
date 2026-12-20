@@ -17,7 +17,8 @@ function fo(c, col, lw = 2.4) { c.fillStyle = col; c.fill(); c.strokeStyle = OL;
 const WI = {
   club: [0.22, 0.8, -0.85, 50], bsword: [0.2, 0.8, -0.79, 56], isword: [0.2, 0.8, -0.79, 58], gsword: [0.22, 0.78, -0.75, 62],
   spear: [0.25, 0.75, -0.79, 96], bspear: [0.25, 0.75, -0.79, 100], bow: [0.5, 0.5, -0.79, 58], gbow: [0.5, 0.5, -0.79, 60],
-  sling: [0.42, 0.12, 1.4, 36], crook: [0.42, 0.85, -1.2, 66], rod: [0.25, 0.8, -0.79, 64], pstaff: [0.25, 0.78, -0.79, 68]
+  sling: [0.42, 0.12, 1.4, 36], crook: [0.42, 0.85, -1.2, 66], rod: [0.25, 0.8, -0.79, 64], pstaff: [0.25, 0.78, -0.79, 68],
+  ispear: [0.2, 0.8, -0.79, 100], lbow: [0.5, 0.5, -0.79, 64], gsling: [0.45, 0.2, 1.4, 40], mace: [0.2, 0.8, -0.79, 58], dsword: [0.2, 0.8, -0.79, 62], sstaff: [0.22, 0.8, -0.79, 72]
 };
 const ANG = a => a; // 각도(라디안): 0 = 앞쪽, -PI/2 = 위
 // o = {look, eq, wtype, pose, t, atk(0~1, 없으면 -1), s, dir, hurt, alpha}
@@ -25,8 +26,8 @@ function draw(c, x, y, o = {}) {
   const L = o.look || {}, eq = o.eq || {}, s = o.s || 1, dir = o.dir || 1, t = o.t || 0, pose = o.pose || "idle";
   const skin = SKIN[L.skin || 0], skinD = shade(skin, -0.16), hairC = HAIRC[L.hairC || 0];
   const cloth0 = OUTFIT[L.outfit != null ? L.outfit : 1], acc = OUTFIT[L.accent != null ? L.accent : 5];
-  const robe = eq.body === "linen" ? "#f8f4ea" : eq.body === "purple" ? "#6c3fb0" : cloth0;
-  const longRobe = eq.body === "linen" || eq.body === "purple";
+  const robe = eq.body === "linen" || eq.body === "ephod" ? "#f8f4ea" : eq.body === "purple" ? "#6c3fb0" : cloth0;
+  const longRobe = eq.body === "linen" || eq.body === "purple" || eq.body === "ephod";
   c.save(); c.translate(x, y); c.scale(s * dir, s);
   if (o.alpha != null) c.globalAlpha *= o.alpha;
   const walk = pose === "walk" ? Math.sin(t * 12) : 0, air = pose === "jump", climb = pose === "climb";
@@ -71,11 +72,14 @@ function draw(c, x, y, o = {}) {
   // 갑옷
   if (eq.body === "leather") { rr(c, -14, -61, 28, 30, 8); fo(c, "#8a5530", 2.2); c.strokeStyle = "#5a3418"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-10, -50); c.lineTo(10, -50); c.moveTo(-10, -42); c.lineTo(10, -42); c.stroke(); c.fillStyle = "#c9a36a"; c.beginPath(); c.arc(-7, -56, 1.8, 0, 7); c.arc(7, -56, 1.8, 0, 7); c.fill(); }
   if (eq.body === "scale") { rr(c, -16, -62, 32, 36, 9); fo(c, "#c58a3b", 2.2); c.save(); rr(c, -16, -62, 32, 36, 9); c.clip(); c.strokeStyle = "#7a4f1a"; c.lineWidth = 1.4; for (let yy = -59; yy < -26; yy += 6) for (let xx = -16 + (((yy + 59) / 6) % 2 ? 3 : 0); xx < 17; xx += 6) { c.beginPath(); c.arc(xx, yy, 3.4, 0, Math.PI); c.stroke(); } c.fillStyle = "rgba(255,255,255,.2)"; c.fillRect(2, -62, 6, 36); c.restore(); }
+  if (eq.body === "iarmor") { rr(c, -17, -63, 34, 38, 9); fo(c, "#a9b2bd", 2.4); c.fillStyle = "#7d8794"; c.fillRect(-15, -45, 30, 3); c.fillRect(-15, -36, 30, 3); c.beginPath(); c.ellipse(-15, -60, 8, 6, 0, 0, 7); c.ellipse(15, -60, 8, 6, 0, 0, 7); fo(c, "#b9c2cc", 2); c.fillStyle = "rgba(255,255,255,.3)"; c.fillRect(3, -61, 6, 34); }
+  if (eq.body === "ephod") { rr(c, -15, -62, 30, 34, 6); fo(c, "#f4ecd6", 2.2); ["#c9a227", "#3b6fd6", "#7b3fb0", "#c43b32"].forEach((col, i) => { c.fillStyle = col; c.fillRect(-13 + i * 7, -62, 3, 34); }); rr(c, -8, -56, 16, 14, 2); fo(c, "#e8c547", 1.6); const gc = ["#e63946", "#3b82f6", "#2bb673", "#f6c230", "#8a5cc7", "#ff8c42"]; for (let i = 0; i < 6; i++) { c.fillStyle = gc[i]; c.beginPath(); c.arc(-4 + (i % 3) * 4, -52 + Math.floor(i / 3) * 5, 1.5, 0, 7); c.fill(); } }
   // 띠
   rr(c, -17, -37, 34, 7, 3.5); fo(c, eq.body === "linen" ? "#3b6fd6" : acc, 2);
   c.beginPath(); c.moveTo(-12, -31); c.lineTo(-15, -22); c.lineTo(-9, -22); c.closePath(); fo(c, shade(eq.body === "linen" ? "#3b6fd6" : acc, -0.1), 1.6);
   if (eq.acc === "tassel") { c.strokeStyle = "#2f5fd0"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(14, -30); c.lineTo(16, -18); c.stroke(); c.fillStyle = "#2f5fd0"; c.beginPath(); c.arc(16, -16, 3, 0, 7); c.fill(); }
   if (eq.acc === "ring") { c.fillStyle = "#f2c230"; c.beginPath(); c.arc(0, -46, 3, 0, 7); c.fill(); }
+  if (eq.acc === "necklace") { c.strokeStyle = "#d8dde3"; c.lineWidth = 2; c.beginPath(); c.arc(0, -66, 10, 0.25, Math.PI - 0.25); c.stroke(); c.beginPath(); c.ellipse(0, -55, 3.2, 4, 0, 0, 7); fo(c, "#3b82f6", 1.4); }
   // ---- 머리
   c.beginPath(); c.ellipse(hx - 21, hy + 5, 5.5, 7, 0, 0, 7); fo(c, skin, 2); c.fillStyle = skinD; c.beginPath(); c.ellipse(hx - 21, hy + 5, 2.5, 3.5, 0, 0, 7); c.fill();
   c.beginPath(); c.arc(hx, hy, HR, 0, 7); fo(c, skin, 2.6);
@@ -121,7 +125,7 @@ function draw(c, x, y, o = {}) {
   }
   // 머리 장비
   if (eq.head === "turban") { c.beginPath(); c.ellipse(hx, hy - 17, 30, 15, 0, Math.PI, Math.PI * 2); c.lineTo(hx + 29, hy - 12); c.quadraticCurveTo(hx, hy - 5, hx - 29, hy - 12); c.closePath(); fo(c, "#f5eedc", 2.4); c.strokeStyle = "#cdbb93"; c.lineWidth = 2; c.beginPath(); c.moveTo(hx - 26, hy - 18); c.quadraticCurveTo(hx, hy - 30, hx + 26, hy - 20); c.moveTo(hx - 22, hy - 26); c.quadraticCurveTo(hx + 2, hy - 34, hx + 20, hy - 28); c.stroke(); }
-  if (eq.head === "helmet") { c.beginPath(); c.arc(hx, hy - 3, HR + 3, Math.PI * 1.03, Math.PI * 1.97); c.lineTo(hx + 30, hy - 1); c.lineTo(hx - 30, hy - 1); c.closePath(); fo(c, "#c58a3b", 2.4); rr(c, hx - 31, hy - 6, 62, 7, 3); fo(c, "#9a6424", 2); rr(c, hx + 15, hy - 3, 5, 15, 2); fo(c, "#9a6424", 1.8); c.beginPath(); c.moveTo(hx - 2, hy - 30); c.quadraticCurveTo(hx - 4, hy - 44, hx - 16, hy - 46); c.strokeStyle = "#c43b32"; c.lineWidth = 6; c.stroke(); c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.ellipse(hx - 9, hy - 21, 10, 4, -0.3, 0, 7); c.fill(); }
+  if (eq.head === "helmet" || eq.head === "ghelm") { const gh = eq.head === "ghelm", h1 = gh ? "#f2c230" : "#c58a3b", h2 = gh ? "#c79a14" : "#9a6424"; c.beginPath(); c.arc(hx, hy - 3, HR + 3, Math.PI * 1.03, Math.PI * 1.97); c.lineTo(hx + 30, hy - 1); c.lineTo(hx - 30, hy - 1); c.closePath(); fo(c, h1, 2.4); rr(c, hx - 31, hy - 6, 62, 7, 3); fo(c, h2, 2); rr(c, hx + 15, hy - 3, 5, 15, 2); fo(c, h2, 1.8); if (gh) { c.beginPath(); c.moveTo(hx - 4, hy - 30); c.quadraticCurveTo(hx - 20, hy - 52, hx - 34, hy - 36); c.lineTo(hx - 26, hy - 26); c.closePath(); fo(c, "#d63a30", 2); } c.beginPath(); c.moveTo(hx - 2, hy - 30); c.quadraticCurveTo(hx - 4, hy - 44, hx - 16, hy - 46); c.strokeStyle = "#c43b32"; c.lineWidth = 6; c.stroke(); c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.ellipse(hx - 9, hy - 21, 10, 4, -0.3, 0, 7); c.fill(); }
   if (eq.head === "crown") { c.beginPath(); c.moveTo(hx - 15, hy - 21); c.lineTo(hx - 17, hy - 37); c.lineTo(hx - 8, hy - 28); c.lineTo(hx, hy - 41); c.lineTo(hx + 8, hy - 28); c.lineTo(hx + 17, hy - 37); c.lineTo(hx + 15, hy - 21); c.closePath(); fo(c, "#f6c230", 2.2); c.fillStyle = "#e63946"; c.beginPath(); c.arc(hx, hy - 26, 3, 0, 7); c.fill(); c.fillStyle = "#3b82f6"; c.beginPath(); c.arc(hx - 10, hy - 24, 2, 0, 7); c.arc(hx + 10, hy - 24, 2, 0, 7); c.fill(); }
   // ---- 앞 팔 + 무기
   // th: 팔 각도(0 = 아래로), wd: 무기 끝이 향하는 방향(0 = 앞, -PI/2 = 위)
@@ -154,6 +158,7 @@ function draw(c, x, y, o = {}) {
   c.restore();
   if (!behind) drawW();
   c.beginPath(); c.arc(hand.x, hand.y, 5.2, 0, 7); fo(c, skin, 2);
+  if (eq.acc === "bracelet") { const bx = 11 + Math.cos(th + Math.PI / 2) * 15, by = -58 + Math.sin(th + Math.PI / 2) * 15; c.beginPath(); c.arc(bx, by, 5.5, 0, 7); c.strokeStyle = "#f2c230"; c.lineWidth = 3.2; c.stroke(); c.fillStyle = "#e63946"; c.beginPath(); c.arc(bx, by - 4, 1.6, 0, 7); c.fill(); }
   if (wt === "bow" && a >= 0) { // 시위 당기기
     c.strokeStyle = "#f5f0e0"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(hand.x, hand.y - 26); c.lineTo(hand.x - 22 + a * 18, hand.y); c.lineTo(hand.x, hand.y + 26); c.stroke();
   }

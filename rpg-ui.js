@@ -32,7 +32,7 @@ function hud() {
   $("hpB").classList.toggle("poison", M.P && M.P.poison > 0);
   $("fpB").style.width = (100 * S.fp / SS.fp) + "%"; $("fpT").textContent = `신앙심 ${Math.floor(S.fp)}/${SS.fp} · 힘 +${Math.round(M.fb() * 100)}%`;
   $("xpB").style.width = (100 * S.exp / M.need(S.lv)) + "%"; $("xpT").textContent = `EXP ${S.exp}/${M.need(S.lv)}`;
-  $("coinT").textContent = S.coin;
+  $("coinT").innerHTML = `${S.coin}${S.gold || S.silver ? `<small> · 은${S.silver || 0} · 금${S.gold || 0}</small>` : ""}`;
   const food = ["bread", "figs", "pomegranate", "honey"].reduce((a, k) => a + (S.inv[k] || 0), 0); $("eatT").textContent = food;
   const fk = JSON.stringify([S.look, S.eq.head]); if (fk !== faceKey) { faceKey = fk; drawFace($("faceC")); }
 }
@@ -40,6 +40,7 @@ let tk = 0;
 function tick() {
   if (++tk % 5) return; hud();
   const sk = M.CLS().skill; $("skB").classList.toggle("dim", M.S.fp < sk.cost); $("skB").textContent = sk.name.length > 4 ? "기술" : sk.name;
+  const s2 = M.CLS().skill2, b2 = $("sk2B"); if (b2 && s2) { b2.classList.toggle("dim", M.S.fp < s2.cost || M.S.lv < (s2.lv || 4)); b2.textContent = M.S.lv < (s2.lv || 4) ? `Lv.${s2.lv || 4}` : "기술2"; }
   $("actB").textContent = M.actLabel();
 }
 function quest() {
@@ -170,7 +171,7 @@ function bag() {
     card(`<button class="x" id="cx">✕</button><h2>가방</h2>
       <div class="bag"><div><div class="pv"><canvas id="bpv"></canvas></div><button class="btn y" id="lookB" style="font-size:18px;padding:10px">꾸미기</button></div>
       <div><div class="st2"><span>직업</span><b>${C.name}</b><span>레벨</span><b>Lv.${S.lv} (EXP ${S.exp}/${M.need(S.lv)})</b><span>HP</span><b>${Math.ceil(S.hp)}/${SS.hp}</b><span>신앙심</span><b>${Math.floor(S.fp)}/${SS.fp}</b>
-      <span>공격</span><b>${SS.atk} <small>(신앙심 +${Math.round(M.fb() * 100)}%)</small></b><span>방어</span><b>${SS.def}</b><span>기술</span><b>${C.skill.name} (신앙심 ${C.skill.cost})</b><span>특성</span><b>${C.passive}</b></div>
+      <span>공격</span><b>${SS.atk} <small>(신앙심 +${Math.round(M.fb() * 100)}%)</small></b><span>방어</span><b>${SS.def}</b><span>기술</span><b>${C.skill.name} (신앙심 ${C.skill.cost})</b>${C.skill2 ? `<span>기술2</span><b>${C.skill2.name} (Lv.${C.skill2.lv || 4}부터, 신앙심 ${C.skill2.cost})<br><small>${esc(C.skill2.desc)}</small></b>` : ""}<span>돈</span><b>세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0} <button class="mini" id="exB">환전</button></b><span>특성</span><b>${C.passive}</b></div>
       <div class="slots">${slots.map(([k, n]) => S.eq[k] ? `<button class="slot on" data-un="${k}" title="${esc(R.ITEMS[S.eq[k]].name)}"><img src="img/e_${S.eq[k]}.png" alt="${esc(R.ITEMS[S.eq[k]].name)}"></button>` : `<div class="slot">${n}</div>`).join("")}</div>
       <p class="small" style="margin:0 0 6px">입은 장비를 누르면 벗어요 (무기는 바꾸기만 가능).</p>
       <div class="ilist">${inv.length ? inv.map(id => { const it = R.ITEMS[id], food = it.slot === "food", can = M.canUse(id);
@@ -178,11 +179,71 @@ function bag() {
     $("cx").onclick = closeCard;
     preview($("bpv"), () => ({ look: M.S.look, eq: M.S.eq, wtype: M.SS.wt }));
     $("lookB").onclick = () => looks(M.S.look, () => { hud(); bag(); });
+    $("exB").onclick = () => exchange(bag);
     $("cd").querySelectorAll("[data-eat]").forEach(b => b.onclick = () => { M.eat(b.dataset.eat); render(); });
     $("cd").querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { M.equip(b.dataset.eq); render(); });
     $("cd").querySelectorAll("[data-un]").forEach(b => b.onclick = () => { if (!M.unequip(b.dataset.un)) toast("무기는 다른 무기로 바꿀 수만 있어요"); render(); });
   };
   render();
+}
+// 환전: 세겔 500 = 은화 1, 세겔 1000 = 금화 1
+function exchange(back) {
+  const S = M.S; S.silver = S.silver || 0; S.gold = S.gold || 0;
+  card(`<button class="x" id="cx">✕</button><h2>환전</h2><p>세겔 <b>${S.coin}</b> · 은화 <b>${S.silver}</b> · 금화 <b>${S.gold}</b></p>
+    <div class="help">세겔 500개 = 은화 1개 · 세겔 1000개 = 금화 1개<br>물건을 살 때 세겔이 모자라면 은화·금화를 자동으로 바꿔서 내요.</div>
+    <div class="row2" style="margin-top:10px"><button class="btn" data-x="s+">세겔 500 → 은화 1</button><button class="btn" data-x="g+">세겔 1000 → 금화 1</button></div>
+    <div class="row2"><button class="btn g" data-x="s-">은화 1 → 세겔 500</button><button class="btn g" data-x="g-">금화 1 → 세겔 1000</button></div>
+    <button class="btn g" id="exBack">돌아가기</button>`);
+  $("cx").onclick = closeCard; $("exBack").onclick = () => back ? back() : closeCard();
+  $("cd").querySelectorAll("[data-x]").forEach(b => b.onclick = () => {
+    const k = b.dataset.x; let ok = true;
+    if (k === "s+") { if (S.coin >= 500) { S.coin -= 500; S.silver++; } else ok = false; }
+    if (k === "g+") { if (S.coin >= 1000) { S.coin -= 1000; S.gold++; } else ok = false; }
+    if (k === "s-") { if (S.silver > 0) { S.silver--; S.coin += 500; } else ok = false; }
+    if (k === "g-") { if (S.gold > 0) { S.gold--; S.coin += 1000; } else ok = false; }
+    A.sfx(ok ? "coin" : "no"); if (!ok) toast("바꿀 돈이 모자라요."); M.save(); hud(); exchange(back);
+  });
+}
+// 지역을 마치면: 말씀 정리 · 빈칸 채우기 · 기도 제목
+const PKEY = "unshakable-prayers";
+function loadPr() { try { return JSON.parse(localStorage.getItem(PKEY) || "[]"); } catch (e) { return []; } }
+function review(node) {
+  if (!node || !node.ref || !node.ref.t) return;
+  const words = node.ref.t.split(" "), cand = words.map((w, i) => [w, i]).filter(([w, i]) => i > 0 && w.replace(/[^가-힣]/g, "").length >= 2);
+  const [ans, ai] = cand.length ? cand[Math.floor(Math.random() * cand.length)] : [words[0], 0];
+  const pool = R.NODES.filter(n => n.ref && n.ref.t && n !== node).flatMap(n => n.ref.t.split(" ")).filter(w => w.replace(/[^가-힣]/g, "").length >= 2 && w !== ans);
+  const opts = [ans]; while (opts.length < 3 && pool.length) { const w = pool[Math.floor(Math.random() * pool.length)]; if (!opts.includes(w)) opts.push(w); }
+  opts.sort(() => Math.random() - 0.5);
+  const blank = words.map((w, i) => i === ai ? "<u>＿＿＿</u>" : esc(w)).join(" ");
+  const step2 = (got) => {
+    card(`<h2>기도 제목 쓰기</h2><p>"${esc(node.ref.t)}" <small>(${esc(node.ref.r)})</small></p><p>이 말씀을 생각하며 기도 제목을 적어 봐요.</p>
+      <textarea id="prT" maxlength="300" rows="4" placeholder="예) 두려울 때 하나님을 믿게 해 주세요."></textarea>
+      ${window.NET && NET.joined && !NET.isHost() ? '<label class="nq"><input type="checkbox" id="prS"> 방장(선생님)에게도 보내기 <small>(다른 친구는 못 봐요)</small></label>' : ""}
+      <div class="row2"><button class="btn g" id="prNo">다음에 쓸게요</button><button class="btn" id="prOk">기도 노트에 저장</button></div>`);
+    $("prNo").onclick = closeCard;
+    $("prOk").onclick = async () => {
+      const t = $("prT").value.trim(); if (!t) { toast("기도 제목을 적어 주세요."); return; }
+      const L = loadPr(); L.unshift({ t, r: node.ref.r, v: node.ref.t, n: node.name, d: new Date().toLocaleDateString("ko-KR") }); try { localStorage.setItem(PKEY, JSON.stringify(L.slice(0, 100))); } catch (e) {}
+      if ($("prS") && $("prS").checked) { const ok = await NET.sendPrayer(t); toast(ok ? "기도 노트에 저장하고 선생님께 보냈어요." : "저장했어요. (선생님께는 못 보냈어요)"); } else toast("기도 노트에 저장했어요. (메뉴 > 기도 노트)");
+      A.sfx("word"); closeCard();
+    };
+  };
+  card(`<h2>말씀 정리 · ${esc(node.name)}</h2><p class="small">${esc(node.desc || "")}</p>
+    <div class="help" style="font-size:19px;line-height:1.7">${blank}<br><small>(${esc(node.ref.r)})</small></div><p>빈칸에 들어갈 말씀은?</p>
+    <div class="qo">${opts.map(o => `<button class="btn g" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div><p id="rvM"></p>`);
+  $("cd").querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
+    const ok = b.dataset.o === ans; A.sfx(ok ? "word" : "no");
+    $("cd").querySelectorAll("[data-o]").forEach(x => { x.disabled = true; x.className = "btn " + (x.dataset.o === ans ? "ok" : x === b ? "no" : "g"); });
+    if (ok) M.reward(Math.round(M.need(M.S.lv) * 0.08), 20);
+    $("rvM").innerHTML = (ok ? "정답! 경험치와 20세겔을 받았어요." : `정답은 '${esc(ans)}'이에요.`) + ` <button class="btn" id="rvN" style="margin-top:8px">기도 제목 쓰기 ▶</button>`;
+    $("rvN").onclick = () => step2(ok);
+  });
+}
+function prayerNote() {
+  const L = loadPr();
+  card(`<button class="x" id="cx">✕</button><h2>기도 노트</h2>${L.length ? `<div class="nlist">${L.map((p, i) => `<div class="nm pr"><span><b>${esc(p.t)}</b><small>${esc(p.n || "")} · ${esc(p.r || "")} · ${esc(p.d || "")}</small></span><button data-d="${i}">지우기</button></div>`).join("")}</div>` : "<p>아직 적은 기도 제목이 없어요. 지역을 마치면 말씀과 함께 기도 제목을 적을 수 있어요.</p>"}<button class="btn" id="pnB">돌아가기</button>`);
+  $("cx").onclick = $("pnB").onclick = closeCard;
+  $("cd").querySelectorAll("[data-d]").forEach(b => b.onclick = () => { const L2 = loadPr(); L2.splice(+b.dataset.d, 1); try { localStorage.setItem(PKEY, JSON.stringify(L2)); } catch (e) {} prayerNote(); });
 }
 // 꾸미기 (만들 때와 가방에서 같이 씀)
 function lookEditor(look, eqFn) {
@@ -206,8 +267,9 @@ function menu() {
   card(`<button class="x" id="cx">✕</button><h2>메뉴</h2>
     <button class="btn" id="m1">계속하기</button>
     <div class="row2"><button class="btn g" id="m2">음악 ${opt.music ? "끄기" : "켜기"}</button><button class="btn g" id="m3">효과음 ${opt.sfx ? "끄기" : "켜기"}</button></div>
-    <div class="help" style="margin-top:10px"><b>←</b><b>→</b> 이동 · <b>↑</b> 밧줄·문 · <b>Space</b> 점프 · <b>Z</b> 공격 · <b>C</b> 기술 · <b>V</b> 대화/기도(꾹) · <b>Q</b> 먹기 · <b>M</b> 지도 · <b>I</b> 가방<br>
+    <div class="help" style="margin-top:10px"><b>←</b><b>→</b> 이동 · <b>↑</b> 밧줄·문 · <b>Space</b> 점프 · <b>Z</b> 공격 · <b>C</b> 기술 · <b>F</b> 기술2 · <b>Enter</b> 채팅 · <b>V</b> 대화/기도(꾹) · <b>Q</b> 먹기 · <b>M</b> 지도 · <b>I</b> 가방<br>
     신앙심이 높을수록 공격과 방어가 강해져요(최대 +20%). 쓰러지면 이번 레벨에서 모은 경험치를 잃어요(레벨은 그대로).</div>
+    <div class="row3"><button class="btn g" id="m7">함께하기</button><button class="btn g" id="m8">기도 노트</button><button class="btn g" id="m9">랭킹</button></div>
     <div class="row2"><button class="btn g" id="m4">처음 화면</button><button class="btn g" id="m5">언쉐이커블 홈</button></div>
     <button class="btn g" id="m6" style="font-size:16px;padding:8px">기록 지우고 새로 시작</button>`);
   $("cx").onclick = $("m1").onclick = closeCard;
@@ -215,6 +277,9 @@ function menu() {
   $("m3").onclick = () => { opt.sfx = !opt.sfx; saveOpt(); menu(); };
   $("m4").onclick = () => { M.save(); show("ov", false); M.mode = "off"; show("app", false); title(true); };
   $("m5").onclick = () => { M.save(); location.href = "index.html"; };
+  $("m7").onclick = () => { closeCard(); window.NET && NET.panel(); };
+  $("m8").onclick = prayerNote;
+  $("m9").onclick = () => window.NET && NET.ranking();
   $("m6").onclick = () => { if (confirm("지금까지의 기록을 모두 지울까요? 되돌릴 수 없어요.")) { M.wipe(); location.reload(); } };
 }
 function dead(lost) {
@@ -408,7 +473,7 @@ function start() {
   ["map", "i_cloud", "bg_elim", "bg4", "bg2", "bg1", "bg_sea"].forEach(n => M.img(n));
   title();
 }
-const api = { toast, banner, place, hud, tick, quest, boss, say, quiz, choice, shop, bag, menu, dead, map, title, closeCard, looks };
+const api = { toast, banner, place, hud, tick, quest, boss, say, quiz, choice, shop, bag, menu, dead, map, title, closeCard, looks, card, review, prayerNote, exchange };
 setTimeout(start, 0);
 return api;
 })();

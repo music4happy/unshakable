@@ -14,7 +14,7 @@ function fresh() {
     cp: { node: "camp", zone: 0, x: 300 }, clear: {}, q: {}, qp: {}, choices: {}, opt: { music: true, sfx: true }, seen: false, play: 0, made: Date.now() };
 }
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.cls) return Object.assign(fresh(), s); } catch (e) {} return null; }
-function save() { if (!S || !S.cls) return; if (P && Z) { S.x = Math.round(P.x); } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { if (!S || !S.cls) return; if (node && node.arena) return; if (P && Z) { S.x = Math.round(P.x); } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function wipe() { try { localStorage.removeItem(KEY); } catch (e) {} S = null; }
 
 // ---------- 능력치 ----------
@@ -63,12 +63,12 @@ function resize() {
 // ---------- 입력 ----------
 const keys = {};
 const KMAP = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
-  Space: "jump", KeyX: "jump", KeyK: "jump", KeyZ: "atk", KeyJ: "atk", KeyC: "skill", KeyL: "skill", KeyV: "act", KeyE: "act", Enter: "act" };
+  Space: "jump", KeyX: "jump", KeyK: "jump", KeyZ: "atk", KeyJ: "atk", KeyC: "skill", KeyL: "skill", KeyF: "skill2", KeyR: "skill2", KeyV: "act", KeyE: "act", Enter: "act" };
 function press(k, on) {
   if (on && !keys[k]) {
     keys[k] = true;
     if (mode !== "play") return;
-    if (k === "jump") jump(); if (k === "atk") attack(); if (k === "skill") skill(); if (k === "act") act(); if (k === "up") tryPortal();
+    if (k === "jump") jump(); if (k === "atk") attack(); if (k === "skill") skill(); if (k === "skill2") skill(2); if (k === "act") act(); if (k === "up") tryPortal();
   } else if (!on) keys[k] = false;
 }
 
@@ -89,8 +89,8 @@ function unlocked(id) {
   return !!S.clear[R.NODES[i - 1].id];
 }
 function enter(id, zone = 0, x = null, opt = {}) {
-  node = NODE(id) || R.NODES[0]; zi = clamp(zone, 0, node.zones.length - 1); Z = node.zones[zi];
-  S.node = node.id; S.zone = zi;
+  node = id && typeof id === "object" ? id : (NODE(id) || R.NODES[0]); zi = clamp(zone, 0, node.zones.length - 1); Z = node.zones[zi];
+  if (!node.arena) { S.node = node.id; S.zone = zi; }
   if (!P) P = newP();
   Object.assign(P, { vx: 0, vy: 0, kb: 0, climb: null, atkT: 0, pray: false, dash: 0, dead: false, inv: 1, portalCd: 0.6 });
   P.x = x != null ? x : (Z.spawn || 150); P.y = G;
@@ -105,7 +105,7 @@ function enter(id, zone = 0, x = null, opt = {}) {
   spawners.forEach(sp => { for (let i = 0; i < sp.n; i++) spawnMob(sp, true); });
   (Z.coins || []).forEach(([x, y]) => drops.push({ k: "coin", x, y, v: 3, fixed: 1, t: Math.random() * 6 }));
   if (Z.items) Object.entries(Z.items).forEach(([k, arr]) => arr.forEach(([x, y]) => drops.push({ k, x, y, fixed: 1, t: Math.random() * 6 })));
-  const well = npcs.find(n => n.id === "well"); if (well) S.cp = { node: node.id, zone: zi, x: well.x + 60 };
+  const well = !node.arena && npcs.find(n => n.id === "well"); if (well) S.cp = { node: node.id, zone: zi, x: well.x + 60 };
   setupArk();
   initAmb();
   recalc();
@@ -120,8 +120,8 @@ function travel(id) { if (!unlocked(id)) return false; const n = NODE(id); enter
 // ---------- 몬스터 ----------
 function mkMob(k, lv, x, y) {
   const d = R.MOBS[k], L = lv - 1;
-  const hp = Math.round(d.fixed ? d.hp : d.hp * (1 + 0.25 * L));
-  const m = { k, d, lv, x, y: y != null ? y : G, vx: 0, vy: 0, hp, max: hp, atk: d.atk * (1 + 0.2 * L), df: d.def + lv * 0.6, dir: Math.random() < 0.5 ? -1 : 1,
+  const hp = Math.round(d.fixed ? d.hp : d.hp * (1 + 0.25 * L) * 1.5);
+  const m = { id: Math.random().toString(36).slice(2, 8), k, d, lv, x, y: y != null ? y : G, vx: 0, vy: 0, hp, max: hp, atk: d.fixed ? d.atk : d.atk * (1 + 0.2 * L) * 1.25, df: d.def + lv * 0.6, dir: Math.random() < 0.5 ? -1 : 1,
     t: Math.random() * 9, h: d.h, w: d.h * 0.9, flash: 0, stun: 0, kbv: 0, hitCd: 0, act: 0, actT: 0, dead: false, fade: 0, by: 0, cd: rnd(1, 3), ground: true };
   if (d.move === "fly") { m.by = G - (d.swoop ? rnd(170, 230) : rnd(30, 100)); m.y = m.by; }
   if (k === "grumble") { m.by = G - 60 - rnd(0, 160); m.y = m.by; }
@@ -133,16 +133,23 @@ function spawnMob(sp, init) {
   if (!init && P && Math.abs(x - P.x) < 260) return false;
   const m = mkMob(sp.k, sp.lv, x); m.x1 = sp.x1; m.x2 = sp.x2; m.sp = sp; m.spawnA = init ? 1 : 0; mobs.push(m); return true;
 }
+const NETR = () => window.NET ? NET.role() : "solo";
 function upMobs(dt) {
-  spawners.forEach(sp => {
+  if (node && node.arena && window.NET) pvpSync(NET.enemies());
+  const guest = NETR() === "guest";
+  if (!guest) spawners.forEach(sp => {
     const alive = mobs.filter(m => m.sp === sp && !m.dead).length;
-    if (alive < sp.n) { sp.cd -= dt; if (sp.cd <= 0) { if (spawnMob(sp)) sp.cd = 6; else sp.cd = 1; } }
+    if (alive < sp.n) { sp.cd -= dt; if (sp.cd <= 0) { if (spawnMob(sp)) sp.cd = R.MOBS[sp.k].mid ? 45 : 6; else sp.cd = 1; } }
   });
+  const oth = window.NET && NET.joined ? NET.others() : [];
   for (const m of mobs) {
+    if (m.net) { upNetMob(m, dt); continue; }
+    if (m.pvp) continue;
     m.t += dt; m.flash -= dt; m.hitCd -= dt; m.spawnA = Math.min(1, (m.spawnA || 0) + dt * 2);
     if (m.dead) { m.fade += dt; if (m.d.flee) { m.x += m.dir * 260 * dt; } continue; }
     if (m.horn > 0) { m.horn -= dt; continue; }
-    const d = m.d, dx = P.x - m.x, adx = Math.abs(dx), near = adx < 380 && Math.abs(P.y - m.y) < 220 && !P.dead;
+    let TG = P.dead ? null : P; for (const o of oth) if (!TG || Math.abs(o.x - m.x) < Math.abs(TG.x - m.x)) TG = o; if (!TG) TG = P;
+    const d = m.d, dx = TG.x - m.x, adx = Math.abs(dx), near = adx < 380 && Math.abs(TG.y - m.y) < 220 && (TG !== P || !P.dead);
     if (m.stun > 0) { m.stun -= dt; m.x += m.kbv * dt; m.kbv *= 0.88; if (d.move === "fly") m.y += (m.by - m.y) * dt * 2; else gravMob(m, dt); clampMob(m); continue; }
     if (m === boss) { upBoss(m, dt, dx); continue; }
     if (d.move === "walk") {
@@ -159,7 +166,7 @@ function upMobs(dt) {
       if (m.lunge > 0) m.lunge -= dt; else if (!m.ground) {} 
       m.x += (m.lunge > 0 ? m.vx : m.vx) * dt; gravMob(m, dt);
     } else if (d.move === "fly") {
-      if (d.swoop && near && m.cd <= 0 && !m.sw) { m.sw = { t: 0, tx: P.x, ty: P.y - 40 }; m.cd = 3.2; }
+      if (d.swoop && near && m.cd <= 0 && !m.sw) { m.sw = { t: 0, tx: TG.x, ty: TG.y - 40 }; m.cd = 3.2; }
       m.cd -= dt;
       if (m.sw) { m.sw.t += dt; const k = m.sw.t; if (k < 0.5) { m.x += (m.sw.tx - m.x) * dt * 3; m.y += (m.sw.ty - m.y) * dt * 3.2; } else { m.y += (m.by - m.y) * dt * 2.5; if (k > 1.4) m.sw = null; } m.dir = Math.sign(m.sw ? m.sw.tx - m.x : dx) || m.dir; }
       else {
@@ -176,6 +183,14 @@ function upMobs(dt) {
   }
   mobs = mobs.filter(m => !(m.dead && m.fade > 1.3));
 }
+function upNetMob(m, dt) {
+  m.t += dt; m.flash -= dt; m.hitCd -= dt; m.spawnA = Math.min(1, (m.spawnA || 0) + dt * 2);
+  if (m.dead) { m.fade += dt; return; }
+  const k = Math.min(1, dt * 10); m.x += (m.tx - m.x) * k; m.y += (m.ty - m.y) * k; if (m.stun > 0) m.stun -= dt;
+  if (P.dead || m.k === "grumble") return;
+  if (m.hitCd <= 0 && touching(m)) { m.hitCd = 0.9; hurtP(m.atk * (m.boss ? (m.st === 3 ? 1.2 : 0.6) * bossMul() : m.d.kb ? 1.1 : 1) * (m.rage ? 1.8 : 1), m.x, { kb: m.boss ? 2 : m.d.kb ? 2 : 1, poison: m.d.poison }); }
+  if (m.boss && m.st === 2) { if (!m.gHit && Math.abs(P.x - (m.x + m.dir * 90)) < 120 && P.y > m.y - 200) { m.gHit = 1; hurtP(m.atk * bossMul() * (m.rage ? 1.8 : 1), m.x, { kb: 2 }); } } else m.gHit = 0;
+}
 function patrol(m, sp) {
   if (!m.vx || Math.random() < 0.004) m.vx = (Math.random() < 0.5 ? -1 : 1) * sp;
   if (m.x < m.x1 + 10) m.vx = Math.abs(sp); if (m.x > m.x2 - 10) m.vx = -Math.abs(sp);
@@ -187,7 +202,8 @@ function touching(m) { return Math.abs(P.x - m.x) < m.w * 0.36 + 18 && P.y > m.y
 
 // ---------- 보스: 아말렉 대장 ----------
 function upBoss(m, dt, dx) {
-  const adx = Math.abs(dx); m.cd -= dt; m.cd2 = (m.cd2 || 7) - dt; m.cd3 = (m.cd3 || 11) - dt;
+  const adx = Math.abs(dx); m.age = (m.age || 0) + dt;
+  if (!m.rage && m.age > 90) { m.rage = 1; m.atk *= 1.8; m.d = Object.assign({}, m.d, { spd: m.d.spd * 1.3 }); toast(`${m.d.name}이(가) 크게 화를 낸다! 친구들과 힘을 모아요!`); quake(10); A && A.sfx("horn"); } m.cd -= dt; m.cd2 = (m.cd2 || 7) - dt; m.cd3 = (m.cd3 || 11) - dt;
   if (m.st === "wind") { m.actT -= dt; if (m.actT <= 0) { m.st = m.next; m.actT = m.next === "charge" ? 0.8 : 0.25; if (m.next === "swing") A && A.sfx("swing"); if (m.next === "charge") A && A.sfx("horn"); } return gravMob(m, dt); }
   if (m.st === "swing") { m.actT -= dt; if (!m.didHit && Math.abs(P.x - (m.x + m.dir * 90)) < 120 && P.y > m.y - 200) { m.didHit = true; hurtP(m.atk * bossMul(), m.x, { kb: 2 }); } if (m.actT <= 0) { m.st = "walk"; m.cd = 1.6; } return gravMob(m, dt); }
   if (m.st === "charge") { m.actT -= dt; m.x += m.dir * 560 * dt; if (Math.random() < 0.5) dust(m.x - m.dir * 40, G, 2); if (!m.didHit && touching(m)) { m.didHit = true; hurtP(m.atk * 1.2 * bossMul(), m.x, { kb: 2.4 }); } if (m.actT <= 0 || m.x <= Z.boss.arena[0] + 70 || m.x >= Z.boss.arena[1] - 70) { m.st = "walk"; m.cd = 1; } clampMob(m); return gravMob(m, dt); }
@@ -195,7 +211,7 @@ function upBoss(m, dt, dx) {
       [-1, 1].forEach(s => shots.push({ k: "wave", x: m.x + s * 60, y: G, vx: s * 460, vy: 0, g: 0, life: 1.6, dmg: m.atk * 0.9, foe: 1 })); } clampMob(m); return; }
   // 걷기
   m.didHit = false; m.dir = Math.sign(dx) || 1;
-  if (m.hp < m.max * 0.5 && !m.summoned) { m.summoned = true; toast("아말렉 대장이 부하들을 불렀다!"); for (let i = 0; i < 1; i++) { const r = mkMob("raider", 7, Z.boss.arena[1] - 60 - i * 80); r.x1 = Z.boss.arena[0]; r.x2 = Z.boss.arena[1]; mobs.push(r); } }
+  if (m.hp < m.max * 0.5 && !m.summoned) { m.summoned = true; toast("아말렉 대장이 부하들을 불렀다!"); for (let i = 0; i < 2; i++) { const r = mkMob("raider", 9, Z.boss.arena[1] - 60 - i * 80); r.x1 = Z.boss.arena[0]; r.x2 = Z.boss.arena[1]; mobs.push(r); } }
   if (m.cd3 <= 0) { m.cd3 = rnd(9, 12); m.st = "slam"; m.vy = -980; m.y -= 2; telegraph(m); return; }
   if (m.cd2 <= 0 && adx > 220) { m.cd2 = rnd(6, 8); m.st = "wind"; m.next = "charge"; m.actT = 0.6; telegraph(m); return; }
   if (adx < 170 && m.cd <= 0) { m.st = "wind"; m.next = "swing"; m.actT = 0.55; telegraph(m); return; }
@@ -206,8 +222,8 @@ function telegraph(m) { m.warn = 0.5; }
 const bossMul = () => hands > 0.5 ? 0.75 : hands < 0.25 ? 1.4 : 1;
 const handMul = () => !boss ? 1 : hands > 0.5 ? 1.4 : hands < 0.25 ? 0.6 : 1;
 function startBoss() {
-  const b = Z.boss; boss = mkMob(b.k, b.lv, b.x); boss.x1 = b.arena[0]; boss.x2 = b.arena[1]; boss.boss = 1; boss.st = "walk"; boss.cd = 2; mobs.push(boss);
-  hands = 1; A && A.play("battle"); A && A.jingle("boss"); UI().banner(`${boss.d.name}`, "모세의 손이 내려가면 [기도]!"); UI().boss(boss, hands); quake(6);
+  const b = Z.boss; boss = mkMob(b.k, b.lv, b.x); boss.age = 0; boss.x1 = b.arena[0]; boss.x2 = b.arena[1]; boss.boss = 1; boss.st = "walk"; boss.cd = 2; mobs.push(boss);
+  hands = 1; A && A.play("battle"); A && A.jingle("boss"); UI().banner(`${boss.d.name}`, "혼자서는 이기기 어려워요. 친구들과 함께! · 모세의 손이 내려가면 [기도]"); UI().boss(boss, hands); quake(6);
 }
 
 // ---------- 플레이어 ----------
@@ -220,9 +236,9 @@ function jump() {
 function hurtP(raw, fromX, o = {}) {
   if (P.dead || P.inv > 0 || P.dash > 0) return;
   if (P.guard > 0) { A && A.sfx("block"); spark(P.x, P.y - 60, "#bfe6ff", 8); P.inv = 0.4; return; }
-  const def = SS.def * (1 + fb()) * (P.brave > 0 ? 1.3 : 1);
+  const def = SS.def * (1 + fb()) * (P.brave > 0 ? 1.3 : 1) * (P.buffD > 0 ? 1.35 : 1);
   let d = Math.max(1, Math.round(raw * 60 / (60 + def * 3) * rnd(0.9, 1.1)));
-  S.hp -= d; P.inv = 1; P.hurtT = 0.35; P.pray = false; P.atkT = 0;
+  S.hp -= d; P.inv = node && node.arena ? 0.35 : 1; P.hurtT = 0.35; P.pray = false; P.atkT = 0;
   const s = Math.sign(P.x - fromX) || -P.dir; P.kb = s * 340 * (o.kb || 1); P.vy = -380; P.ground = false; P.climb = null;
   nums.push({ x: P.x, y: P.y - 120, v: d, t: 0, col: "#ff5c6c" }); A && A.sfx("hurt"); quake(5);
   if (o.poison && Math.random() < o.poison) { P.poison = 6; toast("독에 걸렸다! 음식을 먹거나 기도로 버텨요."); }
@@ -231,6 +247,7 @@ function hurtP(raw, fromX, o = {}) {
 function heal(n, col = "#7dff9a") { const before = S.hp; S.hp = Math.min(SS.hp, S.hp + n); const g = Math.round(S.hp - before); if (g > 0) nums.push({ x: P.x, y: P.y - 130, v: "+" + g, t: 0, col }); spark(P.x, P.y - 60, col, 10); }
 function gainFP(n) { S.fp = Math.min(SS.fp, S.fp + n); }
 function die() {
+  if (node && node.arena) { S.hp = 0; P.dead = true; mode = "dead"; P.pray = false; A && A.jingle("death"); toast("탈락! 우리 팀을 응원해요."); if (window.NET) NET.arenaDead(); return; }
   S.hp = 0; P.dead = true; mode = "dead"; P.pray = false; const lost = Math.round(S.exp); S.exp = 0;
   if (boss) { mobs = mobs.filter(m => m !== boss); boss = null; UI().boss(null); }
   A && A.stop(); A && A.jingle("death"); save();
@@ -244,7 +261,9 @@ function respawn() {
 function upP(dt) {
   P.t += dt; P.inv -= dt; P.hurtT = (P.hurtT || 0) - dt; P.drop -= dt; P.atkCd -= dt; P.skCd -= dt; P.portalCd -= dt;
   if (P.dead) { P.vy += 1900 * dt; P.y = Math.min(G, P.y + P.vy * dt); return; }
-  if (P.brave > 0) P.brave -= dt; if (P.guard > 0) P.guard -= dt;
+  if (P.brave > 0) P.brave -= dt; if (P.guard > 0) P.guard -= dt; if (P.buffA > 0) P.buffA -= dt; if (P.buffD > 0) P.buffD -= dt;
+  if (P.buffA > 0 && Math.random() < dt * 5) parts.push({ x: P.x + rnd(-24, 24), y: P.y - rnd(20, 110), vx: 0, vy: -60, life: 0.7, max: 0.7, col: "#ffb347", sz: 4, ty: "glow" });
+  if (P.buffD > 0 && Math.random() < dt * 5) parts.push({ x: P.x + rnd(-24, 24), y: P.y - rnd(20, 110), vx: 0, vy: -60, life: 0.7, max: 0.7, col: "#9fd8ff", sz: 4, ty: "glow" });
   if (P.hot > 0) { P.hot -= dt; S.hp = Math.min(SS.hp, S.hp + SS.hp * 0.4 / 6 * dt); if (Math.random() < dt * 8) parts.push({ x: P.x + rnd(-24, 24), y: P.y - rnd(20, 90), vx: 0, vy: -50, life: 0.8, max: 0.8, col: "#9dffb0", sz: 5, ty: "plus" }); }
   if (P.poison > 0) { P.poison -= dt; S.hp = Math.max(1, S.hp - SS.hp * 0.02 * dt); if (Math.random() < dt * 4) parts.push({ x: P.x + rnd(-14, 14), y: P.y - 70, vx: 0, vy: -40, life: 0.8, max: 0.8, col: "#7dff86", sz: 4 }); }
   // 평소 신앙심 조금씩
@@ -335,8 +354,10 @@ function meleeHit() {
 }
 function dmgMob(m, mult, o = {}) {
   if (m.dead) return;
+  if (m.pvp) { if (m.pcd > T) return; m.pcd = T + 0.12; let d = SS.atk * mult * (1 + fb()) * (P.brave > 0 ? 1.3 : 1) * (P.buffA > 0 ? 1.3 : 1) * rnd(0.9, 1.1) * 50 / 66; const crit = Math.random() < SS.crit; if (crit) d *= 1.6; d = Math.max(1, Math.round(d));
+    nums.push({ x: m.x + rnd(-10, 10), y: m.y - 150, v: d, t: 0, col: crit ? "#ffd23f" : "#fff", crit }); spark(m.x, m.y - 70, "#fff", 8); A && A.sfx(crit ? "crit" : "hit"); quake(2); if (window.NET) NET.pvpHit(m.pvp, d, P.x); return; }
   if (m.d.prayOnly && !o.pray) { if (!m.tip || T - m.tip > 1.5) { m.tip = T; nums.push({ x: m.x, y: m.y - m.h - 10, v: "기도로!", t: 0, col: "#ffe27a", sm: 1 }); } return; }
-  let d = SS.atk * mult * (1 + fb()) * (P.brave > 0 ? 1.3 : 1) * rnd(0.9, 1.1) * (m === boss ? handMul() : 1);
+  let d = SS.atk * mult * (1 + fb()) * (P.brave > 0 ? 1.3 : 1) * (P.buffA > 0 ? 1.3 : 1) * rnd(0.9, 1.1) * (m === boss ? handMul() : 1);
   d *= 50 / (50 + m.df * 2);
   const crit = !o.pray && Math.random() < SS.crit; if (crit) d *= 1.6;
   d = Math.max(1, Math.round(d)); if (o.pray) d = m.hp;
@@ -345,11 +366,16 @@ function dmgMob(m, mult, o = {}) {
   nums.push({ x: m.x + rnd(-10, 10), y: m.y - m.h - 6, v: d, t: 0, col: crit ? "#ffd23f" : "#fff", crit });
   spark(m.x - (o.dir || 1) * 10, m.y - m.h * 0.5, crit ? "#ffd23f" : "#fff", crit ? 14 : 7);
   hitstop = crit ? 0.07 : 0.035; quake(crit ? 7 : 2.5); A && A.sfx(crit ? "crit" : "hit");
+  m.hitBy = 1; if (m.net && window.NET) NET.hit(m.id, d, o.dir || 1);
   if (m.hp <= 0) kill(m);
 }
-function kill(m) {
+let bossDownAt = 0;
+function kill(m, silent) {
+  if (m === boss || m.boss) bossDownAt = Date.now();
+  if (silent && (m === boss || m.boss) && Z.boss && P.x > Z.boss.arena[0] - 120 && !P.dead) silent = false;
   m.dead = true; m.fade = 0; m.dir = Math.sign(m.x - P.x) || 1;
   const d = m.d;
+  if (silent) { for (let i = 0; i < 10; i++) parts.push({ x: m.x, y: m.y - m.h * 0.4, vx: rnd(-160, 160), vy: rnd(-260, -40), g: 500, life: 0.7, max: 0.7, col: "#f3e2c0", sz: rnd(4, 9) }); if (m === boss) { boss = null; UI().boss(null); setTimeout(() => { A && A.play(node.song); }, 1500); } return; }
   if (m.k === "grumble") { for (let i = 0; i < 16; i++) parts.push({ x: m.x, y: m.y - 40, vx: rnd(-120, 120), vy: rnd(-200, -40), life: 1, max: 1, col: "#fff3b0", sz: rnd(3, 7), ty: "glow" }); toast("원망이 기도로 바뀌었다!"); }
   else if (!d.flee) { for (let i = 0; i < 12; i++) parts.push({ x: m.x, y: m.y - m.h * 0.4, vx: rnd(-160, 160), vy: rnd(-260, -40), g: 500, life: 0.7, max: 0.7, col: "#f3e2c0", sz: rnd(4, 9) }); A && A.sfx("die"); }
   else { nums.push({ x: m.x, y: m.y - m.h - 30, v: "도망쳤다!", t: 0, col: "#ffd0a0", sm: 1 }); A && A.sfx("die"); }
@@ -371,7 +397,7 @@ function bossDown(m) {
 }
 function hitObjs(x) {}
 function gainExp(n) {
-  n = Math.round(n * SS.exp); S.exp += n;
+  n = Math.round(n * SS.exp * (window.NET && NET.joined && NET.nearby() ? 1.1 : 1)); S.exp += n;
   nums.push({ x: P.x, y: P.y - 150, v: `+${n} EXP`, t: 0, col: "#ffe680", sm: 1 });
   let up = false;
   while (S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; up = true; }
@@ -385,16 +411,19 @@ function gainExp(n) {
 }
 
 // ---------- 기술 ----------
-function skill() {
+function skill(n) {
   if (P.dead || P.pray || P.climb || P.skCd > 0) return;
-  const sk = CLS().skill;
+  const sk = n === 2 ? CLS().skill2 : CLS().skill;
+  if (!sk) return;
+  if (n === 2 && S.lv < (sk.lv || 4)) { A && A.sfx("no"); toast(`'${sk.name}'은(는) Lv.${sk.lv || 4}에 배워요.`); return; }
   if (S.fp < sk.cost) { A && A.sfx("no"); toast(`신앙심이 부족해요 (${sk.cost} 필요). [기도]로 채워요!`); return; }
   S.fp -= sk.cost; P.skCd = 1.2; const d = P.dir;
   nums.push({ x: P.x, y: P.y - 150, v: sk.name, t: 0, col: "#d9c8ff", sm: 1 });
   switch (sk.k) {
     case "pillar": { const x = P.x + d * 170; parts.push({ ty: "pillar", x, y: G, life: 1, max: 1 }); A && A.sfx("fire"); quake(6);
       [0, 0.3, 0.6].forEach(t => setTimeout(() => mobs.forEach(m => { if (!m.dead && Math.abs(m.x - x) < 110) dmgMob(m, 1.3, { dir: d }); }), t * 1000)); break; }
-    case "incense": heal(SS.hp * 0.35); P.poison = 0; A && A.sfx("heal"); for (let i = 0; i < 24; i++) parts.push({ x: P.x + rnd(-40, 40), y: P.y - rnd(0, 100), vx: 0, vy: -rnd(30, 90), life: 1.4, max: 1.4, col: "#f0e6ff", sz: rnd(4, 10), ty: "glow" }); break;
+    case "incense": { const nn = window.NET ? NET.support("heal", 0.3) : 0; if (nn) toast(`친구 ${nn}명도 함께 회복했어요!`); }
+      heal(SS.hp * 0.35); P.poison = 0; A && A.sfx("heal"); for (let i = 0; i < 24; i++) parts.push({ x: P.x + rnd(-40, 40), y: P.y - rnd(0, 100), vx: 0, vy: -rnd(30, 90), life: 1.4, max: 1.4, col: "#f0e6ff", sz: rnd(4, 10), ty: "glow" }); break;
     case "triple": [-0.13, 0, 0.13].forEach(a => shots.push({ k: "arrow", x: P.x + d * 40, y: P.y - 70, vx: Math.cos(a) * d * 980, vy: Math.sin(a) * 980 - 20, g: 60, life: 0.8, mult: 1.1, dir: d, pierce: 1 })); A && A.sfx("arrow"); break;
     case "dash": P.dash = 0.24; P.dhit = new Set(); P.inv = 0.4; A && A.sfx("stab"); break;
     case "spin": parts.push({ ty: "spin", x: P.x, y: P.y - 60, life: 0.4, max: 0.4 }); A && A.sfx("swing"); setTimeout(() => A && A.sfx("swing"), 150);
@@ -405,7 +434,24 @@ function skill() {
     case "roar": A && A.sfx("quake"); quake(10); parts.push({ ty: "wave", x: P.x, y: P.y - 50, dir: d, life: 0.5, max: 0.5 });
       mobs.forEach(m => { const dx = (m.x - P.x) * d; if (!m.dead && dx > -20 && dx < 420 && Math.abs(m.y - P.y) < 200) dmgMob(m, 1.8, { dir: d, kb: 2.4 }); }); break;
     case "guard": P.guard = 4; A && A.sfx("block"); break;
-    case "intercede": P.hot = 6; A && A.sfx("pray"); break;
+    case "intercede": P.hot = 6; A && A.sfx("pray"); if (window.NET) NET.support("hot", 1); break;
+    // ----- 두 번째 기술 -----
+    case "firefall": A && A.sfx("fire"); quake(8); flashW = 0.3; mobs.forEach(m => { if (!m.dead && Math.abs(m.x - P.x) < 520) { parts.push({ ty: "pillar", x: m.x, y: G, life: 0.8, max: 0.8 }); dmgMob(m, 1.5, { dir: Math.sign(m.x - P.x) || 1 }); } }); break;
+    case "bless": P.buffD = 10; heal(SS.hp * 0.15); A && A.sfx("heal"); parts.push({ ty: "ring", x: P.x, y: P.y - 60, life: 0.8, max: 0.8, col: "#9fd8ff", big: 1 });
+      { const nn = window.NET ? NET.support("buffD", 0.15) : 0; toast(`"여호와는 네게 복을 주시고 너를 지키시기를 원하며" (민수기 6장 24절)${nn ? ` · 친구 ${nn}명 방어 +35%` : " · 방어 +35%"}`); } break;
+    case "rain": A && A.sfx("arrow"); for (let i = 0; i < 9; i++) { const x = P.x + d * (140 + i * 45); setTimeout(() => shots.push({ k: "arrow", x: x - d * 60, y: P.y - 420, vx: d * 120, vy: 900, g: 0, life: 0.8, mult: 0.9, dir: d, pierce: 1 }), i * 60); } break;
+    case "multi": A && A.sfx("stab"); for (let i = 0; i < 5; i++) setTimeout(() => { parts.push({ ty: "arc", x: P.x + P.dir * 20, y: P.y - 62, dir: P.dir, life: 0.12, max: 0.12, r: 170, sp: 1 }); mobs.forEach(m => { const dx = (m.x - P.x) * P.dir; if (!m.dead && dx > -20 && dx < 200 && Math.abs(m.y - P.y) < 160) dmgMob(m, 0.75, { dir: P.dir }); }); }, i * 110); break;
+    case "cross": A && A.sfx("swing"); parts.push({ ty: "spin", x: P.x + d * 80, y: P.y - 60, life: 0.4, max: 0.4 }); quake(6);
+      mobs.forEach(m => { const dx = (m.x - P.x) * d; if (!m.dead && dx > -20 && dx < 240 && Math.abs(m.y - P.y) < 180) dmgMob(m, 2.4, { dir: d, kb: 2 }); }); break;
+    case "five": A && A.sfx("arrow"); [-0.24, -0.12, 0, 0.12, 0.24].forEach((a, i) => setTimeout(() => shots.push({ k: "stone", x: P.x + d * 40, y: P.y - 70, vx: Math.cos(a) * d * 900, vy: Math.sin(a) * 900 - 60, g: 300, life: 1, mult: 1.0, dir: d }), i * 70)); break;
+    case "samson": A && A.sfx("quake"); quake(14); parts.push({ ty: "ring", x: P.x, y: P.y - 20, life: 0.7, max: 0.7, col: "#e8c27a", big: 1 });
+      mobs.forEach(m => { if (!m.dead && Math.abs(m.x - P.x) < 320) { dmgMob(m, 2.0, { dir: Math.sign(m.x - P.x) || 1, kb: 1.8 }); if (m !== boss) m.stun = 1.5; } }); break;
+    case "victory": P.buffA = 10; A && A.jingle("level"); parts.push({ ty: "ring", x: P.x, y: P.y - 60, life: 0.8, max: 0.8, col: "#ffb347", big: 1 });
+      { const nn = window.NET ? NET.support("buffA", 1) : 0; toast(`"다윗이 어디로 가든지 여호와께서 이기게 하셨더라" (사무엘하 8장 14절) · 공격 +30%${nn ? ` · 친구 ${nn}명도` : ""}`); } break;
+    case "wall": A && A.sfx("block"); quake(6); parts.push({ ty: "ring", x: P.x, y: P.y - 60, life: 0.8, max: 0.8, col: "#d8d0c0", big: 1 }); P.buffD = 8;
+      mobs.forEach(m => { if (!m.dead && Math.abs(m.x - P.x) < 400) { dmgMob(m, 0.8, { dir: Math.sign(m.x - P.x) || 1, kb: 3 }); if (m !== boss) m.stun = 2; } }); if (window.NET) NET.support("buffD", 1); break;
+    case "hands": P.buffA = 10; A && A.sfx("pray"); if (boss) hands = 1; parts.push({ ty: "beam", x: P.x, y: P.y, life: 1, max: 1 });
+      { const nn = window.NET ? NET.support("buffA", 1) : 0; toast(`함께 손을 들어 올려요! 공격 +30%${nn ? ` · 친구 ${nn}명도` : ""}`); } break;
   }
   UI().hud();
 }
@@ -418,7 +464,7 @@ function upShots(dt) {
     if (s.k === "pray") { if (Math.random() < 0.8) parts.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.5, max: 0.5, col: "#fff3b0", sz: rnd(3, 6), ty: "glow" }); }
     if (s.y > G + 10 && s.k !== "wave") { s.life = 0; if (s.k === "stone") dust(s.x, G, 2); }
     if (s.foe) {
-      if (!P.dead && Math.abs(s.x - P.x) < 30 && s.y > P.y - 110 && s.y < P.y + 5 && (s.k !== "wave" || P.ground)) { hurtP(s.dmg * (s.k === "wave" ? bossMul() : 1), s.x, { kb: s.k === "wave" ? 1.6 : 1 }); s.life = 0; }
+      if (!P.dead && Math.abs(s.x - P.x) < 30 && s.y > P.y - 110 && s.y < P.y + 5 && (s.k !== "wave" || P.ground)) { if (s.net) netHitShots.add(s.id); hurtP(s.dmg * (s.k === "wave" ? bossMul() : 1), s.x, { kb: s.k === "wave" ? 1.6 : 1 }); s.life = 0; }
       if (s.k === "wave" && Math.random() < 0.8) dust(s.x, G, 1);
       continue;
     }
@@ -441,6 +487,7 @@ function portalAt() {
   if (P.x < 110) return "L"; if (P.x > Z.w - 110) return "R"; return null;
 }
 function tryPortal() {
+  if (node.arena) return false;
   if (P.portalCd > 0 || P.climb || boss) return false; const p = portalAt(); if (!p) return false;
   P.portalCd = 1; A && A.jingle("portal");
   if (p === "R") { if (zi < node.zones.length - 1) enter(node.id, zi + 1, 160); else UI().map(); }
@@ -523,6 +570,7 @@ function checkClear() {
     A && A.jingle("clear"); UI().banner(`${node.name} 클리어!`, nx && nx.kind !== "locked" ? `지도에 '${nx.name}'이(가) 열렸어요` : nx ? "다음 장은 곧 열려요" : "");
     for (let k = 0; k < 50; k++) parts.push({ x: P.x + rnd(-300, 300), y: P.y - rnd(200, 400), vx: rnd(-60, 60), vy: rnd(40, 160), life: 2, max: 2, col: ["#ffd23f", "#ff6b8b", "#7fd4ff", "#9dffb0"][k % 4], sz: rnd(4, 8), g: 80, ty: "conf" });
   }, 600);
+  const nd = node; setTimeout(() => { if (UI().review) UI().review(nd); }, 3200);
 }
 function progress(kind, k) {
   const q = curQ(); if (!q || qs(q.id) !== 1) return;
@@ -636,7 +684,7 @@ function update(dt) {
   if (q && q.type === "reach" && qs(q.id) === 1 && !Z.chariot && P.x >= q.x) setQ(q.id, 2);
   if (q && q.type === "pray" && qs(q.id) === 1 && S.fp >= SS.fp - 0.5) setQ(q.id, 2);
   // 보스
-  if (Z.boss && !boss && q && q.type === "boss" && qs(q.id) === 1 && P.x > Z.boss.arena[0] - 40 && !P.dead) startBoss();
+  if (Z.boss && !boss && NETR() !== "guest" && Date.now() - bossDownAt > 15000 && ((q && q.type === "boss" && qs(q.id) === 1 && P.x > Z.boss.arena[0] - 40 && !P.dead) || (window.NET && NET.joined && NET.bossWant(Z.boss.arena[0])))) startBoss();
   if (boss) { hands = Math.max(0, hands - dt * (boss.hp < boss.max * 0.5 ? 0.085 : 0.06)); UI().boss(boss, hands); }
   // 카메라
   const tx = clamp(P.x - VW * 0.45 + P.dir * 60, 0, Math.max(0, Z.w - VW));
@@ -694,14 +742,16 @@ function draw() {
   plats.forEach(([x, y, w]) => plat(x, y, w, pal));
   ground(pal);
   // 포털
-  portal(70, zi > 0 ? "◀ 이전" : "◀ 지도"); portal(Z.w - 70, zi < node.zones.length - 1 ? "다음 ▶" : "지도 ▶");
+  if (!node.arena) portal(70, zi > 0 ? "◀ 이전" : "◀ 지도"); if (!node.arena) portal(Z.w - 70, zi < node.zones.length - 1 ? "다음 ▶" : "지도 ▶");
   objs.forEach(drawObj);
   if (ark) drawArk();
   npcs.forEach(drawNpc);
   drops.forEach(drawDrop);
   if (chariot) { spr(c, "m_chariot", chariot.x, G + 6, 170, { flip: true, sy: 1 + Math.sin(chariot.t * 20) * 0.02 }); }
   mobs.forEach(drawMob);
+  if (window.NET) NET.drawOthers(c);
   drawP();
+  if (window.NET) NET.drawBubbles(c);
   shots.forEach(drawShot);
   parts.forEach(drawPart);
   guide();
@@ -795,6 +845,7 @@ function drawDrop(d) {
   spr(c, n, d.x, d.y + bob + 18, d.k === "manna" ? 34 : 40); c.restore();
 }
 function drawMob(m) {
+  if (m.pvp) return;
   const d = m.d; if (m.x < cam.x - 200 || m.x > cam.x + VW + 200) return;
   c.save(); c.globalAlpha = (m.dead ? Math.max(0, 1 - m.fade / 1.2) : 1) * (m.spawnA != null ? m.spawnA : 1);
   if (d.move !== "fly") { c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(m.x, G, m.w * 0.35, 7, 0, 0, 7); c.fill(); }
@@ -940,22 +991,116 @@ function eat(id) {
   A && A.sfx("heal"); UI().hud(); save(); return true;
 }
 // 장비
-function canUse(id) { const it = R.ITEMS[id]; if (!it) return false; if (it.lv && S.lv < it.lv) return false; if (it.slot === "weapon" && !CLS().wt.includes(it.wt)) return false; return true; }
+function canUse(id) { const it = R.ITEMS[id]; if (!it) return false; if (S.admin) return true; if (it.lv && S.lv < it.lv) return false; if (it.slot === "weapon" && !CLS().wt.includes(it.wt)) return false; return true; }
 function equip(id) { const it = R.ITEMS[id]; if (!it || !S.inv[id] || !canUse(id)) return false; const old = S.eq[it.slot]; S.inv[id]--; if (!S.inv[id]) delete S.inv[id]; if (old) S.inv[old] = (S.inv[old] || 0) + 1; S.eq[it.slot] = id; recalc(); A && A.sfx("equip"); save(); UI().hud(); return true; }
 function unequip(slot) { const id = S.eq[slot]; if (!id || slot === "weapon") return false; S.inv[id] = (S.inv[id] || 0) + 1; delete S.eq[slot]; recalc(); A && A.sfx("equip"); save(); UI().hud(); return true; }
-const price = id => Math.max(1, Math.round(R.ITEMS[id].price * (1 - SS.disc)));
-function buy(id, n = 1) { const p = price(id) * n; if (S.coin < p) { A && A.sfx("no"); return false; } S.coin -= p; S.inv[id] = (S.inv[id] || 0) + n; A && A.sfx("buy"); save(); UI().hud(); return true; }
+const price = id => Math.max(1, Math.round(R.ITEMS[id].price * (R.ITEMS[id].slot === "food" ? 1 : 1.5) * (1 - SS.disc)));
+const wealth = () => S.coin + 500 * (S.silver || 0) + 1000 * (S.gold || 0);
+function buy(id, n = 1) { const p = price(id) * n; if (wealth() < p) { A && A.sfx("no"); return false; }
+  while (S.coin < p && (S.silver || 0) > 0) { S.silver--; S.coin += 500; } while (S.coin < p && (S.gold || 0) > 0) { S.gold--; S.coin += 1000; }
+  S.coin -= p; S.inv[id] = (S.inv[id] || 0) + n; A && A.sfx("buy"); save(); UI().hud(); return true; }
 function sell(id) { if (!S.inv[id]) return false; S.inv[id]--; if (!S.inv[id]) delete S.inv[id]; const v = Math.max(1, Math.floor(R.ITEMS[id].price * 0.4)); S.coin += v; A && A.sfx("coin"); save(); UI().hud(); return v; }
+// ---------- 무술대회 시합장 ----------
+let arenaHp = null;
+function enterArena(a, side) {
+  if (!node || !node.arena) arenaHp = S.hp;
+  recalc(); S.hp = SS.hp; P.dead = false; mode = "play";
+  enter(a, 0, side < 0 ? 220 : a.zones[0].w - 220); P.dir = side < 0 ? 1 : -1; P.inv = 2;
+  UI().banner(a.name, side < 0 ? "빨강 팀 · 상대 팀을 모두 쓰러뜨려요!" : "파랑 팀 · 상대 팀을 모두 쓰러뜨려요!");
+}
+function leaveArena() {
+  if (!node || !node.arena) return; mobs = mobs.filter(m => !m.pvp); P.dead = false; const keepHp = arenaHp; arenaHp = null; mode = "play";
+  enter(S.node || "camp", S.zone || 0, S.x || null); recalc(); S.hp = keepHp != null ? Math.max(1, Math.min(SS.hp, keepHp)) : SS.hp; UI().hud();
+}
+function pvpSync(list) {
+  const seen = {};
+  for (const e of list) { seen[e.u] = 1; let m = mobs.find(m => m.pvp === e.u);
+    if (!m) { m = { id: "p_" + e.u, pvp: e.u, k: "pvp", d: { name: e.n, h: 150, move: "walk", face: 1 }, lv: 1, x: e.x, y: e.y, hp: 100, max: 100, df: 8, w: 80, h: 150, dir: 1, t: 0, flash: 0, stun: 0, kbv: 0, hitCd: 0, dead: false, fade: 0 }; mobs.push(m); }
+    m.x = e.x; m.y = e.y; m.dead = !!e.dead; m.hp = e.h; }
+  mobs = mobs.filter(m => !m.pvp || seen[m.pvp]);
+  if (Math.random() < 1 / 900 && Z && drops.filter(d => d.arena).length < 2) drops.push({ k: Math.random() < 0.6 ? "pomegranate" : "honey", x: Z.w / 2 + rnd(-200, 200), y: G - 300, vx: 0, vy: 0, fall: 1, t: 0, life: 20, arena: 1 });
+}
+// 선물 주고받기 (세겔·은화·금화·아이템)
+function giftOut(kind, n) {
+  n = Math.max(1, Math.floor(n)); if (kind === "coin") { if (S.coin < n) return false; S.coin -= n; }
+  else if (kind === "silver" || kind === "gold") { if ((S[kind] || 0) < n) return false; S[kind] -= n; }
+  else { if (!R.ITEMS[kind] || (S.inv[kind] || 0) < n) return false; S.inv[kind] -= n; if (!S.inv[kind]) delete S.inv[kind]; }
+  save(); UI().hud(); return true;
+}
+function giftIn(kind, n) {
+  n = Math.max(1, Math.floor(n)); if (kind === "coin") S.coin += n; else if (kind === "silver" || kind === "gold") S[kind] = (S[kind] || 0) + n; else if (R.ITEMS[kind]) S.inv[kind] = (S.inv[kind] || 0) + n; else return "";
+  A && A.sfx("buy"); save(); UI().hud(); return kind === "coin" ? `${n}세겔` : kind === "silver" ? `은화 ${n}개` : kind === "gold" ? `금화 ${n}개` : `${R.ITEMS[kind].name} ${n}개`;
+}
+// 운영자 히든 캐릭터 (주빌리)
+function makeAdmin() {
+  S.admin = 1; S.lv = 999; S.exp = 0; S.gold = (S.gold || 0) + 1000;
+  Object.keys(R.ITEMS).forEach(id => { if (R.ITEMS[id].slot === "weapon") S.inv[id] = Math.max(1, S.inv[id] || 0); });
+  recalc(); S.hp = SS.hp; S.fp = SS.fp; save(); UI().hud(); UI().banner("주빌리", "운영자 캐릭터 · 다른 친구들에게는 Lv.1로 보여요");
+}
+function rename(n) { S.name = n; save(); UI().hud(); }
+function reward(exp, coin, item, n = 1) { if (exp) gainExp(exp); if (coin) { S.coin += coin; nums.push({ x: P.x, y: P.y - 180, v: `+${coin} 세겔`, t: 0, col: "#ffd23f", sm: 1 }); } if (item && R.ITEMS[item]) S.inv[item] = (S.inv[item] || 0) + n; save(); UI().hud(); }
+// ---------- 함께하기(NET) ----------
+const ST = { walk: 0, wind: 1, swing: 2, charge: 3, slam: 4 };
+function netMobs() {
+  const m = mobs.filter(m => m.k !== "grumble" && !m.pvp && !(m.dead && m.fade > 1)).map(m => [m.id, m.k, m.lv, Math.round(m.x), Math.round(m.y), Math.round(m.hp), Math.round(m.max), m.dir, m.dead ? 1 : 0, ST[m.st] || 0, m === boss ? 1 : 0, m.rage ? 1 : 0]);
+  const s = shots.filter(s => s.foe).map(s => { if (!s.id) s.id = Math.random().toString(36).slice(2, 7); return [s.id, s.k, Math.round(s.x), Math.round(s.y), Math.round(s.vx), Math.round(s.vy), s.g || 0, Math.round(s.dmg), Math.round(s.life * 100) / 100]; });
+  return { m, s };
+}
+const netHitShots = new Set();
+function netApply(list, sl) {
+  const byId = {}; list.forEach(e => byId[e[0]] = e);
+  for (const m of mobs) {
+    if (!m.net) continue; const e = byId[m.id];
+    if (!e) { if (!m.dead) { m.dead = true; m.fade = 1.3; } continue; }
+    m.tx = e[3]; m.ty = e[4]; m.hp = Math.min(m.hp, e[5]); m.max = e[6]; m.dir = e[7]; m.st = e[9]; m.rage = e[11];
+    if (e[8] && !m.dead) kill(m, !m.hitBy);
+    delete byId[m.id];
+  }
+  for (const e of Object.values(byId)) {
+    if (e[8] || !R.MOBS[e[1]]) continue;
+    const m = mkMob(e[1], e[2], e[3], e[4]); Object.assign(m, { id: e[0], net: 1, tx: e[3], ty: e[4], hp: e[5], max: e[6], dir: e[7], st: e[9], rage: e[11], spawnA: 0 });
+    if (e[10]) { m.boss = 1; boss = m; boss.x1 = Z.boss ? Z.boss.arena[0] : 0; boss.x2 = Z.boss ? Z.boss.arena[1] : Z.w; hands = 1; A && A.play("battle"); UI().banner(m.d.name, "친구들과 함께 무찔러요!"); }
+    mobs.push(m);
+  }
+  if (boss && boss.net && boss.dead) { boss = null; UI().boss(null); }
+  // 적의 화살·충격파
+  shots = shots.filter(s => !s.net);
+  for (const e of sl) { if (netHitShots.has(e[0])) continue; shots.push({ id: e[0], net: 1, foe: 1, k: e[1], x: e[2], y: e[3], vx: e[4], vy: e[5], g: e[6], dmg: e[7], life: e[8] }); }
+  if (netHitShots.size > 300) netHitShots.clear();
+}
+function netHit(id, d, dir) {
+  const m = mobs.find(m => m.id === id && !m.dead); if (!m) return;
+  m.hp -= d; m.flash = 0.14; if (m !== boss) { m.stun = Math.max(m.stun, 0.2); m.kbv = dir * 200; }
+  nums.push({ x: m.x + rnd(-10, 10), y: m.y - m.h - 6, v: Math.round(d), t: 0, col: "#9fe8ff" });
+  if (m.hp <= 0) kill(m, !m.hitBy);
+}
+function netRole(r) {
+  if (r === "guest") { mobs = mobs.filter(m => m.k === "grumble"); if (boss) { boss = null; UI().boss(null); } shots = shots.filter(s => !s.foe); }
+  else mobs.forEach(m => { if (!m.net) return; m.net = 0; m.vy = 0; m.by = m.y; m.cd = rnd(1, 3);
+    if (m.boss && Z.boss) { boss = m; m.x1 = Z.boss.arena[0]; m.x2 = Z.boss.arena[1]; m.st = "walk"; m.age = 0; return; }
+    const sp = spawners.find(s => s.k === m.k && m.x > s.x1 - 260 && m.x < s.x2 + 260) || spawners.find(s => s.k === m.k);
+    if (sp) { m.sp = sp; m.x1 = sp.x1; m.x2 = sp.x2; } else { m.x1 = 40; m.x2 = Z.w - 40; } });
+}
+function netEv(k, v, from) {
+  if (!P || P.dead) return;
+  if (k === "heal") { heal(SS.hp * Math.min(0.6, v)); P.poison = 0; toast(`${from}의 기도로 회복했어요!`); for (let i = 0; i < 16; i++) parts.push({ x: P.x + rnd(-40, 40), y: P.y - rnd(0, 100), vx: 0, vy: -rnd(30, 90), life: 1.2, max: 1.2, col: "#f0e6ff", sz: rnd(4, 9), ty: "glow" }); }
+  if (k === "gift") return;
+  if (k === "pvp") { if (node && node.arena && !P.dead) hurtP(v, P.x + (Math.random() < 0.5 ? -40 : 40), { kb: 1 }); return; }
+  if (k === "hot") { P.hot = 6; toast(`${from}이(가) 나를 위해 중보 기도해요!`); }
+  if (k === "buffA") { P.buffA = 10; toast(`${from} 덕분에 공격 +30%!`); }
+  if (k === "buffD") { P.buffD = 10; heal(SS.hp * Math.min(0.3, v || 0)); toast(`${from}의 축복! 방어 +35%`); }
+}
 function newGame(o) {
   S = fresh(); S.name = o.name; S.cls = o.cls; S.look = o.look; S.seen = true;
   const c0 = CLS(); S.eq = Object.assign({ body: "tunic" }, c0.start); S.inv = { bread: 2 };
   recalc(); S.hp = SS.hp; S.fp = Math.round(SS.fp * 0.5); save();
+  if (String(o.name || "").trim() === "주빌리" && window.NET) NET.claimJubilee().then(ok => { if (ok) makeAdmin(); else { rename("새친구"); UI().toast("'주빌리'는 쓸 수 없는 이름이에요. 가방 > 꾸미기에서 이름을 바꿔요."); } });
 }
 function cont() { S = load(); if (!S) return false; if (!S.eq.weapon) S.eq.weapon = CLS().start.weapon; recalc(); if (S.hp <= 0) S.hp = SS.hp; return true; }
 
 return {
   boot, sim, enter, travel, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
   get S() { return S; }, get SS() { return SS; }, get P() { return P; }, get node() { return node; }, get zi() { return zi; }, get mode() { return mode; }, set mode(v) { mode = v; },
-  get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo
+  get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename
 };
 })();

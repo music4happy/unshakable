@@ -195,3 +195,52 @@ body.touch.ls #rpad{grid-template:repeat(2,76px)/repeat(2,76px)}
 .help b{font-family:Jua,sans-serif;font-weight:400;background:#fff;border-radius:6px;padding:0 6px;border:1px solid #ddd}
 
 @media (max-width:620px){#hud{flex-wrap:wrap;row-gap:4px}#hud .bars{order:9;flex:1 1 100%;max-width:none;grid-template-columns:1fr 1fr;column-gap:6px}#hud .b.xp{grid-column:1/3}.b span{font-size:11px}}
+
+/* ===== 함께하기 ===== */
+#hud .hb#netB.on{background:#2e9a5a}
+#netPill{position:absolute;left:8px;top:8px;z-index:6;border:0;border-radius:14px;background:rgba(20,16,50,.8);color:#fff;font:16px Jua,sans-serif;padding:6px 12px}
+#netPill b{color:#ffd23f;font-weight:400}
+#chatBtn{position:absolute;left:8px;top:46px;z-index:6;border:0;border-radius:14px;background:#fff;color:#2b2340;font:17px Jua,sans-serif;padding:6px 14px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+#chatLog{position:absolute;left:8px;bottom:8px;z-index:5;max-width:min(70%,460px);display:grid;gap:4px;pointer-events:none}
+#chatLog.open{bottom:150px}
+#chatLog div{background:rgba(20,16,50,.75);color:#fff;border-radius:12px;padding:5px 11px;font-size:17px;line-height:1.35;word-break:break-all}
+#chatLog div b{font-family:Jua,sans-serif;font-weight:400;color:#7fd4ff;margin-right:4px}
+#chatLog div.p b{color:#8dffa9}#chatLog div.me b{color:#ffd23f}
+#chatBar{position:absolute;left:0;right:0;bottom:0;z-index:7;background:rgba(20,16,50,.94);padding:8px;display:grid;gap:6px}
+#chatBar .ct{display:flex;align-items:center;gap:6px;color:#cfc6ff;font-size:14px}
+#chatBar .ct span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#chatBar .ct button{border:0;border-radius:10px;background:rgba(255,255,255,.15);color:#fff;font:16px Jua,sans-serif;padding:4px 12px}
+#chatBar .ct button.on{background:#7c5cff}#chatBar .ct .x{background:#ff7a7a}
+#chatBar .qp{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+#chatBar .qp button{flex:0 0 auto;border:0;border-radius:14px;background:#fff;color:#2b2340;font:17px Jua,sans-serif;padding:6px 12px}
+#chatBar form{display:flex;gap:6px}
+#chatBar input{flex:1;min-width:0;border:0;border-radius:12px;padding:8px 12px;font-size:17px}
+#chatBar form button{border:0;border-radius:12px;background:#ffd23f;color:#2b2340;font:17px Jua,sans-serif;padding:0 16px}
+#partyF{position:absolute;right:8px;top:8px;z-index:6;background:rgba(20,16,50,.78);color:#fff;border-radius:12px;padding:6px 10px;display:grid;gap:4px;min-width:150px;font-size:14px}
+#partyF>b{font:15px Jua,sans-serif;color:#8dffa9;font-weight:400}
+#partyF div span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+#partyF i{display:block;height:6px;background:rgba(0,0,0,.4);border-radius:3px;overflow:hidden}#partyF em{display:block;height:100%;background:#5be37d}
+.ncode{display:flex;gap:8px;margin-bottom:8px}.ncode input{flex:1;min-width:0;font:26px Jua,sans-serif;letter-spacing:6px;text-transform:uppercase;text-align:center;border:2px solid #cfc6ff;border-radius:14px;padding:6px}
+.nerr{color:#d6334a;min-height:1.2em}
+.nroom{display:flex;align-items:center;gap:10px;background:#f3f1f8;border-radius:14px;padding:8px 12px;margin-bottom:8px}.nroom div{flex:1;display:grid}.nroom b{font:34px Jua,sans-serif;letter-spacing:6px;color:#5b3fd6;font-weight:400}
+.nq{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:17px}.nq input{width:22px;height:22px}
+.nlist{display:grid;gap:6px;max-height:42vh;overflow:auto;margin:6px 0}
+.nm{display:flex;align-items:center;gap:6px;background:#f6f4fb;border-radius:12px;padding:6px 10px}.nm.me{background:#fff7d6}
+.nm span{flex:1;min-width:0;font-size:16px}.nm span small{display:block;color:#776f8f;font-size:14px;white-space:normal}
+.nm button{border:0;border-radius:10px;background:#e7e1ff;color:#3b2a8f;font:15px Jua,sans-serif;padding:6px 10px}.nm button.r{background:#ffd9de;color:#b3263b}
+.nm button.tr{background:#ff6b6b;color:#fff}.nm button.tb{background:#4d8dff;color:#fff}
+.nm.pr span b{font-family:inherit;font-weight:600}
+.nhint{font-size:15px;color:#6a6286}
+.row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:8px 0}
+.cth{margin:12px 0 6px;color:#5b3fd6}
+.ctm{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ctm button{border:2px solid #cfc6ff;background:#fff;border-radius:12px;font:16px Jua,sans-serif;padding:6px 10px}.ctm button.on{background:#7c5cff;color:#fff;border-color:#7c5cff}
+.qz .qq{font-size:21px;line-height:1.5;margin:4px 0 10px}
+.qo{display:grid;gap:8px}.qo .btn{font-size:19px}.btn.ok{background:#2bb673!important;color:#fff!important}.btn.no{background:#e0475c!important;color:#fff!important}
+.qt{height:10px;background:#eee;border-radius:5px;overflow:hidden;margin:10px 0}.qt i{display:block;height:100%;background:#ffd23f;width:100%;transition:width .2s linear}
+.card textarea{width:100%;box-sizing:border-box;border:2px solid #cfc6ff;border-radius:14px;padding:10px;font-size:18px;font-family:inherit}
+button.mini{border:0;border-radius:8px;background:#ffd23f;color:#2b2340;font:14px Jua,sans-serif;padding:2px 8px;margin-left:6px}
+.coin small{font-size:13px;color:#fff}
+#rpad{grid-template:repeat(2,66px)/repeat(3,74px)}
+#rpad [data-k=skill2]{background:#8f6cff;color:#fff;font-size:17px}
+body.touch.ls #rpad{grid-template:repeat(3,62px)/repeat(2,70px)}
+@media (max-width:420px){#rpad{grid-template:repeat(2,60px)/repeat(3,62px)}#rpad button{font-size:17px}}

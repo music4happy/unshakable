@@ -1,0 +1,554 @@
+// ===== 키움월드 함께하기: 방 코드 · 채팅 · 연합(파티) · 함께 싸우기 =====
+// 서버: Firebase Realtime Database (익명 로그인). 대화는 2분 뒤 지워지고 저장하지 않습니다.
+window.NET = (() => {
+"use strict";
+const CFG = {
+  apiKey: "AIzaSyAOmhhgKD6iq8WOBs6297WcpH6Whby_MDw",
+  authDomain: "unshakable-kium.firebaseapp.com",
+  databaseURL: "https://unshakable-kium-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "unshakable-kium",
+  appId: "1:712709109702:web:adee38a121acac8ecea4c7"
+};
+const M = () => window.GM, U = () => window.UI, V = () => window.AV;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const QUICK = ["안녕!", "같이 가자!", "도와줘!", "고마워!", "잘했어!", "여기로 와!", "보스 잡자!", "힐 해 줄게!", "잠깐만!", "아멘!", "화이팅!", "미안해", "잘 가!"];
+const CODE_CH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const MAXP = 30;
+
+// ---------- 말 거르기 ----------
+const BAD = ["시발", "씨발", "씨바", "시바", "ㅅㅂ", "ㅆㅂ", "ㅅㅃ", "병신", "븅신", "ㅂㅅ", "개새", "새끼", "색기", "새기", "존나", "졸라", "ㅈㄴ", "지랄", "ㅈㄹ", "미친", "미췬", "ㅁㅊ", "닥쳐", "꺼져", "좆", "엿먹", "느금", "니애미", "니엄마", "애미", "애비", "섹스", "야동", "등신", "멍청이", "찐따", "죽어", "죽을래", "fuck", "shit", "bitch", "sex", "porn", "damn"];
+const SEP = "[\\s\\d!@#$%^&*()_+=\\-.,~`'\"?/\\\\|<>:;\\[\\]{}ㆍ·]*";
+const BADRE = BAD.map(w => new RegExp(w.split("").map(ch => ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(SEP), "gi"));
+const PII = /((\d[\s\-.]*){7,})|(https?:|www\.|\.com|\.kr|\.net|\.me|@)|(카톡|카카오|오픈채팅|오픈톡|인스타|아이디|전화번호|폰번호|핸드폰|집주소|사는곳|사는 곳)/i;
+function clean(s) {
+  s = String(s || "").replace(/[\u0000-\u001f\u200b-\u200f]/g, "").trim().slice(0, 60);
+  if (!s) return { text: "" };
+  if (PII.test(s)) return { blocked: true, text: "" };
+  let out = s; BADRE.forEach(re => { out = out.replace(re, m => "♡".repeat(Math.min(3, m.length))); });
+  return { text: out };
+}
+function cleanName(n) { const r = clean(n); const t = (r.text || "").slice(0, 10); return !t || r.blocked || /♡/.test(t) ? "친구" : t; }
+
+// ---------- Firebase ----------
+let fb = null, app = null, db = null, uid = null, offset = 0, initP = null;
+const now = () => Date.now() + offset;
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("인터넷 연결을 확인해 주세요.")); document.head.appendChild(s); }); }
+function init() {
+  if (initP) return initP;
+  initP = (async () => {
+    const b = "https://www.gstatic.com/firebasejs/10.12.2/";
+    if (!window.firebase) await loadScript(b + "firebase-app-compat.js");
+    await loadScript(b + "firebase-auth-compat.js"); await loadScript(b + "firebase-database-compat.js");
+    fb = window.firebase; const t2 = /[?&]t2=1/.test(location.search);
+    app = fb.apps.find(a => a.name === (t2 ? "t2" : "[DEFAULT]")) || (t2 ? fb.initializeApp(CFG, "t2") : fb.initializeApp(CFG));
+    const cr = await app.auth().signInAnonymously(); uid = cr.user.uid; db = app.database();
+  })().catch(e => { initP = null; throw e; });
+  return initP;
+}
+const TS = () => fb.database.ServerValue.TIMESTAMP;
+
+// ---------- 방 상태 ----------
+let code = null, room = null, joined = false, host = null, members = {}, muted = {}, qonly = false;
+let zone = null, zpos = {}, others = {}, posRef = null, zRefs = [], lastPos = "", lastMem = "", role = "solo";
+let chat = [], bubbles = {}, lastChat = 0, lastText = "", chatOpen = false, chatTab = "all";
+let netMobT = 0, lastSnap = 0, pendingRoom = null, panelOpen = false, myChat = [];
+const myPt = () => (members[uid] && members[uid].pt) || "";
+const ptOf = u => (members[u] && members[u].pt) || "";
+function sameParty(a, b) { if (a === b) return true; const pa = ptOf(a) || null, pb = ptOf(b) || null; return (pa && (pa === pb || pa === b)) || (pb && pb === a) || false; }
+const partyIds = () => Object.keys(members).filter(u => u !== uid && sameParty(uid, u) && (myPt() || ptOf(u)));
+function zoneKey() { const g = M(); return g && g.node ? g.node.id + "_" + g.zi : null; }
+function genCode() { let c = ""; for (let i = 0; i < 5; i++) c += CODE_CH[Math.floor(Math.random() * CODE_CH.length)]; return c; }
+function lookStr() { const g = M(); return JSON.stringify({ l: g.S.look, e: g.S.eq, w: g.SS.wt, c: g.S.cls }); }
+function memData() { const g = M(); return { n: g.S.admin ? "주빌리" : cleanName(g.S.name), z: zoneKey() || "-", lv: g.S.admin ? 1 : g.S.lv, lk: lookStr(), h: Math.round(100 * g.S.hp / g.SS.hp), pt: myPt(), t: TS() }; }
+
+async function create() {
+  await init();
+  for (let i = 0; i < 8; i++) {
+    const c = genCode();
+    try { await db.ref("rooms/" + c).update({ host: uid, created: TS() }); await join(c); return c; }
+    catch (e) { if (joined) throw e; }
+  }
+  throw new Error("방을 만들지 못했어요. 잠시 후 다시 해 보세요.");
+}
+async function join(c) {
+  await init();
+  c = String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (c.length !== 5) throw new Error("방 코드는 5글자예요.");
+  if (joined) await leave(true);
+  let h = null, mem = {};
+  try { h = (await db.ref("rooms/" + c + "/host").get()).val(); mem = (await db.ref("rooms/" + c + "/members").get()).val() || {}; }
+  catch (e) { throw new Error("방을 찾을 수 없어요. 코드를 확인해 주세요."); }
+  if (!h) throw new Error("방을 찾을 수 없어요. 코드를 확인해 주세요.");
+  if (Object.keys(mem).length >= MAXP && !mem[uid]) throw new Error(`방이 꽉 찼어요 (최대 ${MAXP}명)`);
+  code = c; room = db.ref("rooms/" + c); host = h; members = mem;
+  db.ref(".info/serverTimeOffset").on("value", s => { offset = s.val() || 0; });
+  const me = room.child("members/" + uid);
+  await me.onDisconnect().remove();
+  await me.set(memData());
+  joined = true; lastMem = ""; try { localStorage.setItem("unshakable-room", c); } catch (e) {}
+  room.child("host").on("value", s => { host = s.val(); if (joined && !host) gone("방장이 방을 닫았어요."); }, () => gone("방에서 나오게 되었어요."));
+  room.child("members").on("value", s => { members = s.val() || {}; if (joined && !members[uid]) return gone("방장이 방에서 내보냈어요."); ui(); }, () => gone("방에서 나오게 되었어요."));
+  room.child("muted").on("value", s => { muted = s.val() || {}; ui(); });
+  room.child("qonly").on("value", s => { qonly = !!s.val(); ui(); });
+  const cq = room.child("chat").limitToLast(40);
+  cq.on("child_added", s => onChat(s));
+  cq.on("child_removed", s => { chat = chat.filter(m => m.id !== s.key); drawLog(); });
+  room.child("ev/" + uid).on("child_added", s => { const v = s.val() || {}; s.ref.remove(); onEv(v); });
+  room.child("match").on("value", s => onMatch(s.val()));
+  room.child("quiz").on("value", s => onQuiz(s.val()));
+  if (window.UI_NET_JOINED) window.UI_NET_JOINED();
+  setZone(true); ui(); U().toast(`방 ${c}에 들어왔어요!`);
+  return c;
+}
+function gone(msg) {
+  if (!joined) return; cleanup(); U().toast(msg); ui(); if (panelOpen) panel();
+}
+function cleanup() {
+  if (inArena) { inArena = null; try { M().leaveArena(); } catch (e) {} }
+  match = null; quiz = null;
+  joined = false;
+  try { room && room.off(); room && room.child("members").off(); room && room.child("host").off(); room && room.child("muted").off(); room && room.child("qonly").off(); room && room.child("chat").off(); room && room.child("ev/" + uid).off(); } catch (e) {}
+  zRefs.forEach(r => { try { r.off(); } catch (e) {} }); zRefs = [];
+  if (posRef) { try { posRef.onDisconnect().cancel(); posRef.remove().catch(() => {}); } catch (e) {} posRef = null; }
+  zone = null; zpos = {}; others = {}; chat = []; bubbles = {}; members = {}; muted = {}; qonly = false;
+  setRole("solo"); drawLog(); closeChat();
+}
+async function leave(silent) {
+  if (!joined) return;
+  const r = room, u = uid, mine = myChat.slice(); myChat = [];
+  cleanup();
+  try { const up = {}; up["members/" + u] = null; mine.forEach(id => up["chat/" + id] = null); await r.update(up); } catch (e) {}
+  try { await r.child("members/" + u).onDisconnect().cancel(); } catch (e) {}
+  if (!silent) U().toast("방에서 나왔어요.");
+  ui();
+}
+async function closeRoom() { if (!joined || host !== uid) return; const r = room; cleanup(); try { await r.remove(); } catch (e) {} U().toast("방을 닫았어요."); ui(); }
+async function kick(u) { if (host !== uid || u === uid) return; const m = members[u]; const up = {}; up["members/" + u] = null; up["kicked/" + u] = true; if (m && m.z) up["pos/" + m.z + "/" + u] = null; try { await room.update(up); } catch (e) { U().toast("내보내지 못했어요."); } }
+async function mute(u, on) { if (host !== uid) return; try { await room.child("muted/" + u).set(on ? true : null); } catch (e) {} }
+async function setQonly(on) { if (host !== uid) return; try { await room.child("qonly").set(!!on); } catch (e) {} }
+async function setParty(pt) { if (!joined) return; try { await room.child("members/" + uid).update({ pt: pt || "", t: TS() }); } catch (e) {} }
+function partyCount(pt) { return Object.keys(members).filter(u => u === pt || ptOf(u) === pt).length; }
+
+// ---------- 지역(존) ----------
+function setZone(force) {
+  const z = zoneKey(); if (!joined || (!force && z === zone)) return;
+  zRefs.forEach(r => { try { r.off(); } catch (e) {} }); zRefs = [];
+  if (posRef) { try { posRef.onDisconnect().cancel(); posRef.remove().catch(() => {}); } catch (e) {} posRef = null; }
+  zone = z; zpos = {}; others = {}; lastPos = ""; setRole("solo");
+  if (!z) return;
+  posRef = room.child("pos/" + z + "/" + uid); posRef.onDisconnect().remove();
+  const pr = room.child("pos/" + z); pr.on("value", s => { zpos = s.val() || {}; syncOthers(); });
+  const mr = room.child("mob/" + z); mr.on("value", s => { const v = s.val(); if (v && v.o !== uid && role === "guest") { lastSnap = Date.now(); try { const d = JSON.parse(v.m); M().netApply(d.m || [], d.s || []); } catch (e) {} } });
+  const hr = room.child("hit/" + z); hr.on("child_added", s => { const v = s.val(); if (role === "owner" && v && v.u !== uid) { M().netHit(v.i, v.d, v.r || 1); s.ref.remove().catch(() => {}); } else if (v && Date.now() - (v.c || 0) > 4000 && role === "owner") s.ref.remove().catch(() => {}); });
+  zRefs = [pr, mr, hr];
+  memUpdate(true);
+}
+function syncOthers() {
+  const seen = {};
+  for (const [u, p] of Object.entries(zpos)) {
+    if (u === uid || !members[u]) continue; seen[u] = 1;
+    let o = others[u]; if (!o) { o = others[u] = { x: p.x, y: p.y, t: Math.random() * 5 }; }
+    o.tx = p.x; o.ty = p.y; o.d = p.d || 1; o.a = p.a != null ? p.a : -1; o.p = p.p || "i"; o.h = p.h; o.q = p.q;
+  }
+  for (const u in others) if (!seen[u]) delete others[u];
+  computeRole();
+}
+function computeRole() {
+  if (!joined || !zone) return setRole("solo");
+  const ids = Object.keys(zpos).filter(u => members[u]); if (!ids.includes(uid)) ids.push(uid);
+  if (ids.length < 2) return setRole("solo");
+  ids.sort(); setRole(ids[0] === uid ? "owner" : "guest");
+}
+function setRole(r) { if (r === role) return; role = r; try { M() && M().netRole && M().netRole(r); } catch (e) {} }
+
+// ---------- 보내기 (1초에 5번) ----------
+function myPose() { const P = M().P; if (!P) return "i"; if (P.dead) return "d"; if (P.pray) return "p"; if (P.climb) return "c"; if (!P.ground) return "j"; return Math.abs(P.vx) > 30 ? "w" : "i"; }
+function tick() {
+  if (!joined) return; const g = M(); if (!g || !g.S || !g.P) return;
+  if (zoneKey() !== zone) setZone();
+  if (!posRef) return;
+  const P = g.P, q = g.curQ && g.curQ();
+  const pos = { x: Math.round(P.x), y: Math.round(P.y), d: P.dir, a: P.atkT > 0 ? Math.round(100 * P.atkT / P.atkDur) / 100 : -1, p: myPose(), h: Math.max(0, Math.round(100 * g.S.hp / g.SS.hp)), q: q && q.type === "boss" && g.qs(q.id) === 1 ? 1 : 0 };
+  const s = JSON.stringify(pos); if (s !== lastPos) { lastPos = s; posRef.set(pos).catch(() => {}); }
+  if (role === "owner" && Date.now() - netMobT > 190) { netMobT = Date.now(); const d = g.netMobs(); room.child("mob/" + zone).set({ o: uid, m: JSON.stringify(d), t: TS() }).catch(() => {}); }
+  if (role === "guest" && lastSnap && Date.now() - lastSnap > 3000) { lastSnap = 0; computeRole(); }
+}
+function memUpdate(force) {
+  if (!joined) return; const d = memData(); const k = JSON.stringify([d.z, d.lv, d.lk, Math.round(d.h / 10), d.n]);
+  if (!force && k === lastMem) return; lastMem = k; delete d.pt;
+  room.child("members/" + uid).update(d).catch(() => {});
+}
+setInterval(tick, 200);
+setInterval(() => { memUpdate(); pruneChat(); if (pendingRoom && M() && M().mode === "play") { const c = pendingRoom; pendingRoom = null; panel(c); } }, 2000);
+
+// ---------- 함께 싸우기 ----------
+function hit(id, d, r) { if (!joined || role !== "guest") return; room.child("hit/" + zone).push({ u: uid, i: String(id), d: Math.round(d), r: r || 1, c: TS() }).catch(() => {}); }
+function others4ai() { return Object.values(others).filter(o => o.p !== "d").map(o => ({ x: o.tx, y: o.ty })); }
+function count() { return joined ? Object.keys(zpos).filter(u => members[u] && u !== uid).length + 1 : 1; }
+function nearby() { const P = M().P; return Object.values(others).some(o => Math.abs(o.tx - P.x) < 900); }
+function bossWant(ax) { return Object.values(others).some(o => o.q === 1 && o.tx > ax - 40); }
+function sendEv(u, ev) { if (!joined) return; room.child("ev/" + u).push(Object.assign({ f: uid, n: cleanName(M().S.name) }, ev)).catch(() => {}); }
+// 근처 친구에게 회복·축복 (연합원은 1.5배)
+function support(kind, v, range = 650) {
+  if (!joined) return 0; const P = M().P; let n = 0;
+  for (const [u, o] of Object.entries(others)) { if (o.p === "d" || Math.abs(o.tx - P.x) > range) continue; if (inArena && match && teamOf(u) !== teamOf(uid)) continue; const pv = sameParty(uid, u) && (myPt() || ptOf(u)) ? v * 1.5 : v; sendEv(u, { k: kind, v: Math.round(pv * 100) / 100 }); n++; }
+  return n;
+}
+function onEv(v) {
+  const g = M(); if (!g || !g.netEv) return;
+  if (v.k === "gift") { const what = g.giftIn(String(v.c || ""), +v.v || 0); if (what) U().banner("선물 도착!", `${cleanName(v.n)}이(가) ${what}을(를) 보냈어요`); return; }
+  g.netEv(v.k, +v.v || 0, cleanName(v.n));
+}
+async function gift(u, kind, n) {
+  if (!joined || !members[u]) return false; const o = others[u], P = M().P;
+  if (!o || Math.abs(o.tx - P.x) > 450) { U().toast("선물은 가까이 있는 친구에게만 줄 수 있어요."); return false; }
+  if (!M().giftOut(kind, n)) { U().toast("가진 것이 모자라요."); return false; }
+  sendEv(u, { k: "gift", c: kind, v: n }); U().toast(`${(members[u] || {}).n || "친구"}에게 선물을 보냈어요!`); return true;
+}
+function giftCard(u) {
+  const g = M(), S = g.S, R = window.RPG; const nm = (members[u] || {}).n || "친구";
+  const items = Object.keys(S.inv).filter(id => R.ITEMS[id] && S.inv[id] > 0);
+  U().card(`<button class="x" id="gfX">✕</button><h2>${esc(nm)}에게 선물하기</h2><p>세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0}</p>
+    <div class="ctm">${[10, 50, 100, 500].map(n => `<button data-k="coin" data-n="${n}">${n}세겔</button>`).join("")}<button data-k="silver" data-n="1">은화 1</button><button data-k="gold" data-n="1">금화 1</button></div>
+    <div class="nlist">${items.map(id => `<div class="nm"><span><b>${esc(R.ITEMS[id].name)}</b> ×${S.inv[id]}</span><button data-k="${id}" data-n="1">1개 주기</button></div>`).join("") || "<p>줄 수 있는 아이템이 없어요.</p>"}</div><button class="btn g" id="gfB">돌아가기</button>`);
+  $("gfX").onclick = () => U().closeCard(); $("gfB").onclick = () => panel();
+  document.querySelectorAll("#cd [data-k]").forEach(b => b.onclick = async () => { if (await gift(u, b.dataset.k, +b.dataset.n)) giftCard(u); });
+}
+async function claimJubilee() {
+  try { await init(); await db.ref("jubilee").set({ u: uid, t: TS() }); return true; } catch (e) { return false; }
+}
+
+// ---------- 채팅 ----------
+function onChat(s) {
+  const v = s.val(); if (!v || !v.m) return;
+  if (now() - (v.t || 0) > 120000) { s.ref.remove().catch(() => {}); return; }
+  if (v.p && !(v.u === uid || v.p === uid || (myPt() && v.p === myPt()))) return;
+  const r = clean(v.m); const text = v.q ? v.m : r.text; if (!text) return;
+  const m = { id: s.key, u: v.u, n: cleanName(v.n), m: text, t: v.t, p: !!v.p, at: Date.now() };
+  chat.push(m); if (chat.length > 40) chat.shift();
+  bubbles[v.u] = { m: text, until: Date.now() + 5000, p: !!v.p };
+  drawLog();
+}
+function pruneChat() {
+  if (!joined) return; const lim = now() - 120000;
+  chat.forEach(m => { if (m.t && m.t < lim) room.child("chat/" + m.id).remove().catch(() => {}); });
+  chat = chat.filter(m => !m.t || m.t >= lim); myChat = myChat.filter(id => chat.some(m => m.id === id)); drawLog();
+}
+async function send(text, isQuick) {
+  if (!joined) return;
+  if (muted[uid]) { U().toast("방장이 채팅을 잠시 막았어요."); return; }
+  if (Date.now() - lastChat < 1500) { U().toast("조금 천천히 보내요."); return; }
+  let m = String(text || "").trim(); if (!m) return;
+  if (!isQuick) {
+    if (qonly) { U().toast("지금은 정해진 말만 보낼 수 있어요."); return; }
+    const r = clean(m); if (r.blocked) { U().toast("전화번호, 주소, 링크, 아이디는 보낼 수 없어요."); return; }
+    m = r.text; if (!m) return;
+  }
+  if (m === lastText && Date.now() - lastChat < 6000) { U().toast("같은 말을 여러 번 보내지 않아요."); return; }
+  lastChat = Date.now(); lastText = m;
+  const key = room.child("chat").push().key, up = {};
+  const msg = { u: uid, n: cleanName(M().S.name), m: m.slice(0, 60), t: TS(), q: !!isQuick };
+  if (chatTab === "party" && (myPt() || partyIds().length)) msg.p = myPt() || uid;
+  up["chat/" + key] = msg; up["last/" + uid] = TS();
+  try { await room.update(up); myChat.push(key); room.child("chat/" + key).onDisconnect().remove(); }
+  catch (e) { U().toast(muted[uid] ? "방장이 채팅을 잠시 막았어요." : "보내지 못했어요. 잠시 후 다시 해 보세요."); }
+}
+
+// ---------- 그리기 ----------
+const LK = {};
+function look(u) { const s = members[u] && members[u].lk; if (!s) return null; if (!LK[s]) { try { LK[s] = JSON.parse(s); } catch (e) { LK[s] = {}; } } return LK[s]; }
+let lastDraw = performance.now();
+function drawOthers(c) {
+  const t0 = performance.now(), dt = Math.min(0.1, (t0 - lastDraw) / 1000); lastDraw = t0;
+  if (!joined) return; const g = M();
+  for (const [u, o] of Object.entries(others)) {
+    const mem = members[u]; if (!mem) continue; const L = look(u) || {};
+    o.x += (o.tx - o.x) * Math.min(1, dt * 10); o.y += (o.ty - o.y) * Math.min(1, dt * 10); o.t += dt;
+    const pose = { w: "walk", j: "jump", c: "climb" }[o.p] || "idle";
+    if (o.p === "p") { c.save(); const gr = c.createLinearGradient(o.x, o.y - 260, o.x, o.y); gr.addColorStop(0, "rgba(255,240,170,0)"); gr.addColorStop(1, "rgba(255,240,170,.4)"); c.fillStyle = gr; c.fillRect(o.x - 46, o.y - 260, 92, 260); c.restore(); }
+    c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(o.x, Math.min(940, o.y), 28, 6, 0, 0, 7); c.fill();
+    V().draw(c, o.x, o.y, { look: L.l, eq: L.e || {}, wtype: L.w, pose, t: o.t, atk: o.a, s: 0.92, dir: o.d, hurt: o.p === "d", alpha: o.p === "d" ? 0.5 : 1 });
+    const pty = sameParty(uid, u) && (myPt() || ptOf(u));
+    g.tag(o.x, o.y + 22, `${u === host ? "★ " : ""}Lv.${mem.lv || 1} ${mem.n}`, pty ? "rgba(40,170,90,.95)" : "rgba(30,130,160,.92)", "#fff", 15);
+    if (o.h != null && o.h < 100) { c.fillStyle = "rgba(0,0,0,.45)"; c.fillRect(o.x - 30, o.y + 36, 60, 6); c.fillStyle = o.h > 30 ? "#5be37d" : "#ff5c6c"; c.fillRect(o.x - 30, o.y + 36, 60 * Math.max(0, o.h) / 100, 6); }
+  }
+}
+function bubble(c, x, y, text, party) {
+  c.save(); c.font = "17px Jua"; c.textAlign = "center"; c.textBaseline = "middle";
+  const w = Math.min(260, c.measureText(text).width + 22), h = 32, by = y - 196;
+  c.fillStyle = party ? "#eaffef" : "#fff"; c.strokeStyle = party ? "#2e9a5a" : "#2b2140"; c.lineWidth = 2;
+  V().rr(c, x - w / 2, by - h / 2, w, h, 12); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(x - 7, by + h / 2 - 1); c.lineTo(x, by + h / 2 + 9); c.lineTo(x + 7, by + h / 2 - 1); c.fill();
+  c.fillStyle = "#2b2140"; let t = text; while (c.measureText(t).width > 240 && t.length > 2) t = t.slice(0, -2); if (t !== text) t += "…";
+  c.fillText(t, x, by + 1); c.restore();
+}
+function drawBubbles(c) {
+  if (!joined) return; const n = Date.now(), P = M().P;
+  for (const [u, b] of Object.entries(bubbles)) {
+    if (b.until < n) { delete bubbles[u]; continue; }
+    if (u === uid) bubble(c, P.x, P.y, b.m, b.p); else if (others[u]) bubble(c, others[u].x, others[u].y, b.m, b.p);
+  }
+}
+
+// ---------- 화면(채팅창·방 표시·연합 창) ----------
+function el(id, tag, parent, cls) { let e = $(id); if (!e) { e = document.createElement(tag || "div"); e.id = id; if (cls) e.className = cls; (parent || $("stage")).appendChild(e); } return e; }
+function ui() {
+  const st = $("stage"); if (!st) return;
+  const pill = el("netPill", "button"); pill.hidden = !joined;
+  if (joined) { pill.innerHTML = `방 <b>${esc(code)}</b> · ${Object.keys(members).length}명${muted[uid] ? " · 채팅 막힘" : ""}`; pill.onclick = () => panel(); }
+  const cb = el("chatBtn", "button"); cb.hidden = !joined || chatOpen; cb.textContent = "채팅"; cb.onclick = openChat;
+  const pf = el("partyF"); const ids = joined ? partyIds() : [];
+  pf.hidden = !ids.length;
+  if (ids.length) {
+    const g = M();
+    pf.innerHTML = `<b>연합</b>` + ids.slice(0, 6).map(u => { const m = members[u] || {}, o = others[u]; const h = o && o.h != null ? o.h : (m.h != null ? m.h : 100); const z = (m.z || "").split("_")[0]; const nd = g.NODE && g.NODE(z); return `<div><span>${esc(m.n || "친구")} <small>Lv.${m.lv || 1}${o ? "" : " · " + esc(nd ? nd.name : "?")}</small></span><i><em style="width:${Math.max(0, Math.min(100, h))}%"></em></i></div>`; }).join("");
+  }
+  const nb = $("netB"); if (nb) nb.classList.toggle("on", joined);
+  if (chatOpen) renderBar();
+  if (panelOpen && $("netPanel")) panel(null, true);
+}
+function drawLog() {
+  const lg = el("chatLog"); if (!joined) { lg.innerHTML = ""; return; }
+  const n = Date.now(); const list = chatOpen ? chat.slice(-8) : chat.filter(m => n - m.at < 15000).slice(-4);
+  lg.innerHTML = list.map(m => `<div class="${m.p ? "p" : ""}${m.u === uid ? " me" : ""}"><b>${m.p ? "[연합] " : ""}${esc(m.n)}</b> ${esc(m.m)}</div>`).join("");
+  lg.classList.toggle("open", chatOpen);
+}
+setInterval(() => { if (joined && !chatOpen) drawLog(); }, 3000);
+function openChat() { if (!joined) return; chatOpen = true; renderBar(); drawLog(); ui(); setTimeout(() => { const i = $("chatIn"); if (i && !document.body.classList.contains("touch")) i.focus(); }, 30); }
+function closeChat() { chatOpen = false; const b = $("chatBar"); if (b) b.hidden = true; drawLog(); const cb = $("chatBtn"); if (cb) cb.hidden = !joined; }
+function renderBar() {
+  const b = el("chatBar"); b.hidden = false;
+  const hasP = !!(myPt() || partyIds().length); if (!hasP && chatTab === "party") chatTab = "all";
+  const keep = $("chatIn") ? $("chatIn").value : "";
+  b.innerHTML = `<div class="ct"><button data-t="all" class="${chatTab === "all" ? "on" : ""}">전체</button>${hasP ? `<button data-t="party" class="${chatTab === "party" ? "on" : ""}">연합</button>` : ""}<span>${muted[uid] ? "방장이 채팅을 잠시 막았어요" : qonly ? "지금은 정해진 말만 보낼 수 있어요" : "욕설은 가려지고, 대화는 2분 뒤 사라져요"}</span><button class="x" id="chatX">닫기</button></div>
+    <div class="qp">${QUICK.map(q => `<button>${esc(q)}</button>`).join("")}</div>
+    ${qonly ? "" : `<form id="chatF"><input id="chatIn" maxlength="60" autocomplete="off" placeholder="하고 싶은 말 (60자)" value="${esc(keep)}"><button>보내기</button></form>`}`;
+  b.querySelectorAll(".qp button").forEach(x => x.onclick = () => send(x.textContent, true));
+  b.querySelectorAll(".ct [data-t]").forEach(x => x.onclick = () => { chatTab = x.dataset.t; renderBar(); });
+  $("chatX").onclick = closeChat;
+  const f = $("chatF"); if (f) f.onsubmit = e => { e.preventDefault(); const i = $("chatIn"); send(i.value, false); i.value = ""; };
+}
+// 방 창
+function panel(prefill, refresh) {
+  const g = M(); if (!g || !g.S) return;
+  if (!refresh) { panelOpen = true; }
+  let h = `<button class="x" id="npX">✕</button><h2>친구와 함께하기</h2><div id="netPanel">`;
+  if (!joined) {
+    const last = (() => { try { return localStorage.getItem("unshakable-room") || ""; } catch (e) { return ""; } })();
+    h += `<p style="margin:4px 0 10px">같은 <b>방 코드</b>를 넣은 친구들끼리 만나서 함께 싸우고 이야기해요.</p>
+      <div class="ncode"><input id="npC" maxlength="5" placeholder="방 코드 5글자" value="${esc(prefill || last)}" autocomplete="off"><button class="btn" id="npJ">들어가기</button></div>
+      <button class="btn g" id="npN">새 방 만들기 (선생님·방장)</button>
+      <div class="help" style="margin-top:10px">· 방 코드를 아는 친구만 만나요.<br>· 이름은 게임 속 이름만 보여요. 진짜 이름이나 전화번호는 쓰지 않아요.<br>· 욕설은 자동으로 가려지고, 대화는 2분 뒤 사라져요(저장 안 함).<br>· 방장은 친구를 음소거하거나 내보낼 수 있어요.</div>
+      <button class="btn g" id="npR">랭킹 보기</button>
+      <p id="npE" class="nerr"></p>`;
+  } else {
+    const isH = host === uid, ids = Object.keys(members);
+    const link = location.origin + location.pathname + "?room=" + code;
+    h += `<div class="nroom"><div><small>방 코드</small><b>${esc(code)}</b></div><button class="btn g" id="npL">링크 복사</button></div>
+      ${isH ? `<label class="nq"><input type="checkbox" id="npQ" ${qonly ? "checked" : ""}> 정해진 말만 쓰게 하기</label>` : ""}
+      <div class="nlist">${ids.map(u => { const m = members[u] || {}; const z = (m.z || "").split("_")[0]; const nd = g.NODE && g.NODE(z); const pty = u !== uid && sameParty(uid, u) && (myPt() || ptOf(u));
+        return `<div class="nm${u === uid ? " me" : ""}"><span><b>${u === host ? "★ " : ""}${esc(m.n || "친구")}</b> Lv.${m.lv || 1}<small>${esc(nd ? nd.name : "")}${muted[u] ? " · 음소거" : ""}${pty ? " · 연합" : ""}</small></span>
+          ${u !== uid ? `${pty ? "" : `<button data-a="party" data-u="${u}">연합 맺기</button>`}${others[u] ? `<button data-a="gift" data-u="${u}">선물</button>` : ""}${isH ? `<button data-a="mute" data-u="${u}">${muted[u] ? "음소거 풀기" : "음소거"}</button><button data-a="kick" data-u="${u}" class="r">내보내기</button>` : ""}` : ""}</div>`; }).join("")}</div>
+      ${myPt() || partyIds().length ? `<button class="btn g" id="npP">연합 나가기</button>` : `<p class="nhint">'연합 맺기'를 누르면 그 친구와 연합(파티)이 돼요. 연합 친구의 HP와 위치가 보이고, 제사장의 회복을 더 많이 받아요.</p>`}
+      <div class="row3"><button class="btn g" id="npC2">대회</button><button class="btn g" id="npR">랭킹</button>${isH ? '<button class="btn g" id="npPr">기도 제목</button>' : ""}</div>
+      <div class="row2"><button class="btn g" id="npO">${isH ? "방 닫기" : "방 나가기"}</button><button class="btn" id="npB">게임으로</button></div>
+      <input id="npLink" value="${esc(link)}" readonly style="position:absolute;left:-9999px">`;
+  }
+  h += `</div>`;
+  if (refresh && $("netPanel")) { const keep = $("npC") ? $("npC").value : null; $("cd").innerHTML = h; if (keep != null && $("npC")) $("npC").value = keep; }
+  else U().card(h);
+  bindPanel();
+}
+function bindPanel() {
+  const close = () => { panelOpen = false; U().closeCard(); };
+  $("npX").onclick = close;
+  const err = t => { const e = $("npE"); if (e) e.textContent = t; };
+  if (!joined) {
+    const go = async fn => { err("연결하는 중…"); try { await fn(); close(); } catch (e) { err(e.message || "연결하지 못했어요."); } };
+    $("npJ").onclick = () => go(() => join($("npC").value));
+    $("npC").onkeydown = e => { if (e.key === "Enter") $("npJ").click(); };
+    $("npN").onclick = () => go(() => create());
+    $("npR").onclick = () => { panelOpen = false; ranking(); };
+    return;
+  }
+  $("npB").onclick = close;
+  $("npC2").onclick = () => { panelOpen = false; contest(); };
+  $("npR").onclick = () => { panelOpen = false; ranking(); };
+  if ($("npPr")) $("npPr").onclick = () => { panelOpen = false; prayers(); };
+  $("npO").onclick = () => { if (host === uid) { if (confirm("방을 닫을까요? 모든 친구가 방에서 나가게 돼요.")) { closeRoom(); close(); } } else { leave(); close(); } };
+  $("npL").onclick = async () => { const v = $("npLink").value; try { await navigator.clipboard.writeText(v); U().toast("링크를 복사했어요. 카톡으로 보내 주세요!"); } catch (e) { const i = $("npLink"); i.select(); document.execCommand("copy"); U().toast("링크를 복사했어요."); } };
+  const q = $("npQ"); if (q) q.onchange = () => setQonly(q.checked);
+  const p = $("npP"); if (p) p.onclick = () => setParty("");
+  document.querySelectorAll("#netPanel [data-a]").forEach(b => b.onclick = () => {
+    const u = b.dataset.u, a = b.dataset.a;
+    if (a === "kick") { if (confirm(`${(members[u] || {}).n || "친구"}을(를) 방에서 내보낼까요?`)) kick(u); }
+    if (a === "mute") mute(u, !muted[u]);
+    if (a === "gift") { panelOpen = false; giftCard(u); }
+    if (a === "party") { const pt = ptOf(u) || u; if (partyCount(pt) >= 6) return U().toast("연합은 6명까지예요."); setParty(pt); U().toast(`${(members[u] || {}).n || "친구"}와(과) 연합을 맺었어요!`); }
+  });
+}
+
+// 시작할 때: 버튼, 단축키, 방 링크
+function boot() {
+  const nb = $("netB"); if (nb) nb.onclick = () => { if (M().mode === "play") panel(); };
+  addEventListener("keydown", e => {
+    if (!joined || M().mode !== "play") return;
+    if (e.key === "Enter" && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); e.stopImmediatePropagation(); openChat(); }
+    if (e.key === "Escape" && chatOpen) closeChat();
+  }, true);
+  const r = new URLSearchParams(location.search).get("room"); if (r) pendingRoom = r.toUpperCase();
+  addEventListener("pagehide", () => { if (joined) leave(true); });
+}
+if (document.readyState === "loading") addEventListener("DOMContentLoaded", boot); else setTimeout(boot, 0);
+
+// ---------- 무술대회 (1:1 · 2:2 · 3:3) ----------
+let match = null, inArena = null, arenaEndShown = null;
+const teamOf = u => !match ? null : match.r && match.r[u] ? "r" : match.b && match.b[u] ? "b" : null;
+function enemies() {
+  if (!inArena || !match) return []; const my = teamOf(uid);
+  return Object.entries(others).filter(([u]) => teamOf(u) && teamOf(u) !== my).map(([u, o]) => ({ u, x: o.x, y: o.y, h: o.h != null ? o.h : 100, dead: o.p === "d" || (match.dead && match.dead[u]), n: (members[u] || {}).n || "" }));
+}
+function pvpHit(u, d, fromX) { if (inArena) sendEv(u, { k: "pvp", v: d }); }
+function arenaDead() { if (inArena && match) room.child("match/dead/" + uid).set(true).catch(() => {}); }
+function onMatch(m) {
+  const prev = match; match = m; const g = M(); if (!g || !g.S) return;
+  const my = teamOf(uid);
+  if (m && m.st === "fight" && my && inArena !== m.id && arenaEndShown !== m.id) { inArena = m.id; const a = window.RPG.ARENAS[m.map] || window.RPG.ARENAS[0]; U().closeCard && U().closeCard(); g.enterArena(a, my === "r" ? -1 : 1); }
+  if (m && m.st === "end" && inArena === m.id && arenaEndShown !== m.id) {
+    arenaEndShown = m.id; const win = m.win === my;
+    if (win) { const lv = g.S.lv, exp = Math.round(g.need(lv) * (m.mode === 3 ? 0.35 : m.mode === 2 ? 0.3 : 0.25)); const it = ["pomegranate", "honey", "necklace", "bracelet", "figs"][Math.floor(Math.random() * 5)]; g.reward(exp, 60 * m.mode, it); U().banner("우리 팀 승리!", `경험치 +${exp} · ${window.RPG.ITEMS[it].name} 받음`); }
+    else U().banner(m.win === "draw" ? "무승부" : "아쉽게 졌어요", "다음 대회에서 다시 도전해요!");
+    setTimeout(() => { inArena = null; g.leaveArena(); }, 4500);
+  }
+  if (!m && inArena) { inArena = null; g.leaveArena(); }
+  if (host === uid && m && m.st === "fight") hostWatch();
+}
+let hw = null;
+function hostWatch() {
+  if (hw) return;
+  hw = setInterval(async () => {
+    if (!joined || host !== uid || !match || match.st !== "fight") { clearInterval(hw); hw = null; return; }
+    const alive = t => Object.keys(match[t] || {}).filter(u => members[u] && !(match.dead && match.dead[u])).length;
+    const ar = alive("r"), ab = alive("b"), over = now() - (match.t0 || now()) > 150000;
+    if (!ar || !ab || over) { const win = ar && !ab ? "r" : ab && !ar ? "b" : over ? (ar > ab ? "r" : ab > ar ? "b" : "draw") : "draw"; try { await room.child("match").update({ st: "end", win }); } catch (e) {} setTimeout(() => { if (match && match.st === "end") room.child("match").remove().catch(() => {}); }, 8000); }
+  }, 1000);
+}
+async function startMatch(mode, map, r, b) { if (host !== uid) return; const id = Math.random().toString(36).slice(2, 8); await room.child("match").set({ id, mode, map, r, b, st: "fight", t0: TS() }); }
+
+// ---------- 신앙대회 (말씀 퀴즈) ----------
+let quiz = null, qShown = null, qAns = {}, qw = null;
+const BANK = () => { if (!BANK.v) BANK.v = window.RPG.NODES.flatMap(n => (n.quests || []).filter(q => Array.isArray(q.questions)).flatMap(q => q.questions)).filter(q => q && q.q && Array.isArray(q.a) && q.c != null); return BANK.v; };
+const QT = 15000;
+async function startQuiz(n = 5) {
+  if (host !== uid) return; const b = BANK(); const idx = b.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, Math.min(n, b.length));
+  await room.child("qa").remove().catch(() => {});
+  await room.child("quiz").set({ id: Math.random().toString(36).slice(2, 8), qs: idx.join(","), i: 0, t: TS(), st: "run", sc: {} });
+}
+function onQuiz(q) {
+  quiz = q; const g = M(); if (!g || !g.S) return;
+  if (!q) { qShown = null; return; }
+  const key = q.id + ":" + q.i + ":" + q.st;
+  if (key === qShown) return; qShown = key;
+  if (q.st === "run") showQ(q); else if (q.st === "end") showQEnd(q);
+  if (host === uid && q.st === "run" && !qw) qw = setInterval(quizHost, 700);
+}
+function qList(q) { return String(q.qs || "").split(",").map(Number).map(i => BANK()[i]).filter(Boolean); }
+function showQ(q) {
+  const Q = qList(q)[q.i]; if (!Q) return; const total = qList(q).length;
+  const my = qAns[q.id + ":" + q.i];
+  U().card(`<h2>신앙대회 ${q.i + 1}/${total}</h2><div class="qz"><p class="qq">${esc(Q.q)}</p><div class="qo">${Q.a.map((a, i) => `<button class="btn ${my != null ? (i === Q.c ? "ok" : i === my ? "no" : "g") : ""}" data-i="${i}" ${my != null ? "disabled" : ""}>${esc(a)}</button>`).join("")}</div><div class="qt"><i id="qTime"></i></div><p id="qMsg">${my != null ? (my === Q.c ? "정답! 다음 문제를 기다려요." : "아쉬워요. 다음 문제를 기다려요.") : "빨리 맞힐수록 점수가 높아요!"}</p></div>`);
+  document.querySelectorAll(".qo button").forEach(b => b.onclick = () => {
+    const a = +b.dataset.i; if (qAns[q.id + ":" + q.i] != null) return; qAns[q.id + ":" + q.i] = a;
+    room.child(`qa/${q.id}/${q.i}/${uid}`).set({ a, t: TS() }).catch(() => {});
+    const A = window.AU; A && A.sfx(a === Q.c ? "word" : "no"); showQ(q);
+  });
+  const t0 = q.t || now(); clearInterval(showQ.tm); showQ.tm = setInterval(() => { const el = $("qTime"); if (!el) return clearInterval(showQ.tm); el.style.width = Math.max(0, 100 - 100 * (now() - t0) / QT) + "%"; }, 200);
+}
+async function quizHost() {
+  if (!joined || host !== uid || !quiz || quiz.st !== "run") { clearInterval(qw); qw = null; return; }
+  if (now() - (quiz.t || now()) < QT + 800) return;
+  const q = quiz, Q = qList(q)[q.i]; if (!Q) return;
+  clearInterval(qw); qw = null;
+  let ans = {}; try { ans = (await room.child(`qa/${q.id}/${q.i}`).get()).val() || {}; } catch (e) {}
+  const sc = Object.assign({}, q.sc || {});
+  for (const [u, v] of Object.entries(ans)) if (v && v.a === Q.c) { const left = Math.max(0, QT - ((v.t || q.t) - q.t)); sc[u] = (sc[u] || 0) + 100 + Math.round(left / 150); }
+  const last = q.i + 1 >= qList(q).length;
+  try { await room.child("quiz").update(last ? { st: "end", sc } : { i: q.i + 1, t: TS(), sc }); } catch (e) {}
+  if (last) setTimeout(() => { room.child("quiz").remove().catch(() => {}); room.child("qa").remove().catch(() => {}); }, 20000);
+}
+function showQEnd(q) {
+  const g = M(); const sc = q.sc || {}; const rank = Object.entries(sc).sort((a, b) => b[1] - a[1]);
+  const my = rank.findIndex(([u]) => u === uid);
+  const PR = [[300, "bracelet", "금 팔찌"], [200, "pomegranate", "석류"], [100, "honey", "꿀"]];
+  const doneKey = "qz:" + q.id;
+  if (!onQuiz[doneKey]) { onQuiz[doneKey] = 1; if (my >= 0 && my < 3) g.reward(Math.round(g.need(g.S.lv) * 0.1), PR[my][0], PR[my][1]); else if (Object.keys(qAns).some(k => k.indexOf(q.id + ":") === 0) || my >= 0) g.reward(20, 30); }
+  const joinedQ = my >= 0 || Object.keys(qAns).some(k => k.indexOf(q.id + ":") === 0);
+  U().card(`<button class="x" id="qzX">✕</button><h2>신앙대회 결과</h2><div class="nlist">${rank.slice(0, 10).map(([u, s], i) => `<div class="nm${u === uid ? " me" : ""}"><span><b>${i + 1}등 ${esc((members[u] || {}).n || "친구")}</b><small>${s}점${i < 3 ? " · 상금 " + PR[i][0] + "세겔 + " + PR[i][2] : ""}</small></span></div>`).join("") || "<p>맞힌 친구가 없어요.</p>"}</div>
+    <p style="margin-top:8px">${my >= 0 && my < 3 ? `축하해요! ${my + 1}등 상을 받았어요.` : joinedQ ? "참가 상으로 30세겔을 받았어요. 말씀을 다시 읽고 또 도전해요!" : "다음 대회에 함께 도전해요!"}</p><button class="btn" id="qzOk">확인</button>`);
+  $("qzX").onclick = $("qzOk").onclick = () => U().closeCard();
+}
+
+// ---------- 대회 창 (방장) ----------
+function contest() {
+  const isH = host === uid; let mode = contest.mode || 1, map = contest.map || 0; const T = contest.T || (contest.T = {});
+  const ids = Object.keys(members);
+  const names = window.RPG.ARENAS.map(a => a.name);
+  let h = `<button class="x" id="ctX">✕</button><h2>대회</h2>`;
+  if (!isH) h += `<p>대회는 방장(선생님)이 열어요. 시작되면 자동으로 시합장이나 퀴즈 화면으로 가요.</p><div class="help">· <b>무술대회</b> 1:1 · 2:2 · 3:3. 시합용 체력으로 겨루고, 진짜 HP와 경험치는 잃지 않아요. 이긴 팀은 경험치와 아이템을 받아요.<br>· <b>신앙대회</b> 말씀 퀴즈 5문제. 빨리, 정확히 맞힌 1~3등은 상금과 아이템을 받아요.</div>`;
+  else {
+    const cnt = t => ids.filter(u => T[u] === t).length;
+    h += `<h3 class="cth">신앙대회 (말씀 퀴즈)</h3><button class="btn" id="ctQ">${quiz ? "진행 중…" : "퀴즈 5문제 시작"}</button>
+      <h3 class="cth">무술대회</h3><div class="ctm">${[1, 2, 3].map(n => `<button class="${mode === n ? "on" : ""}" data-m="${n}">${n}:${n}</button>`).join("")}</div>
+      <div class="ctm">${names.map((n, i) => `<button class="${map === i ? "on" : ""}" data-p="${i}">${esc(n)}</button>`).join("")}</div>
+      <div class="nlist">${ids.map(u => `<div class="nm"><span><b>${esc((members[u] || {}).n || "친구")}</b> Lv.${(members[u] || {}).lv || 1}</span><button data-t="r" data-u="${u}" class="${T[u] === "r" ? "tr" : ""}">빨강</button><button data-t="b" data-u="${u}" class="${T[u] === "b" ? "tb" : ""}">파랑</button></div>`).join("")}</div>
+      <p>빨강 ${cnt("r")}/${mode} · 파랑 ${cnt("b")}/${mode}</p><button class="btn" id="ctS" ${cnt("r") === mode && cnt("b") === mode && !match ? "" : "disabled"}>${match ? "경기 중…" : "무술대회 시작"}</button>`;
+  }
+  U().card(h);
+  $("ctX").onclick = () => U().closeCard();
+  if (!isH) return;
+  $("ctQ").onclick = () => { if (!quiz) startQuiz(5); };
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { contest.mode = +b.dataset.m; contest(); });
+  document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { contest.map = +b.dataset.p; contest(); });
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { const u = b.dataset.u; T[u] = T[u] === b.dataset.t ? null : b.dataset.t; contest(); });
+  const s = $("ctS"); if (s) s.onclick = () => { const r = {}, bb = {}; ids.forEach(u => { if (T[u] === "r") r[u] = true; if (T[u] === "b") bb[u] = true; }); startMatch(mode, map, r, bb); U().closeCard(); };
+}
+
+// ---------- 랭킹 (모두가 봄 · 게임 속 이름과 레벨만) ----------
+let rankT = 0;
+async function pushRank() {
+  try { await init(); const g = M(); if (!g || !g.S || !g.S.cls || g.S.admin) return; const tok = await app.auth().currentUser.getIdToken();
+    const sc = g.S.lv * 100000 + Math.min(99999, Math.floor(g.S.exp));
+    await fetch(`${CFG.databaseURL}/rank/${uid}.json?auth=${tok}`, { method: "PUT", body: JSON.stringify({ n: cleanName(g.S.name), lv: g.S.lv, c: g.S.cls, sc, t: { ".sv": "timestamp" } }) });
+  } catch (e) {}
+}
+setInterval(() => { const g = M(); if (g && g.S && g.S.cls && g.mode === "play" && Date.now() - rankT > 120000) { rankT = Date.now(); pushRank(); } }, 10000);
+async function ranking() {
+  U().card(`<button class="x" id="rkX">✕</button><h2>랭킹</h2><p>불러오는 중…</p>`); $("rkX").onclick = () => U().closeCard();
+  try { await init(); await pushRank(); const tok = await app.auth().currentUser.getIdToken();
+    const r = await (await fetch(`${CFG.databaseURL}/rank.json?orderBy="sc"&limitToLast=50&auth=${tok}`)).json();
+    const list = Object.entries(r || {}).sort((a, b) => b[1].sc - a[1].sc); const CN = Object.fromEntries(window.RPG.CLASSES.map(c => [c.id, c.name]));
+    const me = list.findIndex(([u]) => u === uid);
+    U().card(`<button class="x" id="rkX">✕</button><h2>랭킹 TOP 50</h2><p>${me >= 0 ? `나는 <b>${me + 1}등</b>이에요!` : "50등 안에 들도록 힘내요!"}</p><div class="nlist rk">${list.map(([u, v], i) => `<div class="nm${u === uid ? " me" : ""}"><span><b>${i + 1}. ${esc(cleanName(v.n))}</b> Lv.${v.lv}<small>${esc(CN[v.c] || "")}</small></span></div>`).join("")}</div>`);
+    $("rkX").onclick = () => U().closeCard();
+  } catch (e) { U().card(`<button class="x" id="rkX">✕</button><h2>랭킹</h2><p>랭킹을 불러오지 못했어요. 인터넷을 확인해 주세요.</p>`); $("rkX").onclick = () => U().closeCard(); }
+}
+
+// ---------- 기도 제목: 방장(선생님)에게만 ----------
+async function sendPrayer(text) {
+  if (!joined) return false; const t = String(text || "").trim().slice(0, 300); if (!t) return false;
+  try { await db.ref("prayers/" + code).push({ u: uid, n: cleanName(M().S.name), m: t, t: TS() }); return true; } catch (e) { return false; }
+}
+async function prayers() {
+  if (!joined || host !== uid) return;
+  let list = []; try { const v = (await db.ref("prayers/" + code).get()).val() || {}; list = Object.entries(v).sort((a, b) => a[1].t - b[1].t); } catch (e) {}
+  U().card(`<button class="x" id="prX">✕</button><h2>받은 기도 제목</h2><p style="margin:0 0 8px">방장에게만 보여요. 친구들을 위해 함께 기도해 주세요.</p><div class="nlist">${list.map(([k, v]) => `<div class="nm pr"><span><b>${esc(v.n)}</b><small>${esc(v.m)}</small></span></div>`).join("") || "<p>아직 받은 기도 제목이 없어요.</p>"}</div>${list.length ? '<button class="btn g" id="prD">모두 지우기</button>' : ""}`);
+  $("prX").onclick = () => U().closeCard();
+  const d = $("prD"); if (d) d.onclick = async () => { try { await db.ref("prayers/" + code).remove(); } catch (e) {} U().closeCard(); };
+}
+
+return {
+  create, join, leave, panel, gift, claimJubilee, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
+  role: () => role, others: others4ai, get joined() { return joined; }, get code() { return code; }, get uid() { return uid; }
+};
+})();

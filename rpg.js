@@ -100,7 +100,7 @@ function enter(id, zone = 0, x = null, opt = {}) {
   ropes = Z.ropes || [];
   npcs = (Z.npcs || []).map(([id, x, y]) => ({ id, x, y, t: Math.random() * 6 }));
   objs = (Z.objs || []).map(([id, x, y]) => ({ id, x, y, t: 0 }));
-  mobs = []; shots = []; drops = []; parts = []; nums = []; boss = null; chariot = null; hands = 1;
+  mobs = []; shots = []; drops = []; parts = []; nums = []; boss = null; chariot = null; hands = 1; try { UI().boss(null); } catch (e) {}
   spawners = (Z.mobs || []).map(([k, lv, x1, x2, n]) => ({ k, lv, x1, x2, n, cd: 0 }));
   spawners.forEach(sp => { for (let i = 0; i < sp.n; i++) spawnMob(sp, true); });
   (Z.coins || []).forEach(([x, y]) => drops.push({ k: "coin", x, y, v: 3, fixed: 1, t: Math.random() * 6 }));

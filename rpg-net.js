@@ -15,6 +15,10 @@ const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;"
 const QUICK = ["안녕!", "같이 가자!", "도와줘!", "고마워!", "잘했어!", "여기로 와!", "보스 잡자!", "힐 해 줄게!", "잠깐만!", "아멘!", "화이팅!", "미안해", "잘 가!"];
 const CODE_CH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAXP = 30;
+const HOME = "AMEN7"; // 착한이웃 교회 방 (늘 열려 있는 방)
+let homeTried = false;
+const homeOff = () => { try { return localStorage.getItem("unshakable-home") === "off"; } catch (e) { return false; } };
+const setHome = v => { try { localStorage.setItem("unshakable-home", v); } catch (e) {} };
 
 // ---------- 말 거르기 ----------
 const BAD = ["시발", "씨발", "씨바", "시바", "ㅅㅂ", "ㅆㅂ", "ㅅㅃ", "병신", "븅신", "ㅂㅅ", "개새", "새끼", "색기", "새기", "존나", "졸라", "ㅈㄴ", "지랄", "ㅈㄹ", "미친", "미췬", "ㅁㅊ", "닥쳐", "꺼져", "좆", "엿먹", "느금", "니애미", "니엄마", "애미", "애비", "섹스", "야동", "등신", "멍청이", "찐따", "죽어", "죽을래", "fuck", "shit", "bitch", "sex", "porn", "damn"];
@@ -79,6 +83,7 @@ async function join(c) {
   let h = null, mem = {};
   try { h = (await db.ref("rooms/" + c + "/host").get()).val(); mem = (await db.ref("rooms/" + c + "/members").get()).val() || {}; }
   catch (e) { throw new Error("방을 찾을 수 없어요. 코드를 확인해 주세요."); }
+  if (!h && c === HOME) { await db.ref("rooms/" + c).update({ host: uid, created: TS() }); h = uid; }
   if (!h) throw new Error("방을 찾을 수 없어요. 코드를 확인해 주세요.");
   if (Object.keys(mem).length >= MAXP && !mem[uid]) throw new Error(`방이 꽉 찼어요 (최대 ${MAXP}명)`);
   code = c; room = db.ref("rooms/" + c); host = h; members = mem;
@@ -87,6 +92,8 @@ async function join(c) {
   await me.onDisconnect().remove();
   await me.set(memData());
   joined = true; lastMem = ""; try { localStorage.setItem("unshakable-room", c); } catch (e) {}
+  if (c === HOME) setHome("on");
+  if (c === HOME && M().S.admin && h !== uid) { try { await room.child("host").set(uid); host = uid; } catch (e) {} }
   room.child("host").on("value", s => { host = s.val(); if (joined && !host) gone("방장이 방을 닫았어요."); }, () => gone("방에서 나오게 되었어요."));
   room.child("members").on("value", s => { members = s.val() || {}; if (joined && !members[uid]) return gone("방장이 방에서 내보냈어요."); ui(); }, () => gone("방에서 나오게 되었어요."));
   room.child("muted").on("value", s => { muted = s.val() || {}; ui(); });
@@ -120,7 +127,7 @@ async function leave(silent) {
   cleanup();
   try { const up = {}; up["members/" + u] = null; mine.forEach(id => up["chat/" + id] = null); await r.update(up); } catch (e) {}
   try { await r.child("members/" + u).onDisconnect().cancel(); } catch (e) {}
-  if (!silent) U().toast("방에서 나왔어요.");
+  if (!silent) { U().toast("방에서 나왔어요."); setHome("off"); }
   ui();
 }
 async function closeRoom() { if (!joined || host !== uid) return; const r = room; cleanup(); try { await r.remove(); } catch (e) {} U().toast("방을 닫았어요."); ui(); }
@@ -180,7 +187,8 @@ function memUpdate(force) {
   room.child("members/" + uid).update(d).catch(() => {});
 }
 setInterval(tick, 200);
-setInterval(() => { memUpdate(); pruneChat(); if (pendingRoom && M() && M().mode === "play") { const c = pendingRoom; pendingRoom = null; panel(c); } }, 2000);
+setInterval(() => { memUpdate(); pruneChat(); if (pendingRoom && M() && M().mode === "play") { const c = pendingRoom; pendingRoom = null; panel(c); }
+  else if (!joined && !homeTried && !pendingRoom && !homeOff() && M() && M().mode === "play" && M().S && M().S.cls) { homeTried = true; join(HOME).catch(() => {}); } }, 2000);
 
 // ---------- 함께 싸우기 ----------
 function hit(id, d, r) { if (!joined || role !== "guest") return; room.child("hit/" + zone).push({ u: uid, i: String(id), d: Math.round(d), r: r || 1, c: TS() }).catch(() => {}); }
@@ -338,7 +346,8 @@ function panel(prefill, refresh) {
     const last = (() => { try { return localStorage.getItem("unshakable-room") || ""; } catch (e) { return ""; } })();
     h += `<p style="margin:4px 0 10px">같은 <b>방 코드</b>를 넣은 친구들끼리 만나서 함께 싸우고 이야기해요.</p>
       <div class="ncode"><input id="npC" maxlength="5" placeholder="방 코드 5글자" value="${esc(prefill || last)}" autocomplete="off"><button class="btn" id="npJ">들어가기</button></div>
-      <button class="btn g" id="npN">새 방 만들기 (선생님·방장)</button>
+      <button class="btn" id="npH">교회 방 ${HOME} 들어가기</button>
+      <button class="btn g" id="npN">따로 새 방 만들기 (선생님·방장)</button>
       <div class="help" style="margin-top:10px">· 방 코드를 아는 친구만 만나요.<br>· 이름은 게임 속 이름만 보여요. 진짜 이름이나 전화번호는 쓰지 않아요.<br>· 욕설은 자동으로 가려지고, 대화는 2분 뒤 사라져요(저장 안 함).<br>· 방장은 친구를 음소거하거나 내보낼 수 있어요.</div>
       <button class="btn g" id="npR">랭킹 보기</button>
       <p id="npE" class="nerr"></p>`;
@@ -369,6 +378,7 @@ function bindPanel() {
     $("npJ").onclick = () => go(() => join($("npC").value));
     $("npC").onkeydown = e => { if (e.key === "Enter") $("npJ").click(); };
     $("npN").onclick = () => go(() => create());
+    $("npH").onclick = () => go(() => join(HOME));
     $("npR").onclick = () => { panelOpen = false; ranking(); };
     return;
   }

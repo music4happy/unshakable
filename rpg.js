@@ -13,7 +13,7 @@ function fresh() {
   return { v: 1, name: "", cls: "", look: {}, lv: 1, exp: 0, hp: 1, fp: 1, coin: 30, inv: {}, eq: {}, node: "camp", zone: 0, x: 0,
     cp: { node: "camp", zone: 0, x: 300 }, clear: {}, q: {}, qp: {}, choices: {}, opt: { music: true, sfx: true }, seen: false, play: 0, made: Date.now() };
 }
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.cls) return Object.assign(fresh(), s); } catch (e) {} return null; }
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.cls) { if (s.eq && s.eq.acc === "sandals" && !s.eq.feet) { s.eq.feet = "sandals"; delete s.eq.acc; } return Object.assign(fresh(), s); } } catch (e) {} return null; }
 function save() { if (!S || !S.cls) return; if (node && node.arena) return; if (P && Z) { S.x = Math.round(P.x); } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function wipe() { try { localStorage.removeItem(KEY); } catch (e) {} S = null; }
 
@@ -406,6 +406,7 @@ function gainExp(n) {
   } else while (S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; up = true; }
   if (up) {
     recalc(); S.hp = SS.hp; S.fp = SS.fp; A && A.jingle("level"); UI().banner(`LEVEL UP!`, `Lv.${showLv()} · 체력과 힘이 자랐다`);
+    { const nl = showLv(), news = Object.values(R.ITEMS).filter(it => it.slot !== "food" && it.lv === nl); if (news.length) setTimeout(() => UI().toast(`이제 ${news.slice(0, 3).map(it => it.name).join(", ")}을(를) 입을 수 있어요!`), 2200); }
     for (let i = 0; i < 40; i++) parts.push({ x: P.x + rnd(-50, 50), y: P.y - rnd(0, 20), vx: rnd(-30, 30), vy: -rnd(200, 520), life: 1.3, max: 1.3, col: i % 2 ? "#fff6b0" : "#ffd23f", sz: rnd(3, 8), ty: "glow" });
     parts.push({ ty: "beam", x: P.x, y: P.y, life: 1.2, max: 1.2 });
     save();

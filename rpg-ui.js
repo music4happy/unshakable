@@ -114,7 +114,7 @@ function statTxt(it) {
   return a.join(" · ");
 }
 function reqTxt(id) { const it = R.ITEMS[id], S = M.S, out = []; if (it.slot === "weapon") { out.push(R.WT_NAME[it.wt]); if (!M.CLS().wt.includes(it.wt)) out.push(`<b style="color:#d62828">${M.CLS().name}은(는) 못 씀</b>`); } if (it.lv) out.push(S.lv < it.lv ? `<b style="color:#d62828">Lv.${it.lv} 필요</b>` : `Lv.${it.lv}`); return out.join(" · "); }
-const SHOPS = { arms: [["무기", "weapon"], ["방패", "shield"]], wear: [["옷", "body"], ["머리", "head"], ["장신구", "acc"]], food: [["음식", "food"]] };
+const SHOPS = { arms: [["무기", "weapon"], ["방패", "shield"]], wear: [["옷·갑옷", "body"], ["머리", "head"], ["신발", "feet"], ["장신구", "acc"]], food: [["음식", "food"]] };
 function tierNow() { return Math.max(0, ...R.NODES.filter(n => n.tier != null && M.unlocked(n.id)).map(n => n.tier)); }
 function shop(kind, npc) {
   let tab = 0; const tabs = SHOPS[kind].concat([["팔기", "sell"]]);
@@ -166,7 +166,7 @@ function bag() {
   A.sfx("pop");
   const render = () => {
     const S = M.S, SS = M.SS, C = M.CLS();
-    const slots = [["weapon", "무기"], ["shield", "방패"], ["body", "옷"], ["head", "머리"], ["acc", "장신구"]];
+    const slots = [["weapon", "무기"], ["shield", "방패"], ["body", "옷·갑옷"], ["head", "머리"], ["feet", "신발"], ["acc", "장신구"]];
     const inv = Object.keys(S.inv).filter(id => R.ITEMS[id]);
     card(`<button class="x" id="cx">✕</button><h2>가방</h2>
       <div class="bag"><div><div class="pv"><canvas id="bpv"></canvas></div><button class="btn y" id="lookB" style="font-size:18px;padding:10px">꾸미기</button></div>

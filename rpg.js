@@ -563,9 +563,19 @@ function complete(q, skipLines) {
     S.coin += coin; A && A.jingle("quest");
     toast(`퀘스트 완료! 「${q.title}」 EXP +${Math.round(q.exp * SS.exp)} · ${coin}세겔${q.gift ? " · 선물: " + Object.entries(q.gift).map(([k, n]) => `${R.ITEMS[k].name} ${n}개`).join(", ") : ""}`);
     gainExp(q.exp); checkClear(); save(); UI().quest(); UI().hud();
+    if (window.NET && NET.partyDone) NET.partyDone(q.id); // 연합 친구도 함께 완료
   };
   if (skipLines || !q.doneLines) { if (q.doneLines && skipLines && q.type !== "talk") return UI().say(q.turnIn || q.giver, q.doneLines, fin); return fin(); }
   UI().say(q.turnIn || q.giver, q.doneLines, fin);
+}
+// 연합 친구가 같은 퀘스트를 끝내면 나도 완료 (지금 하고 있는 퀘스트가 같을 때만)
+function partyDone(id, from) {
+  if (!S || !P) return false; const q = curQ(); if (!q || q.id !== id || qs(id) === 3) return false;
+  S.q[id] = 3; const coin = q.coin || Math.round(q.exp / 3);
+  if (q.gift) Object.entries(q.gift).forEach(([k, n]) => S.inv[k] = (S.inv[k] || 0) + n);
+  S.coin += coin; A && A.jingle("quest");
+  UI().banner("연합 퀘스트 완료!", `${from} 덕분에 「${q.title}」 완료 · EXP +${Math.round(q.exp * SS.exp)} · ${coin}세겔`);
+  gainExp(q.exp); checkClear(); save(); UI().quest(); UI().hud(); return true;
 }
 function checkClear() {
   if (S.clear[node.id] || nq().some(q => qs(q.id) < 3)) return;
@@ -1108,7 +1118,7 @@ function newGame(o) {
 function cont() { S = load(); if (!S) return false; if (!S.eq.weapon) S.eq.weapon = CLS().start.weapon; recalc(); if (S.hp <= 0) S.hp = SS.hp; return true; }
 
 return {
-  boot, sim, enter, travel, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
+  boot, sim, enter, travel, partyDone, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
   get S() { return S; }, get SS() { return SS; }, get P() { return P; }, get node() { return node; }, get zi() { return zi; }, get mode() { return mode; }, set mode(v) { mode = v; },
   get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename, showLv, showExp, setServer, get server() { return SRV; }
 };

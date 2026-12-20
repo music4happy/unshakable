@@ -280,8 +280,11 @@ function support(kind, v, range = 650) {
   for (const [u, o] of Object.entries(others)) { if (o.p === "d" || Math.abs(o.tx - P.x) > range) continue; if (inArena && match && teamOf(u) !== teamOf(uid)) continue; const pv = sameParty(uid, u) && (myPt() || ptOf(u)) ? v * 1.5 : v; sendEv(u, { k: kind, v: Math.round(pv * 100) / 100 }); n++; }
   return n;
 }
+// 연합: 내가 퀘스트를 끝내면 연합 친구에게 알림
+function partyDone(qid) { if (!joined) return; partyIds().forEach(u => sendEv(u, { k: "qdone", c: String(qid).slice(0, 16) })); }
 function onEv(v) {
   const g = M(); if (!g || !g.netEv) return;
+  if (v.k === "qdone") { if (v.f && sameParty(uid, v.f) && (myPt() || ptOf(v.f)) && g.partyDone) g.partyDone(String(v.c || ""), cleanName(v.n)); return; }
   if (v.k === "gift") { const what = g.giftIn(String(v.c || ""), +v.v || 0); if (what) U().banner("선물 도착!", `${cleanName(v.n)}이(가) ${what}을(를) 보냈어요`); return; }
   g.netEv(v.k, +v.v || 0, cleanName(v.n));
 }
@@ -436,7 +439,7 @@ function panel(prefill, refresh) {
       <div class="nlist">${ids.map(u => { const m = members[u] || {}; const z = (m.z || "").split("_")[0]; const nd = g.NODE && g.NODE(z); const pty = u !== uid && sameParty(uid, u) && (myPt() || ptOf(u));
         return `<div class="nm${u === uid ? " me" : ""}"><span><b>${u === host ? "★ " : ""}${esc(m.n || "친구")}</b> Lv.${m.lv || 1}<small>${esc(nd ? nd.name : "")}${muted[u] ? " · 음소거" : ""}${pty ? " · 연합" : ""}</small></span>
           ${u !== uid ? `${pty ? "" : `<button data-a="party" data-u="${u}">연합 맺기</button>`}${others[u] ? `<button data-a="gift" data-u="${u}">선물</button>` : ""}${isH ? `<button data-a="mute" data-u="${u}">${muted[u] ? "음소거 풀기" : "음소거"}</button><button data-a="kick" data-u="${u}" class="r">내보내기</button>` : ""}` : ""}</div>`; }).join("")}</div>
-      ${myPt() || partyIds().length ? `<button class="btn g" id="npP">연합 나가기</button>` : `<p class="nhint">'연합 맺기'를 누르면 그 친구와 연합(파티)이 돼요. 연합 친구의 HP와 위치가 보이고, 제사장의 회복을 더 많이 받아요.</p>`}
+      ${myPt() || partyIds().length ? `<button class="btn g" id="npP">연합 나가기</button>` : `<p class="nhint">'연합 맺기'를 누르면 그 친구와 연합(파티)이 돼요. 연합 친구의 HP와 위치가 보이고, 제사장의 회복을 더 많이 받아요. 같은 퀘스트를 하고 있으면 한 사람이 끝낼 때 모두 함께 완료돼요.</p>`}
       <button class="btn g" id="npD">🎒 바닥에 떨구기</button>
       <div class="row3"><button class="btn g" id="npC2">대회</button><button class="btn g" id="npR">랭킹</button>${isH ? '<button class="btn g" id="npPr">기도 제목</button>' : ""}</div>
       <div class="row2"><button class="btn g" id="npO">${isH ? "방 닫기" : "방 나가기"}</button><button class="btn" id="npB">게임으로</button></div>
@@ -639,7 +642,7 @@ async function prayers() {
 }
 
 return {
-  create, join, leave, panel, gift, claimJubilee, hub, together, solo, useServer, get serverName() { return SRVNAME; }, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
+  create, join, leave, panel, gift, partyDone, claimJubilee, hub, together, solo, useServer, get serverName() { return SRVNAME; }, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
   role: () => role, others: others4ai, get joined() { return joined; }, get code() { return code; }, get uid() { return uid; }
 };
 })();

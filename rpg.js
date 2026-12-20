@@ -3,7 +3,7 @@ window.GM = (() => {
 "use strict";
 const R = window.RPG, A = window.AU, V = window.AV, G = R.G;
 const $ = id => document.getElementById(id);
-const KEY = "unshakable-rpg-v1";
+let KEY = "unshakable-rpg-v1", SRV = "";
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1));
 const UI = () => window.UI;
 
@@ -15,6 +15,7 @@ function fresh() {
 }
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.cls) { if (s.eq && s.eq.acc === "sandals" && !s.eq.feet) { s.eq.feet = "sandals"; delete s.eq.acc; } return Object.assign(fresh(), s); } } catch (e) {} return null; }
 function save() { if (!S || !S.cls) return; if (node && node.arena) return; if (P && Z) { S.x = Math.round(P.x); } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function setServer(id) { SRV = id || ""; KEY = "unshakable-rpg-v1" + (SRV ? "@" + SRV : ""); try { localStorage.setItem("unshakable-server", SRV); } catch (e) {} }
 function wipe() { try { localStorage.removeItem(KEY); } catch (e) {} S = null; }
 
 // ---------- 능력치 ----------
@@ -1109,6 +1110,6 @@ function cont() { S = load(); if (!S) return false; if (!S.eq.weapon) S.eq.weapo
 return {
   boot, sim, enter, travel, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
   get S() { return S; }, get SS() { return SS; }, get P() { return P; }, get node() { return node; }, get zi() { return zi; }, get mode() { return mode; }, set mode(v) { mode = v; },
-  get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename, showLv, showExp
+  get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename, showLv, showExp, setServer, get server() { return SRV; }
 };
 })();

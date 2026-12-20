@@ -266,3 +266,11 @@ body.touch.ls #rpad{grid-template:repeat(3,62px)/repeat(2,70px)}
 .hub .hb1.g{background:#ece8ff}
 .hub .hb1 b{display:block;font-size:20px}.hub .hb1 small{display:block;font-size:13px;opacity:.75;margin-top:3px}
 @media (max-height:480px){.tmode button{font-size:19px;padding:9px 6px}.tmode button small{display:none}}
+
+/* 서버 선택 */
+.srvs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.srvs .srv{position:relative;text-align:left;padding:10px 12px;font-size:18px;line-height:1.2;background:linear-gradient(#ffe27a,#f6b93b)}
+.srvs .srv small{display:block;font-size:13px;opacity:.8;margin-top:3px}
+.srvs .srv i{position:absolute;right:8px;top:8px;font-style:normal;font-size:11px;background:#2bb673;color:#fff;border-radius:6px;padding:1px 6px}
+.srvs .srv.off{background:rgba(255,255,255,.55);color:#6b6488;box-shadow:none}
+@media (max-height:520px){.srvs{grid-template-columns:1fr 1fr 1fr}.srvs .srv{font-size:15px;padding:7px 8px}.srvs .srv small{font-size:11px}}

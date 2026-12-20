@@ -15,7 +15,8 @@ const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;"
 const QUICK = ["안녕!", "같이 가자!", "도와줘!", "고마워!", "잘했어!", "여기로 와!", "보스 잡자!", "힐 해 줄게!", "잠깐만!", "아멘!", "화이팅!", "미안해", "잘 가!"];
 const CODE_CH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAXP = 30;
-const HOME = "AMEN7"; // 착한이웃 교회 방 (늘 열려 있는 방)
+let HOME = "AMEN7", SRVID = "chak", SRVNAME = "착한이웃 서버"; // 서버(교회)마다 늘 열려 있는 방
+function useServer(s) { if (!s) return; HOME = s.room; SRVID = s.id; SRVNAME = s.name; }
 let homeTried = false;
 const homeOff = () => { try { return localStorage.getItem("unshakable-home") === "off"; } catch (e) { return false; } };
 const setHome = v => { try { localStorage.setItem("unshakable-home", v); } catch (e) {} };
@@ -191,7 +192,7 @@ setInterval(() => { memUpdate(); pruneChat(); if (pendingRoom && M() && M().mode
   else if (!joined && !homeTried && !pendingRoom && !homeOff() && M() && M().mode === "play" && M().S && M().S.cls) { homeTried = true; join(HOME).then(() => { if (wantHub) { wantHub = false; hub(); } }).catch(e => { if (wantHub) { wantHub = false; U().toast(e.message || "교회 방에 들어가지 못했어요."); panel(); } }); } }, 2000);
 // ---------- 함께하기 화면 (대회·친구·채팅을 한눈에) ----------
 let wantHub = false;
-function together() { setHome("on"); homeTried = false; wantHub = true; }
+function together() { setHome("on"); homeTried = false; wantHub = false; }
 function solo() { setHome("off"); homeTried = true; wantHub = false; if (joined) leave(true); }
 function hub() {
   if (!joined) { panel(); return; }
@@ -323,7 +324,7 @@ function el(id, tag, parent, cls) { let e = $(id); if (!e) { e = document.create
 function ui() {
   const st = $("stage"); if (!st) return;
   const pill = el("netPill", "button"); pill.hidden = !joined;
-  if (joined) { pill.innerHTML = `방 <b>${esc(code)}</b> · ${Object.keys(members).length}명${muted[uid] ? " · 채팅 막힘" : ""}`; pill.onclick = () => panel(); }
+  if (joined) { pill.innerHTML = `${code === HOME ? esc(SRVNAME) : "방 <b>" + esc(code) + "</b>"} · ${Math.max(1, Object.keys(members).length)}명${muted[uid] ? " · 채팅 막힘" : ""}`; pill.onclick = () => panel(); }
   const cb = el("chatBtn", "button"); cb.hidden = !joined || chatOpen; cb.textContent = "채팅"; cb.onclick = openChat;
   const pf = el("partyF"); const ids = joined ? partyIds() : [];
   pf.hidden = !ids.length;
@@ -550,17 +551,17 @@ let rankT = 0;
 async function pushRank() {
   try { await init(); const g = M(); if (!g || !g.S || !g.S.cls || g.S.admin) return; const tok = await app.auth().currentUser.getIdToken();
     const sc = g.S.lv * 100000 + Math.min(99999, Math.floor(g.S.exp));
-    await fetch(`${CFG.databaseURL}/rank/${uid}.json?auth=${tok}`, { method: "PUT", body: JSON.stringify({ n: cleanName(g.S.name), lv: g.S.lv, c: g.S.cls, sc, t: { ".sv": "timestamp" } }) });
+    await fetch(`${CFG.databaseURL}/srank/${SRVID}/${uid}.json?auth=${tok}`, { method: "PUT", body: JSON.stringify({ n: cleanName(g.S.name), lv: g.S.lv, c: g.S.cls, sc, t: { ".sv": "timestamp" } }) });
   } catch (e) {}
 }
 setInterval(() => { const g = M(); if (g && g.S && g.S.cls && g.mode === "play" && Date.now() - rankT > 120000) { rankT = Date.now(); pushRank(); } }, 10000);
 async function ranking() {
   U().card(`<button class="x" id="rkX">✕</button><h2>랭킹</h2><p>불러오는 중…</p>`); $("rkX").onclick = () => U().closeCard();
   try { await init(); await pushRank(); const tok = await app.auth().currentUser.getIdToken();
-    const r = await (await fetch(`${CFG.databaseURL}/rank.json?orderBy="sc"&limitToLast=50&auth=${tok}`)).json();
+    const r = await (await fetch(`${CFG.databaseURL}/srank/${SRVID}.json?orderBy="sc"&limitToLast=50&auth=${tok}`)).json();
     const list = Object.entries(r || {}).sort((a, b) => b[1].sc - a[1].sc); const CN = Object.fromEntries(window.RPG.CLASSES.map(c => [c.id, c.name]));
     const me = list.findIndex(([u]) => u === uid);
-    U().card(`<button class="x" id="rkX">✕</button><h2>랭킹 TOP 50</h2><p>${me >= 0 ? `나는 <b>${me + 1}등</b>이에요!` : "50등 안에 들도록 힘내요!"}</p><div class="nlist rk">${list.map(([u, v], i) => `<div class="nm${u === uid ? " me" : ""}"><span><b>${i + 1}. ${esc(cleanName(v.n))}</b> Lv.${v.lv}<small>${esc(CN[v.c] || "")}</small></span></div>`).join("")}</div>`);
+    U().card(`<button class="x" id="rkX">✕</button><h2>${esc(SRVNAME)} 랭킹 TOP 50</h2><p>${me >= 0 ? `나는 <b>${me + 1}등</b>이에요!` : "50등 안에 들도록 힘내요!"}</p><div class="nlist rk">${list.map(([u, v], i) => `<div class="nm${u === uid ? " me" : ""}"><span><b>${i + 1}. ${esc(cleanName(v.n))}</b> Lv.${v.lv}<small>${esc(CN[v.c] || "")}</small></span></div>`).join("")}</div>`);
     $("rkX").onclick = () => U().closeCard();
   } catch (e) { U().card(`<button class="x" id="rkX">✕</button><h2>랭킹</h2><p>랭킹을 불러오지 못했어요. 인터넷을 확인해 주세요.</p>`); $("rkX").onclick = () => U().closeCard(); }
 }
@@ -579,7 +580,7 @@ async function prayers() {
 }
 
 return {
-  create, join, leave, panel, gift, claimJubilee, hub, together, solo, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
+  create, join, leave, panel, gift, claimJubilee, hub, together, solo, useServer, get serverName() { return SRVNAME; }, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
   role: () => role, others: others4ai, get joined() { return joined; }, get code() { return code; }, get uid() { return uid; }
 };
 })();

@@ -377,16 +377,20 @@ function title(back) {
   if (back) start(); else { show("press"); show("tmenu", false); $("title").onclick = start; }
 }
 function titleMenu() {
-  const m = $("tmenu"), sv = M.load(); show("tmenu");
-  const n = sv && M.NODE(sv.node);
-  const svLv = sv ? (sv.admin ? (sv.vlv || 1) : sv.lv) : 0;
-  m.innerHTML = (sv ? `<div class="tsv">Lv.${svLv} ${esc(sv.name)} · ${esc(n ? n.name : "")}</div>` : "") +
-    `<div class="tmode"><button class="y" id="tSolo">🧭 혼자하기<small>나만의 속도로 탐험</small></button><button class="y tg" id="tTog">🤝 함께하기<small>교회 친구들과 · 대회</small></button></div>
-    <div class="row">${sv ? '<button id="t2">새로 시작</button>' : ""}<button id="t3">소리 ${opt.music ? "켜짐" : "꺼짐"}</button></div>`;
+  const m = $("tmenu"); show("tmenu");
+  const SV = R.SERVERS || [{ id: "", name: "키움월드", sub: "", open: 1 }];
+  const saveOf = id => { try { const s = JSON.parse(localStorage.getItem("unshakable-rpg-v1" + (id ? "@" + id : "")) || "null"); return s && s.cls ? s : null; } catch (e) { return null; } };
+  m.innerHTML = `<div class="tsv">서버를 골라 주세요</div><div class="srvs">${SV.map(s => { const sv = s.open && saveOf(s.id); const lv = sv ? (sv.admin ? (sv.vlv || 1) : sv.lv) : 0;
+      return `<button class="srv${s.open ? "" : " off"}" data-s="${s.id}" ${s.open ? "" : "disabled"}><b>${esc(s.name)}</b><small>${s.open ? (sv ? `Lv.${lv} ${esc(sv.name)}` : esc(s.sub || "새로 시작")) : "오픈 준비중"}</small>${s.open ? '<i>OPEN</i>' : ""}</button>`; }).join("")}</div>
+    <div class="row"><button id="t3">소리 ${opt.music ? "켜짐" : "꺼짐"}</button></div>`;
   m.onclick = e => e.stopPropagation();
-  const go = tog => { A.sfx("buy"); if (window.NET) { tog ? NET.together() : NET.solo(); } if (sv) { M.cont(); show("title", false); show("app"); M.resize(); M.enter(M.S.node, M.S.zone, M.S.x || null); } else prologue(); };
-  $("tSolo").onclick = () => go(false); $("tTog").onclick = () => go(true);
-  if (sv) $("t2").onclick = () => { if (!confirm("새로 시작하면 지금 기록이 지워져요. 새로 시작할까요?")) return; A.sfx("buy"); prologue(); };
+  m.querySelectorAll(".srv:not(.off)").forEach(b => b.onclick = () => {
+    const s = SV.find(x => x.id === b.dataset.s); A.sfx("buy");
+    M.setServer(s.id); if (window.NET) { NET.useServer(s); NET.together(); }
+    const sv = M.load();
+    if (sv) { M.cont(); show("title", false); show("app"); M.resize(); M.enter(M.S.node, M.S.zone, M.S.x || null); }
+    else { toast(`${s.name}에서는 Lv.1부터 새로 시작해요!`); prologue(); }
+  });
   $("t3").onclick = () => { opt.music = opt.sfx = !opt.music; saveOpt(); if (opt.music) A.play("title"); titleMenu(); };
 }
 

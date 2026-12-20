@@ -432,28 +432,28 @@ function onMatch(m) {
     setTimeout(() => { inArena = null; g.leaveArena(); }, 4500);
   }
   if (!m && inArena) { inArena = null; g.leaveArena(); }
-  if (host === uid && m && m.st === "fight") hostWatch();
+  if (m && m.by === uid && m.st === "fight") hostWatch();
 }
 let hw = null;
 function hostWatch() {
   if (hw) return;
   hw = setInterval(async () => {
-    if (!joined || host !== uid || !match || match.st !== "fight") { clearInterval(hw); hw = null; return; }
+    if (!joined || !match || match.by !== uid || match.st !== "fight") { clearInterval(hw); hw = null; return; }
     const alive = t => Object.keys(match[t] || {}).filter(u => members[u] && !(match.dead && match.dead[u])).length;
     const ar = alive("r"), ab = alive("b"), over = now() - (match.t0 || now()) > 150000;
     if (!ar || !ab || over) { const win = ar && !ab ? "r" : ab && !ar ? "b" : over ? (ar > ab ? "r" : ab > ar ? "b" : "draw") : "draw"; try { await room.child("match").update({ st: "end", win }); } catch (e) {} setTimeout(() => { if (match && match.st === "end") room.child("match").remove().catch(() => {}); }, 8000); }
   }, 1000);
 }
-async function startMatch(mode, map, r, b) { if (host !== uid) return; const id = Math.random().toString(36).slice(2, 8); await room.child("match").set({ id, mode, map, r, b, st: "fight", t0: TS() }); }
+async function startMatch(mode, map, r, b) { if (!joined || !mStale(match)) return; const id = Math.random().toString(36).slice(2, 8); try { await room.child("match").set({ id, by: uid, mode, map, r, b, st: "fight", t0: TS() }); } catch (e) { U().toast("지금은 대회를 열 수 없어요. 잠시 후 다시 해 봐요."); } }
 
 // ---------- 신앙대회 (말씀 퀴즈) ----------
 let quiz = null, qShown = null, qAns = {}, qw = null;
 const BANK = () => { if (!BANK.v) BANK.v = window.RPG.NODES.flatMap(n => (n.quests || []).filter(q => Array.isArray(q.questions)).flatMap(q => q.questions)).filter(q => q && q.q && Array.isArray(q.a) && q.c != null); return BANK.v; };
 const QT = 15000;
 async function startQuiz(n = 5) {
-  if (host !== uid) return; const b = BANK(); const idx = b.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, Math.min(n, b.length));
+  if (!joined || !qStale(quiz)) return; const b = BANK(); const idx = b.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, Math.min(n, b.length));
+  try { await room.child("quiz").set({ id: Math.random().toString(36).slice(2, 8), by: uid, qs: idx.join(","), i: 0, t: TS(), st: "run", sc: {} }); } catch (e) { U().toast("지금은 대회를 열 수 없어요. 잠시 후 다시 해 봐요."); return; }
   await room.child("qa").remove().catch(() => {});
-  await room.child("quiz").set({ id: Math.random().toString(36).slice(2, 8), qs: idx.join(","), i: 0, t: TS(), st: "run", sc: {} });
 }
 function onQuiz(q) {
   quiz = q; const g = M(); if (!g || !g.S) return;
@@ -461,7 +461,7 @@ function onQuiz(q) {
   const key = q.id + ":" + q.i + ":" + q.st;
   if (key === qShown) return; qShown = key;
   if (q.st === "run") showQ(q); else if (q.st === "end") showQEnd(q);
-  if (host === uid && q.st === "run" && !qw) qw = setInterval(quizHost, 700);
+  if (q.by === uid && q.st === "run" && !qw) qw = setInterval(quizHost, 700);
 }
 function qList(q) { return String(q.qs || "").split(",").map(Number).map(i => BANK()[i]).filter(Boolean); }
 function showQ(q) {
@@ -476,7 +476,7 @@ function showQ(q) {
   const t0 = q.t || now(); clearInterval(showQ.tm); showQ.tm = setInterval(() => { const el = $("qTime"); if (!el) return clearInterval(showQ.tm); el.style.width = Math.max(0, 100 - 100 * (now() - t0) / QT) + "%"; }, 200);
 }
 async function quizHost() {
-  if (!joined || host !== uid || !quiz || quiz.st !== "run") { clearInterval(qw); qw = null; return; }
+  if (!joined || !quiz || quiz.by !== uid || quiz.st !== "run") { clearInterval(qw); qw = null; return; }
   if (now() - (quiz.t || now()) < QT + 800) return;
   const q = quiz, Q = qList(q)[q.i]; if (!Q) return;
   clearInterval(qw); qw = null;
@@ -499,25 +499,27 @@ function showQEnd(q) {
   $("qzX").onclick = $("qzOk").onclick = () => U().closeCard();
 }
 
-// ---------- 대회 창 (방장) ----------
+// ---------- 대회 창 (누구나 열 수 있음) ----------
+const mStale = m => !m || m.st === "end" || now() - (m.t0 || 0) > 200000;
+const qStale = q => !q || q.st === "end" || now() - (q.t || 0) > 60000;
 function contest() {
-  const isH = host === uid; let mode = contest.mode || 1, map = contest.map || 0; const T = contest.T || (contest.T = {});
+  const isH = true; let mode = contest.mode || 1, map = contest.map || 0; const T = contest.T || (contest.T = {});
   const ids = Object.keys(members);
   const names = window.RPG.ARENAS.map(a => a.name);
   let h = `<button class="x" id="ctX">✕</button><h2>대회</h2>`;
   if (!isH) h += `<p>대회는 방장(선생님)이 열어요. 시작되면 자동으로 시합장이나 퀴즈 화면으로 가요.</p><div class="help">· <b>무술대회</b> 1:1 · 2:2 · 3:3. 시합용 체력으로 겨루고, 진짜 HP와 경험치는 잃지 않아요. 이긴 팀은 경험치와 아이템을 받아요.<br>· <b>신앙대회</b> 말씀 퀴즈 5문제. 빨리, 정확히 맞힌 1~3등은 상금과 아이템을 받아요.</div>`;
   else {
     const cnt = t => ids.filter(u => T[u] === t).length;
-    h += `<h3 class="cth">신앙대회 (말씀 퀴즈)</h3><button class="btn" id="ctQ">${quiz ? "진행 중…" : "퀴즈 5문제 시작"}</button>
+    h += `<h3 class="cth">신앙대회 (말씀 퀴즈)</h3><p class="small" style="margin:2px 0 6px">누구나 대회를 열 수 있어요. 대회를 연 친구가 진행을 맡아요(끝날 때까지 방에 있어 주세요).</p><button class="btn" id="ctQ">${!qStale(quiz) ? "진행 중…" : "퀴즈 5문제 시작"}</button>
       <h3 class="cth">무술대회</h3><div class="ctm">${[1, 2, 3].map(n => `<button class="${mode === n ? "on" : ""}" data-m="${n}">${n}:${n}</button>`).join("")}</div>
       <div class="ctm">${names.map((n, i) => `<button class="${map === i ? "on" : ""}" data-p="${i}">${esc(n)}</button>`).join("")}</div>
       <div class="nlist">${ids.map(u => `<div class="nm"><span><b>${esc((members[u] || {}).n || "친구")}</b> Lv.${(members[u] || {}).lv || 1}</span><button data-t="r" data-u="${u}" class="${T[u] === "r" ? "tr" : ""}">빨강</button><button data-t="b" data-u="${u}" class="${T[u] === "b" ? "tb" : ""}">파랑</button></div>`).join("")}</div>
-      <p>빨강 ${cnt("r")}/${mode} · 파랑 ${cnt("b")}/${mode}</p><button class="btn" id="ctS" ${cnt("r") === mode && cnt("b") === mode && !match ? "" : "disabled"}>${match ? "경기 중…" : "무술대회 시작"}</button>`;
+      <p>빨강 ${cnt("r")}/${mode} · 파랑 ${cnt("b")}/${mode}</p><button class="btn" id="ctS" ${cnt("r") === mode && cnt("b") === mode && mStale(match) ? "" : "disabled"}>${!mStale(match) ? "경기 중…" : "무술대회 시작"}</button>`;
   }
   U().card(h);
   $("ctX").onclick = () => U().closeCard();
   if (!isH) return;
-  $("ctQ").onclick = () => { if (!quiz) startQuiz(5); };
+  $("ctQ").onclick = () => { if (qStale(quiz)) { startQuiz(5); U().closeCard(); } };
   document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { contest.mode = +b.dataset.m; contest(); });
   document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { contest.map = +b.dataset.p; contest(); });
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { const u = b.dataset.u; T[u] = T[u] === b.dataset.t ? null : b.dataset.t; contest(); });

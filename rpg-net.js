@@ -1,4 +1,4 @@
-// ===== 키움월드 함께하기: 방 코드 · 채팅 · 연합(파티) · 함께 싸우기 =====
+// ===== 언쉐이커블 함께하기: 방 코드 · 채팅 · 연합(파티) · 함께 싸우기 =====
 // 서버: Firebase Realtime Database (익명 로그인). 대화는 30초 뒤 지워지고 저장하지 않습니다.
 window.NET = (() => {
 "use strict";
@@ -325,7 +325,7 @@ function ui() {
   const st = $("stage"); if (!st) return;
   const pill = el("netPill", "button"); pill.hidden = !joined;
   if (joined) { pill.innerHTML = `${code === HOME ? esc(SRVNAME) : "방 <b>" + esc(code) + "</b>"} · ${Math.max(1, Object.keys(members).length)}명${muted[uid] ? " · 채팅 막힘" : ""}`; pill.onclick = () => panel(); }
-  const cb = el("chatBtn", "button"); cb.hidden = !joined || chatOpen; cb.textContent = "채팅"; cb.onclick = openChat;
+  const cb = el("chatBtn", "button"); cb.hidden = !joined || chatOpen; cb.innerHTML = "💬<small>채팅</small>"; cb.classList.add("padlike"); cb.onclick = openChat;
   const pf = el("partyF"); const ids = joined ? partyIds() : [];
   pf.hidden = !ids.length;
   if (ids.length) {

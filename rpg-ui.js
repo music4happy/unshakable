@@ -1,4 +1,4 @@
-// ===== 키움월드 RPG 화면 (타이틀, 프롤로그, 캐릭터, 지도, 상점, 가방, 대화) =====
+// ===== 언쉐이커블 RPG 화면 (타이틀, 프롤로그, 캐릭터, 지도, 상점, 가방, 대화) =====
 window.UI = (() => {
 "use strict";
 const R = window.RPG, A = window.AU, V = window.AV, M = window.GM;
@@ -33,7 +33,7 @@ function hud() {
   $("fpB").style.width = (100 * S.fp / SS.fp) + "%"; $("fpT").textContent = `신앙심 ${Math.floor(S.fp)}/${SS.fp} · 힘 +${Math.round(M.fb() * 100)}%`;
   $("xpB").style.width = (100 * S.exp / M.need(S.lv)) + "%"; $("xpT").textContent = `EXP ${S.exp}/${M.need(S.lv)}`;
   $("coinT").innerHTML = `${S.coin}${S.gold || S.silver ? `<small> · 은${S.silver || 0} · 금${S.gold || 0}</small>` : ""}`;
-  const food = ["bread", "figs", "pomegranate", "honey"].reduce((a, k) => a + (S.inv[k] || 0), 0); $("eatT").textContent = food;
+  const food = ["bread", "figs", "pomegranate", "honey"].reduce((a, k) => a + (S.inv[k] || 0), 0); $("eatT").textContent = food; const ep = $("eatPT"); if (ep) ep.textContent = food;
   const fk = JSON.stringify([S.look, S.eq.head]); if (fk !== faceKey) { faceKey = fk; drawFace($("faceC")); }
 }
 let tk = 0;
@@ -278,6 +278,7 @@ function menu() {
   A.sfx("pop");
   card(`<button class="x" id="cx">✕</button><h2>메뉴</h2>
     <button class="btn" id="m1">계속하기</button>
+    <button class="btn y" id="mS">⚙️ 화면·조작 설정</button>
     <div class="row2"><button class="btn g" id="m2">음악 ${opt.music ? "끄기" : "켜기"}</button><button class="btn g" id="m3">효과음 ${opt.sfx ? "끄기" : "켜기"}</button></div>
     <div class="help" style="margin-top:10px"><b>←</b><b>→</b> 이동 · <b>↑</b> 밧줄·문 · <b>Space</b> 점프 · <b>Z</b> 공격 · <b>C</b> 기술 · <b>F</b> 기술2 · <b>Enter</b> 채팅 · <b>V</b> 대화/기도(꾹) · <b>Q</b> 먹기 · <b>M</b> 지도 · <b>I</b> 가방<br>
     신앙심이 높을수록 공격과 방어가 강해져요(최대 +20%). 쓰러지면 이번 레벨에서 모은 경험치를 잃어요(레벨은 그대로).</div>
@@ -291,6 +292,7 @@ function menu() {
   $("m4").onclick = () => { M.save(); show("ov", false); M.mode = "off"; show("app", false); title(true); };
   $("m7").onclick = () => { closeCard(); window.NET && NET.panel(); };
   $("m8").onclick = prayerNote;
+  $("mS").onclick = settings;
   $("mX").onclick = () => exchange(menu);
   $("m9").onclick = () => window.NET && NET.ranking();
   $("m6").onclick = () => { if (confirm("지금까지의 기록을 모두 지울까요? 되돌릴 수 없어요.")) { M.wipe(); location.reload(); } };
@@ -378,7 +380,7 @@ function title(back) {
 }
 function titleMenu() {
   const m = $("tmenu"); show("tmenu");
-  const SV = R.SERVERS || [{ id: "", name: "키움월드", sub: "", open: 1 }];
+  const SV = R.SERVERS || [{ id: "", name: "언쉐이커블", sub: "", open: 1 }];
   const saveOf = id => { try { const s = JSON.parse(localStorage.getItem("unshakable-rpg-v1" + (id ? "@" + id : "")) || "null"); return s && s.cls ? s : null; } catch (e) { return null; } };
   m.innerHTML = `<div class="tsv">서버를 골라 주세요</div><div class="srvs">${SV.map(s => { const sv = s.open && saveOf(s.id); const lv = sv ? (sv.admin ? (sv.vlv || 1) : sv.lv) : 0;
       return `<button class="srv${s.open ? "" : " off"}" data-s="${s.id}" ${s.open ? "" : "disabled"}><b>${esc(s.name)}</b><small>${s.open ? (sv ? `Lv.${lv} ${esc(sv.name)}` : esc(s.sub || "새로 시작")) : "오픈 준비중"}</small>${s.open ? '<i>OPEN</i>' : ""}</button>`; }).join("")}</div>
@@ -476,8 +478,8 @@ function bindPads() {
   addEventListener("touchstart", () => { if (!document.body.classList.contains("touch")) { document.body.classList.add("touch"); M.resize(); } }, { once: true, passive: true });
   document.querySelectorAll(".pad button").forEach(b => {
     const k = b.dataset.k;
-    b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add("on"); A.init(); M.press(k, true); });
-    ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, () => { b.classList.remove("on"); M.press(k, false); }));
+    b.addEventListener("pointerdown", e => { e.preventDefault(); if (layEdit) return; b.setPointerCapture?.(e.pointerId); b.classList.add("on"); A.init(); if (k === "eat") { if (M.mode === "play") M.eat(); return; } M.press(k, true); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, () => { b.classList.remove("on"); if (k !== "eat") M.press(k, false); }));
     b.addEventListener("contextmenu", e => e.preventDefault());
   });
   $("mapB").onclick = () => { if (M.mode === "play") map(); };
@@ -487,13 +489,57 @@ function bindPads() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) M.save(); });
 }
 
+// ---------- 화면·조작 설정 (버튼 크기, 글자 크기, 화면 크기, 버튼 위치) ----------
+const LAYK = "unshakable-layout";
+let layEdit = false;
+const MOVABLE = () => [["lpad", $("lpad")], ["atk", $("atkB")], ["jump", $("jmB")], ["skill", $("skB")], ["skill2", $("sk2B")], ["act", $("actB")], ["eat", $("eatP")], ["chat", $("chatBtn")]].filter(x => x[1]);
+function loadLay() { try { return JSON.parse(localStorage.getItem(LAYK) || "{}"); } catch (e) { return {}; } }
+function applyView() {
+  const r = document.documentElement.style;
+  r.setProperty("--bs", opt.bs || 1); r.setProperty("--fs", opt.fs || 1);
+  window.VIEWZ = opt.view || 1;
+  const L = loadLay();
+  MOVABLE().forEach(([k, el]) => { const p = L[k]; el.classList.toggle("moved", !!p); if (p) { el.style.left = p.x + "%"; el.style.top = p.y + "%"; } else { el.style.left = el.style.top = ""; } });
+  M.resize && M.resize();
+}
+function settings() {
+  A.sfx("pop");
+  const row = (label, key, vals) => `<div class="setr"><span>${label}</span><div>${vals.map(([v, t]) => `<button class="${(opt[key] || 1) === v ? "on" : ""}" data-o="${key}" data-v="${v}">${t}</button>`).join("")}</div></div>`;
+  card(`<button class="x" id="cx">✕</button><h2>화면·조작 설정</h2>
+    ${row("버튼 크기", "bs", [[0.85, "작게"], [1, "보통"], [1.2, "크게"], [1.4, "아주 크게"]])}
+    ${row("글자 크기", "fs", [[0.9, "작게"], [1, "보통"], [1.15, "크게"], [1.3, "아주 크게"]])}
+    ${row("화면 크기", "view", [[0.85, "넓게 보기"], [1, "보통"], [1.15, "크게 보기"], [1.3, "아주 크게"]])}
+    <div class="row2" style="margin-top:12px"><button class="btn y" id="layB">버튼 위치 바꾸기</button><button class="btn g" id="layR">버튼 위치 처음대로</button></div>
+    <p class="small">'버튼 위치 바꾸기'를 누르면 공격·점프·기술·방향키·먹기·채팅 버튼을 손가락으로 끌어서 원하는 곳에 둘 수 있어요. 설정은 이 기기에만 저장돼요.</p>
+    <button class="btn g" id="setBack">돌아가기</button>`);
+  $("cx").onclick = closeCard; $("setBack").onclick = menu;
+  $("cd").querySelectorAll("[data-o]").forEach(b => b.onclick = () => { opt[b.dataset.o] = +b.dataset.v; saveOpt(); applyView(); settings(); });
+  $("layR").onclick = () => { try { localStorage.removeItem(LAYK); } catch (e) {} applyView(); toast("버튼 위치를 처음대로 되돌렸어요"); };
+  $("layB").onclick = () => { closeCard(); layoutEdit(); };
+}
+function layoutEdit() {
+  if (!document.body.classList.contains("touch")) { document.body.classList.add("touch"); M.resize(); }
+  layEdit = true; pause(); document.body.classList.add("layedit");
+  const bar = document.createElement("div"); bar.id = "layBar"; bar.innerHTML = `<span>버튼을 끌어서 옮겨요</span><button id="layDone">완료</button>`; document.body.append(bar);
+  const L = loadLay(); const cb = $("chatBtn"); if (cb) cb.dataset.wasHidden = cb.hidden ? "1" : ""; if (cb) cb.hidden = false;
+  const offs = [];
+  MOVABLE().forEach(([k, el]) => {
+    const down = e => { e.preventDefault(); e.stopPropagation(); const r = el.getBoundingClientRect(); const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const mv = ev => { const x = Math.max(3, Math.min(97, (ev.clientX - dx) / innerWidth * 100)), y = Math.max(8, Math.min(97, (ev.clientY - dy) / innerHeight * 100)); L[k] = { x: +x.toFixed(1), y: +y.toFixed(1) }; el.classList.add("moved"); el.style.left = L[k].x + "%"; el.style.top = L[k].y + "%"; };
+      const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up); };
+    el.addEventListener("pointerdown", down, true); offs.push(() => el.removeEventListener("pointerdown", down, true));
+  });
+  $("layDone").onclick = () => { try { localStorage.setItem(LAYK, JSON.stringify(L)); } catch (e) {} offs.forEach(f => f()); bar.remove(); document.body.classList.remove("layedit"); layEdit = false; if (cb && cb.dataset.wasHidden) cb.hidden = true; applyView(); resume(); toast("버튼 위치를 저장했어요"); };
+}
+
 function start() {
-  M.boot(); bindPads();
+  M.boot(); bindPads(); applyView(); addEventListener("resize", () => setTimeout(applyView, 50));
   const cb = document.querySelector("#hud .coin, .coin"); if (cb) { cb.style.cursor = "pointer"; cb.title = "환전하기"; cb.onclick = () => { if (M.mode === "play") exchange(); }; }
   ["map", "i_cloud", "bg_elim", "bg4", "bg2", "bg1", "bg_sea"].forEach(n => M.img(n));
   title();
 }
-const api = { toast, banner, place, hud, tick, quest, boss, say, quiz, choice, shop, bag, menu, dead, map, title, closeCard, looks, card, review, prayerNote, exchange };
+const api = { settings, toast, banner, place, hud, tick, quest, boss, say, quiz, choice, shop, bag, menu, dead, map, title, closeCard, looks, card, review, prayerNote, exchange };
 setTimeout(start, 0);
 return api;
 })();

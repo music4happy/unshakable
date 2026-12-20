@@ -274,3 +274,45 @@ body.touch.ls #rpad{grid-template:repeat(3,62px)/repeat(2,70px)}
 .srvs .srv i{position:absolute;right:8px;top:8px;font-style:normal;font-size:11px;background:#2bb673;color:#fff;border-radius:6px;padding:1px 6px}
 .srvs .srv.off{background:rgba(255,255,255,.55);color:#6b6488;box-shadow:none}
 @media (max-height:520px){.srvs{grid-template-columns:1fr 1fr 1fr}.srvs .srv{font-size:15px;padding:7px 8px}.srvs .srv small{font-size:11px}}
+
+/* ===== 겹쳐 보이는 간단한 조작 버튼 (터치) ===== */
+:root{--bs:1;--fs:1}
+body.touch.pt #app,body.touch.ls #app{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"hud" "stage" "quest"}
+body.touch .pad{position:fixed;z-index:8;background:none;padding:0;display:block}
+body.touch #eatB{display:none}
+#lpad{left:max(14px,env(safe-area-inset-left));bottom:72px;width:168px;height:168px;transform:scale(var(--bs));transform-origin:left bottom}
+body.touch #lpad{display:grid;grid-template:repeat(3,56px)/repeat(3,56px);gap:0}
+#lpad button{background:rgba(255,255,255,.32);border:2px solid rgba(255,255,255,.7);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);box-shadow:none;border-radius:16px;font-size:22px}
+#lpad .mid{background:rgba(255,255,255,.12);border-radius:50%;margin:8px}
+#rpad{right:max(14px,env(safe-area-inset-right));bottom:72px;width:calc(250px*var(--bs));height:calc(220px*var(--bs))}
+#rpad button{position:absolute;border:2px solid rgba(255,255,255,.8);box-shadow:0 3px 8px rgba(0,0,0,.3);opacity:.9;padding:0;font-size:calc(16px*var(--bs))}
+#rpad [data-k=atk]{right:0;bottom:0;width:calc(92px*var(--bs));height:calc(92px*var(--bs));font-size:calc(22px*var(--bs))}
+#rpad [data-k=jump]{right:calc(102px*var(--bs));bottom:0;width:calc(70px*var(--bs));height:calc(70px*var(--bs))}
+#rpad [data-k=skill]{right:calc(4px*var(--bs));bottom:calc(102px*var(--bs));width:calc(64px*var(--bs));height:calc(64px*var(--bs))}
+#rpad [data-k=skill2]{right:calc(78px*var(--bs));bottom:calc(84px*var(--bs));width:calc(60px*var(--bs));height:calc(60px*var(--bs))}
+#rpad [data-k=act]{right:calc(184px*var(--bs));bottom:calc(6px*var(--bs));width:calc(58px*var(--bs));height:calc(58px*var(--bs));font-size:calc(15px*var(--bs))}
+#rpad [data-k=eat]{right:calc(150px*var(--bs));bottom:calc(140px*var(--bs));width:calc(52px*var(--bs));height:calc(52px*var(--bs));background:#fff3d6;font-size:calc(20px*var(--bs));line-height:1}
+#rpad [data-k=eat] small{display:block;font-size:calc(12px*var(--bs))}
+#chatBtn.padlike{top:auto;bottom:10px;left:10px;width:calc(54px*var(--bs));height:calc(54px*var(--bs));border-radius:50%;padding:0;font-size:calc(20px*var(--bs));line-height:1;background:rgba(255,255,255,.85);display:grid;place-items:center}
+#chatBtn.padlike small{display:block;font-size:calc(11px*var(--bs))}
+body.touch #chatLog{bottom:auto;top:46px}
+/* 옮긴 버튼 */
+.moved{position:fixed!important;right:auto!important;bottom:auto!important;z-index:9}
+#lpad.moved{transform:translate(-50%,-50%) scale(var(--bs));transform-origin:center}
+#rpad button.moved,#chatBtn.moved{transform:translate(-50%,-50%)}
+/* 버튼 옮기기 모드 */
+body.layedit .pad button,body.layedit #lpad,body.layedit #chatBtn{outline:3px dashed #ffd23f;outline-offset:2px;cursor:move}
+body.layedit #lpad button{pointer-events:none}
+#layBar{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:20;background:#2b2340;color:#fff;border-radius:16px;padding:8px 10px 8px 16px;display:flex;gap:12px;align-items:center;font:18px Jua,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+#layBar button{border:0;border-radius:12px;background:#ffd23f;color:#2b2340;font:18px Jua,sans-serif;padding:6px 16px}
+/* 글자 크기 */
+#cd,#dlg,#chatLog,#chatBar,#qs{zoom:var(--fs)}
+/* 설정 */
+.setr{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}
+.setr>span{min-width:84px;font-family:Jua,sans-serif;font-size:18px}
+.setr>div{display:flex;gap:6px;flex-wrap:wrap}
+.setr button{border:0;border-radius:12px;padding:8px 12px;font:16px Jua,sans-serif;background:#ece8ff;color:#2b2340}
+.setr button.on{background:#ffd23f}
+/* 서버 선택 (가로 화면 정리) */
+.srvs .srv b{display:block;white-space:nowrap;padding-right:44px}
+@media (max-height:520px){.tmenu{width:min(640px,92vw);bottom:4%}.srvs{grid-template-columns:repeat(3,1fr)}.tsv{font-size:14px}}

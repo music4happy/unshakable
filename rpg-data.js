@@ -1,4 +1,4 @@
-// ===== 키움월드 RPG 데이터 =====
+// ===== 언쉐이커블 RPG 데이터 =====
 // 성경 구절은 개역개정(대한성서공회)입니다. 지역 이름·성경 인용 외의 대사, 직업 능력치, 가격 등은 게임을 위해 지어낸 것입니다.
 (() => {
 const G = 940; // 땅 높이
@@ -587,7 +587,7 @@ const NODES = [
     ] }
 ];
 
-// 제2장 맵 (키움월드 2판 맵을 이어 붙임). 각 지역의 zones
+// 제2장 맵 (언쉐이커블 2판 맵을 이어 붙임). 각 지역의 zones
 const WZ = {
   cloud: [
     { name: "진영의 아침", w: 2000, bg: "bg1", ground: "sand", fx: "dust",
@@ -692,5 +692,5 @@ const SERVERS = [
   { id: "s4", name: "서버 4", sub: "오픈 준비중" }, { id: "s5", name: "서버 5", sub: "오픈 준비중" }, { id: "s6", name: "서버 6", sub: "오픈 준비중" }
 ];
 window.RPG = { SERVERS, ARENAS, G, CLASSES, ITEMS, WT_NAME, MOBS, NPCS, PROLOGUE, CH, NODES, ITEMNAME,
-  title: "키움월드", sub: "UNSHAKABLE · 구약 성경 RPG", motto: "그러므로 우리가 흔들리지 않는 나라를 받았은즉", mottoRef: "히브리서 12장 28절" };
+  title: "언쉐이커블", sub: "UNSHAKABLE · 구약 성경 RPG", motto: "그러므로 우리가 흔들리지 않는 나라를 받았은즉", mottoRef: "히브리서 12장 28절" };
 })();

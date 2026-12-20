@@ -1,4 +1,4 @@
-// ===== 키움월드 RPG 엔진 (움직임, 싸움, 퀘스트, 그리기) =====
+// ===== 언쉐이커블 RPG 엔진 (움직임, 싸움, 퀘스트, 그리기) =====
 window.GM = (() => {
 "use strict";
 const R = window.RPG, A = window.AU, V = window.AV, G = R.G;
@@ -57,7 +57,7 @@ function resize() {
   if (!cv) return;
   dpr = Math.min(2, devicePixelRatio || 1);
   const r = $("stage").getBoundingClientRect(); const w = Math.max(100, r.width), h = Math.max(100, r.height);
-  K = Math.min(h / 440, w / (w < h ? 430 : 500)); VW = w / K; VH = h / K;
+  K = Math.min(h / 440, w / (w < h ? 430 : 500)) * (window.VIEWZ || 1); VW = w / K; VH = h / K;
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
 }
 

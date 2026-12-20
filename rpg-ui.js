@@ -55,7 +55,8 @@ setInterval(() => { if (M.mode === "play") quest(); }, 400);
 function boss(b, h) {
   if (!b) { show("boss", false); return; } show("boss");
   $("bossN").textContent = `Lv.${b.lv} ${b.d.name}`; $("bossB").style.width = (100 * Math.max(0, b.hp) / b.max) + "%";
-  $("handB").style.width = (100 * h) + "%"; document.querySelector("#boss .hand").classList.toggle("low", h < 0.25);
+  const hd = document.querySelector("#boss .hand"); if (hd) hd.style.display = h < 0 ? "none" : "";
+  if (h >= 0) { $("handB").style.width = (100 * h) + "%"; hd && hd.classList.toggle("low", h < 0.25); }
 }
 
 // ---------- 대화 ----------

@@ -195,7 +195,7 @@ function together() { setHome("on"); homeTried = false; wantHub = true; }
 function solo() { setHome("off"); homeTried = true; wantHub = false; if (joined) leave(true); }
 function hub() {
   if (!joined) { panel(); return; }
-  const n = Object.keys(members).length;
+  const n = Math.max(1, Object.keys(members).length);
   U().card(`<button class="x" id="hbX">✕</button><h2>함께하기</h2><p>방 <b>${esc(code)}</b> · 지금 <b>${n}명</b>이 함께 있어요</p>
     <div class="hub">
       <button class="hb1" id="hbQ"><b>📖 신앙대회</b><small>말씀 퀴즈 5문제 · 1~3등 상금</small></button>

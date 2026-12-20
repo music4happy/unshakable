@@ -223,7 +223,7 @@ const bossMul = () => hands > 0.5 ? 0.75 : hands < 0.25 ? 1.4 : 1;
 const handMul = () => !boss ? 1 : hands > 0.5 ? 1.4 : hands < 0.25 ? 0.6 : 1;
 function startBoss() {
   const b = Z.boss; boss = mkMob(b.k, b.lv, b.x); boss.age = 0; boss.x1 = b.arena[0]; boss.x2 = b.arena[1]; boss.boss = 1; boss.st = "walk"; boss.cd = 2; mobs.push(boss);
-  hands = 1; A && A.play("battle"); A && A.jingle("boss"); UI().banner(`${boss.d.name}`, "혼자서는 이기기 어려워요. 친구들과 함께! · 모세의 손이 내려가면 [기도]"); UI().boss(boss, hands); quake(6);
+  hands = 1; A && A.play("battle"); A && A.jingle("boss"); UI().banner(`${boss.d.name}`, Z.hill ? "혼자서는 이기기 어려워요. 친구들과 함께! · 모세의 손이 내려가면 [기도]" : "혼자서는 이기기 어려워요. 친구들과 함께 무찔러요!"); if (!Z.hill) hands = 0.4; UI().boss(boss, Z.hill ? hands : -1); quake(6);
 }
 
 // ---------- 플레이어 ----------
@@ -454,7 +454,7 @@ function skill(n) {
       { const nn = window.NET ? NET.support("buffA", 1) : 0; toast(`"다윗이 어디로 가든지 여호와께서 이기게 하셨더라" (사무엘하 8장 14절) · 공격 +30%${nn ? ` · 친구 ${nn}명도` : ""}`); } break;
     case "wall": A && A.sfx("block"); quake(6); parts.push({ ty: "ring", x: P.x, y: P.y - 60, life: 0.8, max: 0.8, col: "#d8d0c0", big: 1 }); P.buffD = 8;
       mobs.forEach(m => { if (!m.dead && Math.abs(m.x - P.x) < 400) { dmgMob(m, 0.8, { dir: Math.sign(m.x - P.x) || 1, kb: 3 }); if (m !== boss) m.stun = 2; } }); if (window.NET) NET.support("buffD", 1); break;
-    case "hands": P.buffA = 10; A && A.sfx("pray"); if (boss) hands = 1; parts.push({ ty: "beam", x: P.x, y: P.y, life: 1, max: 1 });
+    case "hands": P.buffA = 10; A && A.sfx("pray"); if (boss && Z.hill) hands = 1; parts.push({ ty: "beam", x: P.x, y: P.y, life: 1, max: 1 });
       { const nn = window.NET ? NET.support("buffA", 1) : 0; toast(`함께 손을 들어 올려요! 공격 +30%${nn ? ` · 친구 ${nn}명도` : ""}`); } break;
   }
   UI().hud();
@@ -507,7 +507,7 @@ function actLabel() {
 }
 function act() {
   if (P.dead) return;
-  if (boss) { if (handCd <= 0) { handCd = 0.22; hands = Math.min(1, hands + 0.2); A && A.sfx("pray"); const h = Z.hill; parts.push({ x: h.x + h.w / 2, y: h.y - 150, vx: 0, vy: -60, life: 0.8, max: 0.8, col: "#fff3b0", sz: 10, ty: "glow" }); } return; }
+  if (boss && Z.hill) { if (handCd <= 0) { handCd = 0.22; hands = Math.min(1, hands + 0.2); A && A.sfx("pray"); const h = Z.hill; parts.push({ x: h.x + h.w / 2, y: h.y - 150, vx: 0, vy: -60, life: 0.8, max: 0.8, col: "#fff3b0", sz: 10, ty: "glow" }); } return; }
   const n = nearNpc(); if (n) { P.vx = 0; P.dir = Math.sign(n.x - P.x) || P.dir; return talkTo(n.id); }
   const o = nearObj(); if (o) return useObj(o);
   if (portalAt()) return tryPortal();
@@ -689,7 +689,7 @@ function update(dt) {
   if (q && q.type === "pray" && qs(q.id) === 1 && S.fp >= SS.fp - 0.5) setQ(q.id, 2);
   // 보스
   if (Z.boss && !boss && NETR() !== "guest" && Date.now() - bossDownAt > 15000 && ((q && q.type === "boss" && qs(q.id) === 1 && P.x > Z.boss.arena[0] - 40 && !P.dead) || (window.NET && NET.joined && NET.bossWant(Z.boss.arena[0])))) startBoss();
-  if (boss) { hands = Math.max(0, hands - dt * (boss.hp < boss.max * 0.5 ? 0.085 : 0.06)); UI().boss(boss, hands); }
+  if (boss) { if (Z.hill) hands = Math.max(0, hands - dt * (boss.hp < boss.max * 0.5 ? 0.085 : 0.06)); else hands = 0.4; UI().boss(boss, Z.hill ? hands : -1); }
   // 카메라
   const tx = clamp(P.x - VW * 0.45 + P.dir * 60, 0, Math.max(0, Z.w - VW));
   cam.x += (tx - cam.x) * Math.min(1, dt * 5); cam.y += (camY() - cam.y) * Math.min(1, dt * 4);
@@ -861,7 +861,9 @@ function drawMob(m) {
   if (m.k === "whirl") sy = 1 + Math.sin(m.t * 20) * 0.04;
   if (m.warn > 0) { m.warn -= 1 / 60; c.save(); c.globalAlpha = 0.5; c.fillStyle = "#ff3b3b"; c.beginPath(); c.arc(m.x, m.y - m.h * 0.55, m.h * 0.6, 0, 7); c.fill(); c.restore(); }
   if (m === boss && m.st === "wind") { c.save(); c.globalAlpha = 0.4 + 0.3 * Math.sin(T * 30); c.fillStyle = "#ff3b3b"; c.beginPath(); c.ellipse(m.x + m.dir * 90, G, 120, 16, 0, 0, 7); c.fill(); c.restore(); }
+  if (d.tint) c.filter = d.tint;
   spr(c, d.img, m.x, rot ? m.y - m.h / 2 : m.y + 4, m.h, { flip, rot, center: !!rot, sy, flash: m.flash > 0 ? 0.8 : 0 });
+  if (d.tint) c.filter = "none";
   if (m.horn > 0 || (m.stun > 0.2 && m !== boss)) { c.fillStyle = "#ffe27a"; for (let i = 0; i < 3; i++) { const a = T * 6 + i * 2.1; c.beginPath(); c.arc(m.x + Math.cos(a) * 24, m.y - m.h - 6 + Math.sin(a) * 6, 4, 0, 7); c.fill(); } }
   c.restore();
   if (!m.dead && m !== boss && m.hp < m.max && m.k !== "grumble") {
@@ -1065,7 +1067,7 @@ function netApply(list, sl) {
   for (const e of Object.values(byId)) {
     if (e[8] || !R.MOBS[e[1]]) continue;
     const m = mkMob(e[1], e[2], e[3], e[4]); Object.assign(m, { id: e[0], net: 1, tx: e[3], ty: e[4], hp: e[5], max: e[6], dir: e[7], st: e[9], rage: e[11], spawnA: 0 });
-    if (e[10]) { m.boss = 1; boss = m; boss.x1 = Z.boss ? Z.boss.arena[0] : 0; boss.x2 = Z.boss ? Z.boss.arena[1] : Z.w; hands = 1; A && A.play("battle"); UI().banner(m.d.name, "친구들과 함께 무찔러요!"); }
+    if (e[10]) { m.boss = 1; boss = m; boss.x1 = Z.boss ? Z.boss.arena[0] : 0; boss.x2 = Z.boss ? Z.boss.arena[1] : Z.w; hands = Z.hill ? 1 : 0.4; A && A.play("battle"); UI().banner(m.d.name, "친구들과 함께 무찔러요!"); }
     mobs.push(m);
   }
   if (boss && boss.net && boss.dead) { boss = null; UI().boss(null); }

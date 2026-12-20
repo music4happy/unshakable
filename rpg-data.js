@@ -134,6 +134,24 @@ const MOBS = {
   chief: { name: "아말렉 대장", img: "m_chief", h: 210, hp: 6000, atk: 120, def: 10, spd: 70, exp: 600, coin: [180, 220], move: "walk", face: 1, boss: 1, flee: 1, fixed: 1 },
   vanguard: { name: "아말렉 선봉장", img: "m_raider", h: 175, hp: 1600, atk: 60, def: 9, spd: 85, exp: 320, coin: [50, 70], move: "walk", face: -1, lunge: 1, fixed: 1, mid: 1 },
   archcap: { name: "아말렉 궁수대장", img: "m_archer", h: 170, hp: 1300, atk: 52, def: 7, spd: 60, exp: 320, coin: [50, 70], move: "walk", face: -1, ranged: 1, fixed: 1, mid: 1 },
+  // ---- 제3장·제4장 (색만 바꾼 그림) ----
+  cwar: { name: "가나안 군사", img: "m_raider", tint: "hue-rotate(95deg) saturate(1.1)", h: 120, hp: 80, atk: 15, def: 6, spd: 78, exp: 30, coin: [10, 18], move: "walk", face: -1, flee: 1 },
+  carcher: { name: "가나안 궁수", img: "m_archer", tint: "hue-rotate(95deg) saturate(1.1)", h: 118, hp: 62, atk: 13, def: 4, spd: 55, exp: 32, coin: [10, 18], move: "walk", face: -1, ranged: 1, flee: 1 },
+  gatekeep: { name: "여리고 문지기", img: "m_raider", tint: "hue-rotate(200deg) saturate(1.3)", h: 178, hp: 2600, atk: 80, def: 11, spd: 85, exp: 420, coin: [70, 90], move: "walk", face: -1, lunge: 1, fixed: 1, mid: 1 },
+  gatearch: { name: "여리고 망대 궁수", img: "m_archer", tint: "hue-rotate(200deg) saturate(1.3)", h: 172, hp: 2200, atk: 70, def: 9, spd: 60, exp: 420, coin: [70, 90], move: "walk", face: -1, ranged: 1, fixed: 1, mid: 1 },
+  jboss: { name: "여리고 수비대장", img: "m_chief", tint: "hue-rotate(160deg) saturate(1.2)", h: 215, hp: 9000, atk: 145, def: 12, spd: 70, exp: 900, coin: [240, 300], move: "walk", face: 1, boss: 1, flee: 1, fixed: 1 },
+  aiboss: { name: "아이 성 장수", img: "m_chief", tint: "sepia(0.7) hue-rotate(-20deg)", h: 215, hp: 10000, atk: 155, def: 13, spd: 72, exp: 1000, coin: [260, 320], move: "walk", face: 1, boss: 1, flee: 1, fixed: 1 },
+  amorite: { name: "아모리 군사", img: "m_raider", tint: "grayscale(0.6) brightness(0.9)", h: 122, hp: 90, atk: 16, def: 7, spd: 80, exp: 34, coin: [11, 20], move: "walk", face: -1, flee: 1 },
+  amboss: { name: "아모리 연합군 대장", img: "m_chief", tint: "grayscale(0.5) hue-rotate(250deg)", h: 220, hp: 11000, atk: 165, def: 14, spd: 74, exp: 1100, coin: [280, 340], move: "walk", face: 1, boss: 1, flee: 1, fixed: 1 },
+  ironcar: { name: "철 병거", img: "m_chariot", h: 150, hp: 120, atk: 20, def: 9, spd: 170, exp: 40, coin: [12, 22], move: "walk", face: 1, kb: 2 },
+  sisera: { name: "시스라의 철 병거", img: "m_chariot", tint: "brightness(0.8) contrast(1.3)", h: 250, hp: 12000, atk: 175, def: 15, spd: 95, exp: 1200, coin: [300, 360], move: "walk", face: 1, boss: 1, fixed: 1 },
+  midian: { name: "미디안 약탈자", img: "m_raider", tint: "hue-rotate(290deg) saturate(1.3)", h: 120, hp: 95, atk: 17, def: 7, spd: 85, exp: 36, coin: [12, 22], move: "walk", face: -1, flee: 1 },
+  oreb: { name: "미디안 방백 오렙", img: "m_raider", tint: "hue-rotate(290deg) saturate(1.6)", h: 180, hp: 3000, atk: 90, def: 12, spd: 88, exp: 480, coin: [80, 100], move: "walk", face: -1, lunge: 1, fixed: 1, mid: 1 },
+  zeeb: { name: "미디안 방백 스엡", img: "m_archer", tint: "hue-rotate(290deg) saturate(1.6)", h: 175, hp: 2700, atk: 80, def: 10, spd: 62, exp: 480, coin: [80, 100], move: "walk", face: -1, ranged: 1, fixed: 1, mid: 1 },
+  mboss: { name: "미디안 대군 대장", img: "m_chief", tint: "hue-rotate(290deg) saturate(1.3)", h: 220, hp: 13000, atk: 185, def: 15, spd: 76, exp: 1300, coin: [320, 380], move: "walk", face: 1, boss: 1, flee: 1, fixed: 1 },
+  phil: { name: "블레셋 군사", img: "m_raider", tint: "hue-rotate(35deg) saturate(1.6)", h: 124, hp: 100, atk: 18, def: 8, spd: 82, exp: 38, coin: [13, 24], move: "walk", face: -1, flee: 1 },
+  pharcher: { name: "블레셋 궁수", img: "m_archer", tint: "hue-rotate(35deg) saturate(1.6)", h: 120, hp: 80, atk: 16, def: 6, spd: 58, exp: 40, coin: [13, 24], move: "walk", face: -1, ranged: 1, flee: 1 },
+  pboss: { name: "블레셋 장수", img: "m_chief", tint: "hue-rotate(35deg) saturate(1.5)", h: 225, hp: 14000, atk: 195, def: 16, spd: 78, exp: 1400, coin: [340, 400], move: "walk", face: 1, boss: 1, flee: 1, fixed: 1 },
   snake: { name: "불뱀", img: "o_snake", h: 60, hp: 34, atk: 10, def: 2, spd: 55, exp: 14, coin: [3, 7], move: "walk", face: -1, poison: 0.4 },
   tumble: { name: "굴러오는 덤불", img: "o_tumble", h: 74, hp: 30, atk: 9, def: 2, spd: 150, exp: 12, coin: [2, 6], move: "roll", face: 1 },
   grumble: { name: "투덜 구름", img: "o_grumble", h: 90, hp: 1, atk: 5, def: 0, spd: 40, exp: 14, coin: [3, 6], move: "fly", face: 1, prayOnly: 1 },
@@ -153,7 +171,13 @@ const NPCS = {
   student: { name: "수험생 준", img: "n_student" }, worker: { name: "지친 아빠", img: "n_worker" }, mom: { name: "바쁜 엄마", img: "n_mom" },
   bitten: { name: "물린 아저씨", img: "n_bitten", h: 92 }, guide: { name: "길잡이 별이", img: "n_guide" }, balak: { name: "모압 왕 발락", img: "n_balak" },
   balaam: { name: "발람", img: "n_balaam" }, donkey: { name: "발람의 나귀", img: "n_donkey", h: 96 }, magi: { name: "동방 박사", img: "n_magi" },
-  pole: { name: "놋뱀", img: "i_pole" }, rock: { name: "호렙 반석", img: "o_rock" }, tree: { name: "한 나무", img: "o_branch" }, pool: { name: "마라의 물", img: "i_manna" }
+  pole: { name: "놋뱀", img: "i_pole" },
+  priest: { name: "언약궤 멘 제사장", img: "n_eli" }, rahab: { name: "라합", img: "n_mom" }, gibeonite: { name: "기브온 사람", img: "n_worker" },
+  deborah: { name: "사사 드보라", img: "n_miriam" }, barak: { name: "바락", img: "n_joshua" }, gideon: { name: "기드온", img: "n_dad" },
+  manoah: { name: "마노아", img: "n_hobab" }, samson: { name: "삼손", img: "n_smith" },
+  stones: { name: "요단의 돌 열두 개", img: "o_rock" }, achantent: { name: "아간의 장막", img: "i_tent" },
+  w1: { name: "첫째 날", img: "o_pillar" }, w2: { name: "둘째 날", img: "o_pillar" }, w3: { name: "셋째 날", img: "o_pillar" }, w4: { name: "넷째 날", img: "o_pillar" },
+  w5: { name: "다섯째 날", img: "o_pillar" }, w6: { name: "여섯째 날", img: "o_pillar" }, w7: { name: "일곱째 날", img: "o_pillar" }, rock: { name: "호렙 반석", img: "o_rock" }, tree: { name: "한 나무", img: "o_branch" }, pool: { name: "마라의 물", img: "i_manna" }
 };
 const IDLE = {
   moses: "하나님이 앞서 가신다. 우리는 따라가면 돼.", aaron: "형님 곁에서 돕는 게 내 일이야.", hur: "필요하면 언제든 부르렴.",
@@ -189,7 +213,8 @@ const PROLOGUE = [
 const CH = [
   { id: 1, name: "제1장 출애굽", sub: "바다를 건너 시내산까지" },
   { id: 2, name: "제2장 광야 길", sub: "구름을 따라 모압 평지까지 (대림절 이야기)" },
-  { id: 3, name: "제3장 가나안", sub: "요단을 건너 약속의 땅으로" }
+  { id: 3, name: "제3장 가나안", sub: "요단을 건너 약속의 땅으로 (여호수아)" },
+  { id: 4, name: "제4장 사사 시대", sub: "여호와께서 사사들을 세우사 (사사기)" }
 ];
 
 const NODES = [
@@ -362,9 +387,204 @@ const NODES = [
     desc: "에돔 땅을 돌아가는 길. 백성의 마음이 상했다." },
   { id: "moab", ch: 2, week: 4, name: "모압 평지", kind: "field", x: 0.69, y: 0.18, song: "night", rec: 11, tier: 3,
     desc: "높은 산 위에서 발락과 발람이 진영을 내려다본다." },
-  // ===== 제3장 (잠김) =====
-  { id: "jordan", ch: 3, name: "요단강", kind: "locked", x: 0.765, y: 0.1 },
-  { id: "jericho", ch: 3, name: "여리고", kind: "locked", x: 0.845, y: 0.085 }
+  // ===== 제3장: 가나안 (여호수아) =====
+  { id: "jordan", ch: 3, name: "요단강", kind: "town", x: 0.765, y: 0.1, tier: 3, song: "town", rec: 12,
+    desc: "강물이 넘치는 요단. 언약궤를 멘 제사장들이 앞장선다.",
+    ref: { t: "여호와의 언약궤를 멘 제사장들은 요단 가운데 마른 땅에 굳게 섰고 그 모든 백성이 요단을 건너기를 마칠 때까지 모든 이스라엘은 그 마른 땅으로 건너갔더라", r: "여호수아 3장 17절" },
+    zones: [{ name: "요단 강가", w: 3600, bg: "bg_elim", ground: "grass", fx: "leaf",
+      plats: [[700, 840, 200], [1500, 820, 200], [1750, 720, 180], [2700, 820, 200]],
+      npcs: [["well", 260, G], ["merchant", 480, G], ["smith", 700, G], ["tailor", 900, G], ["joshua", 1150, G], ["priest", 1450, G]],
+      objs: [["stones", 2400, G]],
+      mobs: [["jackal", 12, 1700, 2200, 3], ["snake", 12, 1900, 2300, 2], ["cwar", 12, 2600, 3500, 4]],
+      deco: [["i_ark", 1600, 110], ["i_tent", 150, 150], ["i_palm", 2050, 190], ["i_palm", 3300, 200]] }],
+    quests: [
+      { id: "jd1", giver: "joshua", title: "강하고 담대하라", type: "talk", target: "joshua", exp: 300,
+        intro: ["모세는 하나님 곁으로 갔어. 이제 내가 백성을 이끌고 요단을 건너야 해.", "하나님이 내게 말씀하셨어. \"내가 네게 명령한 것이 아니냐 강하고 담대하라 두려워하지 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라\" (여호수아 1장 9절)"],
+        targetLines: ["두려운 건 우리가 약해서가 아니야. 하나님이 함께 계신다는 걸 잊어서야.", "언약궤를 멘 제사장에게 가 보자!"] },
+      { id: "jd2", giver: "priest", title: "강물이 멈추다", type: "steps", steps: ["stones"], turnIn: "joshua", exp: 450,
+        intro: ["\"온 땅의 주 여호와의 궤를 멘 제사장들의 발바닥이 요단 물을 밟고 멈추면 요단 물 곧 위에서부터 흘러내리던 물이 끊어지고 한 곳에 쌓여 서리라\" (여호수아 3장 13절)", "우리가 먼저 물에 발을 디딜게. 너는 강 가운데로 건너가서 기념할 돌 열두 개가 있는 곳을 찾아 [살펴보기]를 눌러 줘."],
+        stepLines: { stones: ["지파마다 하나씩, 돌 열두 개를 어깨에 메고 나왔다.", "\"이 돌들이 이스라엘 자손에게 영원히 기념이 되리라\" (여호수아 4장 7절 일부)", "나중에 아이들이 \"이 돌은 뭐예요?\" 하고 물으면, 하나님이 하신 일을 이야기해 줄 거야."] },
+        doneLines: ["물이 멈춘 그 길을 모두가 마른 땅으로 건넜어!", "하나님이 하신 일을 기억하는 것, 그게 믿음을 이어 가는 방법이야."] },
+      { id: "jd3", giver: "joshua", title: "강 건너의 파수꾼", type: "mob", mob: "cwar", n: 6, turnIn: "joshua", exp: 500,
+        intro: ["강 건너편에 가나안 군사들이 지키고 있어.", "가나안 군사 6명을 물리쳐 줘. 친구들과 함께라면 더 쉬워!"],
+        doneLines: ["좋아! 이제 여리고 성이 보인다."] },
+      { id: "jd4", giver: "joshua", title: "요단 말씀 퀴즈", type: "quiz", exp: 400,
+        intro: ["요단에서 있었던 일을 잘 기억하는지 볼까?"],
+        questions: [
+          { q: "\"강하고 ( ______ ) 두려워하지 말며 놀라지 말라\" (여호수아 1장 9절)", a: ["용감하라", "담대하라", "지혜로우라"], c: 1 },
+          { q: "요단 물이 멈춘 것은 누구의 발이 물을 밟았을 때인가요? (여호수아 3장 13절)", a: ["군사들", "언약궤를 멘 제사장들", "여호수아의 말"], c: 1 },
+          { q: "요단에서 가져온 돌 열두 개는 무엇이 되었나요? (여호수아 4장 7절)", a: ["성벽", "영원한 기념", "집의 기둥"], c: 1 }
+        ],
+        doneLines: ["잘했어! 지도에 '여리고'가 열렸어."] }
+    ] },
+  { id: "jericho", ch: 3, name: "여리고", kind: "field", x: 0.845, y: 0.085, tier: 3, song: "wild", rec: 13,
+    desc: "굳게 닫힌 성. 하나님은 칼보다 먼저 순종을 요구하셨다.",
+    ref: { t: "이에 백성은 외치고 제사장들은 나팔을 불매 백성이 나팔 소리를 들을 때에 크게 소리 질러 외치니 성벽이 무너져 내린지라", r: "여호수아 6장 20절 (일부)" },
+    zones: [{ name: "여리고 성 앞", w: 4400, bg: "bg2", ground: "sand", fx: "dust", tint: "dusk",
+      plats: [[600, 840, 200], [2000, 820, 200], [2250, 720, 200], [3000, 820, 200]],
+      npcs: [["rahab", 300, G], ["joshua", 650, G], ["priest", 900, G]],
+      objs: [["w1", 1250, G], ["w2", 1450, G], ["w3", 1650, G], ["w4", 1850, G], ["w5", 2050, G], ["w6", 2250, G], ["w7", 2450, G]],
+      mobs: [["cwar", 13, 1200, 3100, 4], ["carcher", 13, 1500, 3100, 3], ["gatekeep", 14, 2700, 3200, 1], ["gatearch", 14, 2900, 3300, 1]],
+      boss: { k: "jboss", x: 4000, lv: 15, arena: [3500, 4400] },
+      deco: [["i_palm", 200, 200], ["i_palm", 1100, 190], ["o_rock", 3400, 120]] }],
+    quests: [
+      { id: "jr1", giver: "rahab", title: "라합의 고백", type: "talk", target: "rahab", exp: 350,
+        intro: ["나는 여리고에 사는 라합이야. 정탐꾼들을 숨겨 주었지.", "\"우리가 듣자 곧 마음이 녹았고 너희로 말미암아 사람이 정신을 잃었나니 너희의 하나님 여호와는 위로는 하늘에서도 아래로는 땅에서도 하나님이시니라\" (여호수아 2장 11절)"],
+        targetLines: ["나는 이스라엘 사람이 아니었지만, 하나님을 믿기로 했어.", "하나님은 누구든지 하나님께 돌아오는 사람을 받아 주셔."] },
+      { id: "jr2", giver: "joshua", title: "일곱 날, 성을 돌라", type: "steps", steps: ["w1", "w2", "w3", "w4", "w5", "w6", "w7"], turnIn: "joshua", exp: 700,
+        intro: ["하나님이 이상한 작전을 주셨어.", "\"너희 모든 군사는 그 성을 둘러 성 주위를 매일 한 번씩 돌되 엿새 동안을 그리하라\" (여호수아 6장 3절)", "\"일곱째 날에는 그 성을 일곱 번 돌며 그 제사장들은 나팔을 불 것이며\" (여호수아 6장 4절 일부)", "성벽을 따라 있는 일곱 자리를 차례대로 [살펴보기] 해 줘. 하루에 한 자리씩!"],
+        stepLines: { w1: ["첫째 날. 조용히 성을 한 바퀴 돌았다. 성 위에서 비웃는 소리가 들린다."], w2: ["둘째 날. 오늘도 한 바퀴. 아무 일도 일어나지 않았다."], w3: ["셋째 날. \"이게 무슨 소용이야?\" 하는 마음이 든다. 그래도 순종하며 돌았다."], w4: ["넷째 날. 나팔 소리만 울리고, 백성은 말없이 걸었다."], w5: ["다섯째 날. 발이 아프지만 한 바퀴를 더 돌았다."], w6: ["여섯째 날. 내일이 일곱째 날이다."],
+          w7: ["일곱째 날, 일곱 번을 돌았다!", "\"외치라 여호와께서 너희에게 이 성을 주셨느니라\" (여호수아 6장 16절 일부)", "백성이 크게 외치자 성벽이 무너져 내렸다! (여호수아 6장 20절)"] },
+        doneLines: ["성벽을 무너뜨린 건 우리 칼이 아니었어. 끝까지 순종한 백성에게 하나님이 하신 일이야.", "그런데 무너진 성 앞을 문지기와 망대 궁수가 막고 있어!"] },
+      { id: "jr3", giver: "joshua", title: "중간 보스: 여리고 문지기", type: "mob", mob: "gatekeep", n: 1, turnIn: "joshua", exp: 600, gift: { pomegranate: 2 },
+        intro: ["성문을 지키던 문지기야. 아주 강해!", "[함께] 버튼으로 친구들을 불러서 같이 싸워!"], doneLines: ["문지기가 도망쳤어! 이제 망대 궁수만 남았어."] },
+      { id: "jr4", giver: "joshua", title: "중간 보스: 여리고 망대 궁수", type: "mob", mob: "gatearch", n: 1, turnIn: "joshua", exp: 600, gift: { pomegranate: 2 },
+        intro: ["멀리서 화살을 쏘는 망대 궁수야. 가까이 붙어서 싸워야 해."], doneLines: ["좋아! 이제 성 안쪽에서 수비대장이 나온다. 오른쪽 끝으로 가자!"] },
+      { id: "jr5", giver: "joshua", title: "여리고 수비대장", type: "boss", mob: "jboss", turnIn: "joshua", exp: 900, song: "battle",
+        intro: ["\"보라 내가 여리고와 그 왕과 용사들을 네 손에 넘겨 주었으니\" (여호수아 6장 2절)", "수비대장은 혼자서는 이기기 어려울 만큼 강해. 친구들과 함께 가!"],
+        doneLines: ["여리고를 이겼어!", "\"여호와께서 이스라엘 족속에게 말씀하신 선한 말씀이 하나도 남음이 없이 다 응하였더라\" (여호수아 21장 45절)", "하나님은 약속을 지키시는 분이야. 이제 아이 성으로 가자."] }
+    ] },
+  { id: "ai", ch: 3, name: "아이 성", kind: "field", x: 0.93, y: 0.16, tier: 3, song: "desert", rec: 14,
+    desc: "작은 성 앞에서 이스라엘이 졌다. 무엇이 잘못되었을까?",
+    ref: { t: "두려워하지 말라 놀라지 말라 군사를 다 거느리고 일어나 아이로 올라가라", r: "여호수아 8장 1절 (일부)" },
+    zones: [{ name: "아이 성 언덕", w: 4200, bg: "bg_rep", ground: "rock", fx: "dust",
+      plats: [[600, 840, 200], [850, 740, 180], [1700, 840, 200], [1950, 740, 200], [2600, 820, 200]],
+      npcs: [["joshua", 300, G]],
+      objs: [["achantent", 1300, G]],
+      mobs: [["cwar", 14, 1600, 3200, 5], ["carcher", 14, 1900, 3200, 3], ["vulture", 13, 500, 1200, 2]],
+      boss: { k: "aiboss", x: 3800, lv: 16, arena: [3350, 4200] },
+      deco: [["o_rock", 2300, 110], ["i_tent", 1000, 150]] }],
+    quests: [
+      { id: "ai1", giver: "joshua", title: "작은 성 앞에서 진 날", type: "steps", steps: ["achantent"], turnIn: "joshua", exp: 600,
+        intro: ["여리고를 이겼는데, 작은 아이 성 앞에서 우리가 졌어. 왜일까?", "하나님이 말씀하셨어. \"이스라엘아 너희 가운데에 온전히 바친 물건이 있나니 너희가 그 온전히 바친 물건을 너희 가운데에서 제하기까지는 네 원수들 앞에 능히 맞서지 못하리라\" (여호수아 7장 13절 일부)", "진영 가운데 있는 아간의 장막을 [살펴보기] 해 줘."],
+        stepLines: { achantent: ["장막 땅 밑에 몰래 숨겨 둔 물건이 나왔다.", "\"갈미의 아들 아간이 온전히 바친 물건을 가졌음이라\" (여호수아 7장 1절 일부)", "아무도 모르게 숨긴 죄가 온 공동체를 약하게 만들었다."] },
+        doneLines: ["숨긴 죄는 작아 보여도 우리 모두를 약하게 해.", "하나님 앞에 정직하게 내놓고 돌이키는 게 다시 일어서는 길이야."] },
+      { id: "ai2", giver: "joshua", title: "다시 올라가자", type: "mob", mob: "cwar", n: 7, turnIn: "joshua", exp: 700,
+        intro: ["\"두려워하지 말라 놀라지 말라 군사를 다 거느리고 일어나 아이로 올라가라\" (여호수아 8장 1절 일부)", "이번엔 하나님 말씀대로! 가나안 군사 7명을 물리쳐 줘."], doneLines: ["좋아! 성을 지키는 장수가 나온다. 오른쪽 끝으로!"] },
+      { id: "ai3", giver: "joshua", title: "아이 성 장수", type: "boss", mob: "aiboss", turnIn: "joshua", exp: 1000, song: "battle",
+        intro: ["아이 성 장수야. 혼자서는 이기기 어려워. 친구들과 함께 가!"],
+        doneLines: ["아이 성을 이겼어! 실패한 자리에서 다시 일으키시는 분도 하나님이야."] },
+      { id: "ai4", giver: "joshua", title: "아이 성 말씀 퀴즈", type: "quiz", exp: 500,
+        intro: ["아이 성 이야기를 정리해 볼까?"],
+        questions: [
+          { q: "이스라엘이 처음 아이 성에서 진 까닭은? (여호수아 7장 1절)", a: ["군사가 적어서", "아간이 온전히 바친 물건을 가져서", "성이 너무 높아서"], c: 1 },
+          { q: "\"너희가 그 온전히 바친 물건을 너희 가운데에서 ( ______ )\" 맞설 수 있다고 하셨나요? (여호수아 7장 13절)", a: ["제하기까지는", "팔기까지는", "나누기까지는"], c: 0 },
+          { q: "다시 올라갈 때 하나님이 하신 말씀은? (여호수아 8장 1절)", a: ["조금 쉬어라", "두려워하지 말라 놀라지 말라", "다른 길로 가라"], c: 1 }
+        ],
+        doneLines: ["잘했어! 지도에 '기브온'이 열렸어."] }
+    ] },
+  { id: "gibeon", ch: 3, name: "기브온", kind: "field", x: 0.87, y: 0.24, tier: 3, song: "battle", rec: 15,
+    desc: "다섯 왕이 몰려온 날, 해가 머물렀다.",
+    ref: { t: "태양아 너는 기브온 위에 머무르라 달아 너도 아얄론 골짜기에서 그리할지어다", r: "여호수아 10장 12절 (일부)" },
+    zones: [{ name: "기브온 골짜기", w: 4400, bg: "bg_sin", ground: "sand", fx: "dust",
+      plats: [[700, 840, 200], [1600, 820, 200], [1850, 720, 200], [2800, 820, 200], [3050, 720, 180]],
+      npcs: [["gibeonite", 300, G], ["joshua", 600, G]],
+      mobs: [["amorite", 15, 1100, 3300, 6], ["carcher", 15, 1500, 3300, 3]],
+      boss: { k: "amboss", x: 4000, lv: 17, arena: [3500, 4400] },
+      deco: [["o_rock", 1300, 110], ["o_rock", 3300, 120]] }],
+    quests: [
+      { id: "gb1", giver: "gibeonite", title: "도와주세요!", type: "talk", target: "joshua", exp: 400,
+        intro: ["나는 기브온 사람이야. 이스라엘과 평화의 약속을 맺었지.", "그런데 아모리 다섯 왕이 우리를 치러 몰려왔어! 여호수아에게 알려 줘! (여호수아 10장 이야기를 줄여서 썼어요)"],
+        targetLines: ["약속은 지켜야 해. 기브온을 도우러 가자!", "\"그들을 두려워하지 말라 내가 그들을 네 손에 넘겨 주었으니\" (여호수아 10장 8절 일부)"] },
+      { id: "gb2", giver: "joshua", title: "밤새 올라가 싸우다", type: "mob", mob: "amorite", n: 8, turnIn: "joshua", exp: 800,
+        intro: ["아모리 군사 8명을 물리쳐 줘. 친구들과 연합을 맺으면 더 쉬워!"], doneLines: ["해가 지려고 해… 하지만 아직 싸움이 끝나지 않았어."] },
+      { id: "gb3", giver: "joshua", title: "해야 머물러라", type: "boss", mob: "amboss", turnIn: "joshua", exp: 1100, song: "battle",
+        intro: ["여호수아가 하나님께 아뢰었어.", "\"태양아 너는 기브온 위에 머무르라 달아 너도 아얄론 골짜기에서 그리할지어다\" (여호수아 10장 12절 일부)", "아모리 연합군 대장이 오른쪽 끝에 있어. 함께 가자!"],
+        doneLines: ["\"태양이 머물고 달이 멈추기를 백성이 그 대적에게 원수를 갚기까지 하였느니라\" (여호수아 10장 13절 일부)", "\"이는 여호와께서 이스라엘을 위하여 싸우셨음이니라\" (여호수아 10장 14절 일부)"] },
+      { id: "gb4", giver: "joshua", title: "오늘 택하라", type: "choice", multi: true, exp: 600,
+        intro: ["나는 이제 나이가 많이 들었어. 마지막으로 꼭 하고 싶은 말이 있어.", "\"너희가 섬길 자를 오늘 택하라 오직 나와 내 집은 여호와를 섬기겠노라\" (여호수아 24장 15절 일부)", "너는 이번 주에 하나님을 섬기는 걸 어떻게 보여 줄래? (여러 개 골라도 돼. 답은 네 기기에만 남아)"],
+        options: ["아침에 말씀 한 구절 읽기", "밥 먹기 전에 꼭 기도하기", "가족과 함께 기도하기", "친구에게 먼저 친절하게 말하기", "주일 예배를 기쁘게 드리기"],
+        doneLines: ["좋아. 오늘 고른 그 길을 걸어가 보자.", "제3장 '가나안'을 마쳤어! 지도에 '제4장 사사 시대'가 열렸어."] }
+    ] },
+  // ===== 제4장: 사사 시대 (사사기) =====
+  { id: "tabor", ch: 4, name: "다볼 산", kind: "town", x: 0.7, y: 0.055, tier: 3, song: "town", rec: 16,
+    desc: "철 병거 구백 대 앞에 선 드보라와 바락.",
+    ref: { t: "여호와께서 사사들을 세우사 노략자의 손에서 그들을 구원하게 하셨으나", r: "사사기 2장 16절" },
+    zones: [{ name: "다볼 산 기슭", w: 4400, bg: "bg_sinai", ground: "rock", fx: "dust",
+      plats: [[1500, 840, 200], [1750, 740, 200], [2600, 820, 200], [2850, 720, 200]],
+      npcs: [["well", 250, G], ["merchant", 450, G], ["smith", 650, G], ["tailor", 850, G], ["deborah", 1100, G], ["barak", 1300, G]],
+      mobs: [["ironcar", 16, 1700, 3300, 3], ["cwar", 16, 1600, 3300, 4]],
+      boss: { k: "sisera", x: 4000, lv: 18, arena: [3500, 4400] },
+      deco: [["i_palm", 1050, 200], ["i_tent", 150, 150]] }],
+    quests: [
+      { id: "tb1", giver: "deborah", title: "여호와를 알지 못하는 세대", type: "talk", target: "deborah", exp: 500,
+        intro: ["여호수아가 세상을 떠난 뒤의 이야기야.", "\"그 후에 일어난 다른 세대는 여호와를 알지 못하며 여호와께서 이스라엘을 위하여 행하신 일도 알지 못하였더라\" (사사기 2장 10절 일부)", "백성이 하나님을 잊으면 괴로움을 당했고, 부르짖으면 하나님이 사사를 세워 구원하셨어."],
+        targetLines: ["\"여호와께서 사사들을 세우사 노략자의 손에서 그들을 구원하게 하셨으나\" (사사기 2장 16절)", "나는 여선지자 드보라야. 지금은 가나안 왕 야빈이 우리를 괴롭히고 있어. (사사기 4장 4절)"] },
+      { id: "tb2", giver: "barak", title: "철 병거를 막아라", type: "mob", mob: "ironcar", n: 5, turnIn: "barak", exp: 900,
+        intro: ["\"야빈 왕은 철 병거 구백 대가 있어 이십 년 동안 이스라엘 자손을 심히 학대했으므로 이스라엘 자손이 여호와께 부르짖었더라\" (사사기 4장 3절)", "철 병거는 아주 빨라! 부딪히면 멀리 날아가. 철 병거 5대를 막아 줘."],
+        doneLines: ["좋아! 이제 시스라가 직접 나온다."] },
+      { id: "tb3", giver: "deborah", title: "일어나라, 바락!", type: "boss", mob: "sisera", turnIn: "deborah", exp: 1200, song: "battle",
+        intro: ["\"일어나라 이는 여호와께서 시스라를 네 손에 넘겨 주신 날이라 여호와께서 너에 앞서 나가지 아니하시느냐\" (사사기 4장 14절 일부)", "시스라의 철 병거가 오른쪽 끝에 있어. 친구들과 함께 가!"],
+        doneLines: ["\"여호와께서 바락 앞에서 시스라와 그의 모든 병거와 그의 온 군대를 칼날로 혼란에 빠지게 하시매\" (사사기 4장 15절 일부)", "\"주를 사랑하는 자들은 해가 힘 있게 돋음 같게 하시옵소서\" (사사기 5장 31절 일부)"] },
+      { id: "tb4", giver: "deborah", title: "다볼 산 말씀 퀴즈", type: "quiz", exp: 600,
+        intro: ["드보라와 바락 이야기를 정리해 볼까?"],
+        questions: [
+          { q: "여호수아 다음 세대는 어떤 세대였나요? (사사기 2장 10절)", a: ["여호와를 알지 못하는 세대", "가장 믿음 좋은 세대", "전쟁을 모르는 세대"], c: 0 },
+          { q: "드보라는 어떤 사람이었나요? (사사기 4장 4절)", a: ["왕비", "여선지자이자 사사", "장군의 딸"], c: 1 },
+          { q: "\"여호와께서 너에 앞서 ( ______ )\" (사사기 4장 14절)", a: ["나가지 아니하시느냐", "기다리지 아니하시느냐", "쉬지 아니하시느냐"], c: 0 }
+        ],
+        doneLines: ["잘했어! 지도에 '하롯 샘'이 열렸어."] }
+    ] },
+  { id: "harod", ch: 4, name: "하롯 샘", kind: "field", x: 0.63, y: 0.075, tier: 3, song: "night", rec: 17,
+    desc: "메뚜기 떼 같은 미디안 진영 앞, 기드온과 삼백 명.",
+    ref: { t: "큰 용사여 여호와께서 너와 함께 계시도다", r: "사사기 6장 12절 (일부)" },
+    zones: [{ name: "하롯 샘 밤 진영", w: 4600, bg: "bg_elim", ground: "grass", fx: "leaf", tint: "night",
+      plats: [[700, 840, 200], [1700, 840, 200], [1950, 740, 200], [2900, 820, 200], [3150, 720, 180]],
+      npcs: [["gideon", 300, G]],
+      mobs: [["midian", 17, 1000, 3500, 6], ["locust", 16, 1200, 2500, 3], ["oreb", 18, 2900, 3400, 1], ["zeeb", 18, 3100, 3500, 1]],
+      boss: { k: "mboss", x: 4200, lv: 19, arena: [3700, 4600] },
+      deco: [["i_tent", 2400, 150], ["i_tent", 3400, 160], ["i_palm", 900, 200]] }],
+    quests: [
+      { id: "hr1", giver: "gideon", title: "큰 용사여", type: "talk", target: "gideon", exp: 600,
+        intro: ["나는 기드온이야. 미디안이 무서워서 숨어서 밀을 타작하고 있었어.", "그런데 여호와의 사자가 내게 말했어. \"큰 용사여 여호와께서 너와 함께 계시도다\" (사사기 6장 12절 일부)", "나는 대답했지. \"나의 집은 므낫세 중에 극히 약하고 나는 내 아버지 집에서 가장 작은 자니이다\" (사사기 6장 15절 일부)"],
+        targetLines: ["\"내가 반드시 너와 함께 하리니\" (사사기 6장 16절 일부)", "하나님은 내가 어떤 사람인지가 아니라, 누가 나와 함께 하시는지를 보게 하셨어."] },
+      { id: "hr2", giver: "gideon", title: "물가의 시험", type: "quiz", exp: 600,
+        intro: ["삼만 이천 명이 모였는데 하나님이 너무 많다고 하셨어.", "\"이는 이스라엘이 나를 거슬러 스스로 자랑하기를 내 손이 나를 구원하였다 할까 함이니라\" (사사기 7장 2절 일부)"],
+        questions: [
+          { q: "하나님은 몇 명으로 미디안을 이기게 하셨나요? (사사기 7장 7절)", a: ["삼만 이천 명", "만 명", "삼백 명"], c: 2 },
+          { q: "하나님이 사람 수를 줄이신 까닭은? (사사기 7장 2절)", a: ["먹을 것이 모자라서", "스스로 자랑하지 않게 하시려고", "빨리 걷게 하시려고"], c: 1 }
+        ],
+        doneLines: ["적은 수로 이기면, 누가 이기게 하셨는지 분명해지지!"] },
+      { id: "hr3", giver: "gideon", title: "미디안 진영으로", type: "mob", mob: "midian", n: 8, turnIn: "gideon", exp: 1000,
+        intro: ["밤이 되었어. 미디안 약탈자 8명을 물리쳐 줘."], doneLines: ["미디안의 두 방백이 나타났어!"] },
+      { id: "hr4", giver: "gideon", title: "중간 보스: 방백 오렙", type: "mob", mob: "oreb", n: 1, turnIn: "gideon", exp: 800, gift: { pomegranate: 2 },
+        intro: ["미디안의 방백 오렙이야. 친구들과 함께 싸워! (사사기 7장 25절)"], doneLines: ["오렙을 사로잡았어! 이제 스엡이 남았어."] },
+      { id: "hr5", giver: "gideon", title: "중간 보스: 방백 스엡", type: "mob", mob: "zeeb", n: 1, turnIn: "gideon", exp: 800, gift: { pomegranate: 2 },
+        intro: ["미디안의 방백 스엡이야. 멀리서 활을 쏴. 가까이 붙어!"], doneLines: ["두 방백을 다 사로잡았어! 이제 미디안 대군 대장이 나온다."] },
+      { id: "hr6", giver: "gideon", title: "나팔과 횃불", type: "boss", mob: "mboss", turnIn: "gideon", exp: 1300, song: "battle",
+        intro: ["\"세 대가 나팔을 불며 항아리를 부수고 왼손에 횃불을 들고 오른손에 나팔을 들어 불며 외쳐 이르되 여호와와 기드온의 칼이다 하고\" (사사기 7장 20절)", "미디안 대군 대장이 오른쪽 끝에 있어. 함께 가자!"],
+        doneLines: ["\"그 온 진영의 군사들이 뛰고 부르짖으며 도망하였는데\" (사사기 7장 21절 일부)", "사람들이 나를 왕으로 세우려 했지만 나는 말했어. \"여호와께서 너희를 다스리시리라\" (사사기 8장 23절 일부)"] }
+    ] },
+  { id: "gaza", ch: 4, name: "블레셋 가사", kind: "town", x: 0.585, y: 0.15, tier: 3, song: "wild", rec: 18,
+    desc: "바닷가 블레셋 땅. 하나님께 바쳐진 사람, 삼손의 이야기.",
+    ref: { t: "주 여호와여 구하옵나니 나를 생각하옵소서 하나님이여 구하옵나니 이번만 나를 강하게 하사", r: "사사기 16장 28절 (일부)" },
+    zones: [{ name: "가사 바닷가", w: 4600, bg: "bg1", ground: "sand", fx: "spray",
+      plats: [[1600, 840, 200], [1850, 740, 200], [2800, 820, 200], [3050, 720, 180]],
+      npcs: [["well", 250, G], ["merchant", 450, G], ["smith", 650, G], ["tailor", 850, G], ["manoah", 1100, G], ["samson", 1350, G]],
+      mobs: [["phil", 18, 1500, 3500, 6], ["pharcher", 18, 1800, 3500, 3]],
+      boss: { k: "pboss", x: 4200, lv: 20, arena: [3700, 4600] },
+      deco: [["i_tent", 150, 150], ["i_palm", 2300, 200], ["i_palm", 3400, 190]] }],
+    quests: [
+      { id: "gz1", giver: "manoah", title: "하나님께 바쳐진 아이", type: "talk", target: "manoah", exp: 600,
+        intro: ["나는 마노아야. 하나님의 사자가 우리 부부에게 아들을 약속하셨어.", "\"그의 머리 위에 삭도를 대지 말라 이 아이는 태에서 나옴으로부터 하나님께 바쳐진 나실인이 됨이라\" (사사기 13장 5절 일부)"],
+        targetLines: ["\"그의 이름을 삼손이라 하니라 그 아이가 자라매 여호와께서 그에게 복을 주시더니\" (사사기 13장 24절 일부)", "삼손의 힘은 하나님께로부터 온 거야. 저기 삼손에게 가 보렴."] },
+      { id: "gz2", giver: "samson", title: "여호와의 영이 임하시매", type: "mob", mob: "phil", n: 10, turnIn: "samson", exp: 1100,
+        intro: ["\"여호와의 영이 삼손에게 갑자기 임하시매 그의 팔 위의 밧줄이 불탄 삼과 같이 그의 결박되었던 손에서 떨어진지라\" (사사기 15장 14절 일부)", "블레셋 군사 10명을 물리쳐 줘!"], doneLines: ["힘은 내 것이 아니었어. 하나님이 주신 거야."] },
+      { id: "gz3", giver: "samson", title: "삼손의 후회", type: "talk", target: "samson", exp: 700,
+        intro: ["나는 하나님이 주신 힘을 가볍게 여겼어. 들릴라에게 비밀을 말해 버렸지. (사사기 16장 17절)", "\"여호와께서 이미 자기를 떠나신 줄을 깨닫지 못하였더라\" (사사기 16장 20절 일부)"],
+        targetLines: ["\"그의 머리털이 밀린 후에 다시 자라기 시작하니라\" (사사기 16장 22절)", "넘어진 자리에서도 하나님께 다시 부르짖을 수 있어. 그게 마지막 싸움의 시작이야."] },
+      { id: "gz4", giver: "samson", title: "이번만 나를 강하게 하사", type: "boss", mob: "pboss", turnIn: "samson", exp: 1500, song: "battle",
+        intro: ["\"주 여호와여 구하옵나니 나를 생각하옵소서 하나님이여 구하옵나니 이번만 나를 강하게 하사\" (사사기 16장 28절 일부)", "블레셋 장수가 오른쪽 끝에 있어. 친구들과 함께 가!"],
+        doneLines: ["삼손의 힘은 머리카락이 아니라 하나님께로부터 왔어.", "하나님은 실패한 사람의 부르짖음도 들으시는 분이야."] },
+      { id: "gz5", giver: "manoah", title: "사사 시대 말씀 퀴즈", type: "quiz", exp: 800,
+        intro: ["사사 시대 이야기를 정리해 볼까?"],
+        questions: [
+          { q: "삼손은 태어날 때부터 어떤 사람이었나요? (사사기 13장 5절)", a: ["왕자", "하나님께 바쳐진 나실인", "제사장"], c: 1 },
+          { q: "기드온에게 여호와의 사자가 한 말은? (사사기 6장 12절)", a: ["큰 용사여 여호와께서 너와 함께 계시도다", "너는 너무 약하다", "집으로 돌아가라"], c: 0 },
+          { q: "사사기 마지막 절: \"그 때에 이스라엘에 ( ______ )이 없으므로\" (사사기 21장 25절)", a: ["물", "왕", "성전"], c: 1 }
+        ],
+        doneLines: ["\"그 때에 이스라엘에 왕이 없으므로 사람이 각기 자기의 소견에 옳은 대로 행하였더라\" (사사기 21장 25절)", "사람들은 왕을 원했어. 다음 이야기에서 사무엘과 첫 왕, 그리고 목동 다윗을 만나게 될 거야.", "제4장 '사사 시대'를 마쳤어! 다음 장은 곧 열려요."] }
+    ] }
 ];
 
 // 제2장 맵 (키움월드 2판 맵을 이어 붙임). 각 지역의 zones
@@ -465,5 +685,5 @@ const ARENAS = [
 const ITEMNAME = { manna: "만나", scroll: "축복 두루마리" };
 
 window.RPG = { ARENAS, G, CLASSES, ITEMS, WT_NAME, MOBS, NPCS, PROLOGUE, CH, NODES, ITEMNAME,
-  title: "키움월드", sub: "UNSHAKABLE · 출애굽 RPG", motto: "그러므로 우리가 흔들리지 않는 나라를 받았은즉", mottoRef: "히브리서 12장 28절" };
+  title: "키움월드", sub: "UNSHAKABLE · 구약 성경 RPG", motto: "그러므로 우리가 흔들리지 않는 나라를 받았은즉", mottoRef: "히브리서 12장 28절" };
 })();

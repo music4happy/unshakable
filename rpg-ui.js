@@ -1,0 +1,414 @@
+// ===== 키움월드 RPG 화면 (타이틀, 프롤로그, 캐릭터, 지도, 상점, 가방, 대화) =====
+window.UI = (() => {
+"use strict";
+const R = window.RPG, A = window.AU, V = window.AV, M = window.GM;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const OPTK = "unshakable-rpg-opt";
+let opt = { music: true, sfx: true }; try { Object.assign(opt, JSON.parse(localStorage.getItem(OPTK) || "{}")); } catch (e) {}
+const saveOpt = () => { try { localStorage.setItem(OPTK, JSON.stringify(opt)); } catch (e) {} A.setOpt(opt); };
+A.setOpt(opt);
+const show = (id, on = true) => { $(id).hidden = !on; };
+let prevMode = "play";
+function pause() { if (M.mode === "play") { prevMode = "play"; M.mode = "ui"; } Object.keys(M.keys).forEach(k => M.keys[k] = false); document.querySelectorAll(".pad button.on").forEach(b => b.classList.remove("on")); }
+function resume() { if (M.mode === "ui") M.mode = "play"; }
+
+// ---------- 알림 ----------
+let toT = 0, bnT = 0;
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toT); toT = setTimeout(() => el.classList.remove("on"), 2600); }
+function banner(a, b, cls = "") { const el = $("banner"); el.className = cls; el.innerHTML = esc(a) + (b ? `<small>${esc(b)}</small>` : ""); void el.offsetWidth; el.classList.add("on"); clearTimeout(bnT); bnT = setTimeout(() => el.classList.remove("on"), 2300); }
+function place(a, b) { banner(a, b, "place"); }
+
+// ---------- HUD ----------
+let faceKey = "";
+function drawFace(cv, s = 1.15, y = 1.32) {
+  const S = M.S; if (!S) return; const c = cv.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+  V.draw(c, cv.width / 2, cv.height * y, { look: S.look, eq: { head: S.eq.head }, s: s * cv.width / 96, t: 0, pose: "idle" });
+}
+function hud() {
+  const S = M.S, SS = M.SS; if (!S || !SS) return;
+  $("lvT").textContent = `Lv.${S.lv}`; $("nmT").textContent = S.name;
+  $("hpB").style.width = (100 * Math.max(0, S.hp) / SS.hp) + "%"; $("hpT").textContent = `HP ${Math.ceil(Math.max(0, S.hp))}/${SS.hp}`;
+  $("hpB").classList.toggle("poison", M.P && M.P.poison > 0);
+  $("fpB").style.width = (100 * S.fp / SS.fp) + "%"; $("fpT").textContent = `신앙심 ${Math.floor(S.fp)}/${SS.fp} · 힘 +${Math.round(M.fb() * 100)}%`;
+  $("xpB").style.width = (100 * S.exp / M.need(S.lv)) + "%"; $("xpT").textContent = `EXP ${S.exp}/${M.need(S.lv)}`;
+  $("coinT").textContent = S.coin;
+  const food = ["bread", "figs", "pomegranate", "honey"].reduce((a, k) => a + (S.inv[k] || 0), 0); $("eatT").textContent = food;
+  const fk = JSON.stringify([S.look, S.eq.head]); if (fk !== faceKey) { faceKey = fk; drawFace($("faceC")); }
+}
+let tk = 0;
+function tick() {
+  if (++tk % 5) return; hud();
+  const sk = M.CLS().skill; $("skB").classList.toggle("dim", M.S.fp < sk.cost); $("skB").textContent = sk.name.length > 4 ? "기술" : sk.name;
+  $("actB").textContent = M.actLabel();
+}
+function quest() {
+  if (!M.node) return; const t = M.target();
+  $("qt").innerHTML = t.title ? `<b>${esc(t.title)}</b> · ${esc(t.label)}` : esc(t.label || `${M.node.name}`);
+  let d = "";
+  if (t.z != null && t.z !== M.zi) d = t.z > M.zi ? "다음 맵 ▶" : "◀ 이전 맵";
+  else if (t.x != null && M.P) { const dx = t.x - M.P.x; d = Math.abs(dx) < 80 ? "여기!" : dx < 0 ? "◀" : "▶"; }
+  $("qd").textContent = d;
+}
+setInterval(() => { if (M.mode === "play") quest(); }, 400);
+function boss(b, h) {
+  if (!b) { show("boss", false); return; } show("boss");
+  $("bossN").textContent = `Lv.${b.lv} ${b.d.name}`; $("bossB").style.width = (100 * Math.max(0, b.hp) / b.max) + "%";
+  $("handB").style.width = (100 * h) + "%"; document.querySelector("#boss .hand").classList.toggle("low", h < 0.25);
+}
+
+// ---------- 대화 ----------
+let dlgCb = null;
+function face(id) {
+  const N = R.NPCS[id]; if (!N) return "";
+  return `<img src="img/${N.img}.png" alt="">`;
+}
+function openDlg(id) { pause(); show("dlg"); $("face").innerHTML = face(id); $("dn").textContent = (R.NPCS[id] || {}).name || ""; $("dq").innerHTML = ""; }
+function closeDlg() { show("dlg", false); resume(); }
+function say(id, lines, cb, o = {}) {
+  lines = (lines || []).filter(Boolean); if (!lines.length) lines = ["…"];
+  openDlg(id); let i = 0;
+  const step = () => {
+    $("dx").innerHTML = esc(lines[i]).replace(/\((?=[가-힣]+기? ?\d|[가-힣]+서 ?\d|[가-힣]+ \d+장)/g, "<br><small style='opacity:.6'>(") ;
+    const last = i === lines.length - 1, bt = $("db"); bt.innerHTML = "";
+    if (o.title && i === 0) $("dn").textContent = `${(R.NPCS[id] || {}).name} · 퀘스트 「${o.title}」`;
+    if (!last) { bt.append(btn("다음 ▶", () => { i++; A.sfx("pop"); step(); })); }
+    else if (o.yes) { bt.append(btn("나중에", () => closeDlg(), "g"), btn(o.yes, () => { closeDlg(); cb && cb(); })); }
+    else bt.append(btn("확인", () => { closeDlg(); cb && cb(); }));
+    setTimeout(() => bt.querySelector("button:last-child")?.focus(), 30);
+  };
+  step();
+}
+function btn(t, f, cls) { const b = document.createElement("button"); b.textContent = t; if (cls) b.className = cls; b.onclick = f; return b; }
+function quiz(q, cb) {
+  openDlg(q.giver); let i = 0;
+  const step = () => {
+    const Q = q.questions[i]; $("dx").innerHTML = `<div class="prog">말씀 퀴즈 ${i + 1}/${q.questions.length}</div><div class="q">${esc(Q.q)}</div>`;
+    const box = document.createElement("div"); box.className = "opts";
+    Q.a.forEach((a, k) => box.append(btn(a, e => {
+      if (k === Q.c) { e.target.classList.add("ok"); A.sfx("word"); M.S.fp = Math.min(M.SS.fp, M.S.fp + 10); hud(); setTimeout(() => { i++; if (i < q.questions.length) step(); else { closeDlg(); cb(); } }, 550); }
+      else { e.target.classList.remove("no"); void e.target.offsetWidth; e.target.classList.add("no"); A.sfx("no"); }
+    })));
+    $("dq").innerHTML = ""; $("dq").append(box); $("db").innerHTML = ""; $("db").append(btn("나중에", closeDlg, "g"));
+  };
+  step();
+}
+function choice(q, cb) {
+  openDlg(q.giver); const sel = new Set();
+  $("dx").innerHTML = `<div class="q">${esc(q.intro[q.intro.length - 1])}</div>`;
+  const box = document.createElement("div"); box.className = "opts";
+  q.options.forEach((o, k) => box.append(btn(o, e => { if (sel.has(k)) { sel.delete(k); e.target.classList.remove("on"); } else { sel.add(k); e.target.classList.add("on"); } A.sfx("pop"); })));
+  $("dq").innerHTML = ""; $("dq").append(box); $("db").innerHTML = "";
+  $("db").append(btn("다 골랐어요", () => { if (!sel.size) { A.sfx("no"); toast("하나 이상 골라 주세요"); return; } closeDlg(); cb([...sel]); }));
+}
+
+// ---------- 카드(상점·가방·메뉴) ----------
+function card(html, wide) { pause(); $("cd").className = "card" + (wide ? " wide" : ""); $("cd").innerHTML = html; show("ov"); }
+function closeCard() { show("ov", false); resume(); }
+$("ov").addEventListener("click", e => { if (e.target.id === "ov" && M.mode !== "dead") closeCard(); });
+function statTxt(it) {
+  const a = [];
+  if (it.atk) a.push(`공격 +${it.atk}`); if (it.def) a.push(`방어 +${it.def}`); if (it.hp) a.push(`HP +${it.hp}`); if (it.fp) a.push(`신앙심 +${it.fp}`);
+  if (it.spd) a.push(`속도 +${Math.round(it.spd * 100)}%`); if (it.fpr) a.push("신앙심 회복 2배"); if (it.coin) a.push(`세겔 +${Math.round(it.coin * 100)}%`); if (it.exp) a.push(`경험치 +${Math.round(it.exp * 100)}%`);
+  return a.join(" · ");
+}
+function reqTxt(id) { const it = R.ITEMS[id], S = M.S, out = []; if (it.slot === "weapon") { out.push(R.WT_NAME[it.wt]); if (!M.CLS().wt.includes(it.wt)) out.push(`<b style="color:#d62828">${M.CLS().name}은(는) 못 씀</b>`); } if (it.lv) out.push(S.lv < it.lv ? `<b style="color:#d62828">Lv.${it.lv} 필요</b>` : `Lv.${it.lv}`); return out.join(" · "); }
+const SHOPS = { arms: [["무기", "weapon"], ["방패", "shield"]], wear: [["옷", "body"], ["머리", "head"], ["장신구", "acc"]], food: [["음식", "food"]] };
+function tierNow() { return Math.max(0, ...R.NODES.filter(n => n.tier != null && M.unlocked(n.id)).map(n => n.tier)); }
+function shop(kind, npc) {
+  let tab = 0; const tabs = SHOPS[kind].concat([["팔기", "sell"]]);
+  const N = R.NPCS[npc]; A.sfx("pop");
+  const render = () => {
+    const S = M.S, slot = tabs[tab][1];
+    let list = "";
+    if (slot === "sell") {
+      const ids = Object.keys(S.inv).filter(id => R.ITEMS[id]);
+      list = ids.length ? ids.map(id => { const it = R.ITEMS[id]; return `<div class="it"><img src="img/e_${id}.png" alt=""><div><b>${esc(it.name)}</b> ×${S.inv[id]}<small>${statTxt(it)}</small></div><button data-sell="${id}">${Math.max(1, Math.floor(it.price * 0.4))}세겔에 팔기</button></div>`; }).join("") : `<p class="small">가방이 비어 있어요. 입고 있는 장비는 가방에서 벗은 뒤에 팔 수 있어요.</p>`;
+    } else {
+      const ids = Object.keys(R.ITEMS).filter(id => R.ITEMS[id].slot === slot && R.ITEMS[id].tier <= tierNow());
+      list = ids.map(id => {
+        const it = R.ITEMS[id], p = M.price(id), have = (S.inv[id] || 0) + (S.eq[it.slot] === id ? 1 : 0), can = M.canUse(id) || slot === "food";
+        const b = slot === "food" ? `<button data-buy="${id}" ${S.coin < p ? "disabled" : ""}>사기</button>` :
+          S.eq[it.slot] === id ? `<button class="g" disabled>입는 중</button>` : S.inv[id] && can ? `<button data-eq="${id}">입기</button>` : (it.slot === "weapon" && !M.CLS().wt.includes(it.wt)) ? `<button class="g" disabled>못 씀</button>` : `<button data-buy="${id}" ${S.coin < p ? "disabled" : ""}>사기</button>`;
+        return `<div class="it ${S.eq[it.slot] === id ? "eq" : ""} ${can ? "" : "no"}"><img src="img/e_${id}.png" alt=""><div><b>${esc(it.name)}</b>${have ? ` <span class="tag">가짐 ${have}</span>` : ""}<small>${statTxt(it)}${it.desc ? " · " + esc(it.desc) : ""}</small><small>${reqTxt(id)}</small></div><div style="text-align:right"><div class="pr">${p}세겔</div>${b}</div></div>`;
+      }).join("");
+      if (tierNow() < 2 && slot !== "food") list += `<p class="small">더 좋은 물건은 다음 마을에서 팔아요.</p>`;
+    }
+    card(`<button class="x" id="cx">✕</button><div class="shead"><img src="img/${N.img}.png" alt=""><div><h2 style="margin:0">${esc(N.name)}</h2><div class="small">${esc(N.idle)}</div></div><div class="mny"><img src="img/i_coin.png" alt="">${S.coin}</div></div>
+      <div class="tabs">${tabs.map((t, i) => `<button data-tab="${i}" class="${i === tab ? "on" : ""}">${t[0]}</button>`).join("")}</div><div class="ilist">${list}</div>
+      ${M.SS.disc ? `<p class="small">귀족 할인 ${Math.round(M.SS.disc * 100)}% 적용 중</p>` : ""}`, true);
+    $("cx").onclick = closeCard;
+    $("cd").querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = +b.dataset.tab; render(); });
+    $("cd").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const id = b.dataset.buy; if (M.buy(id)) { toast(`${R.ITEMS[id].name}을(를) 샀어요!`); if (R.ITEMS[id].slot !== "food" && M.canUse(id) && !M.S.eq[R.ITEMS[id].slot]) M.equip(id); } else toast("세겔이 모자라요"); render(); });
+    $("cd").querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { M.equip(b.dataset.eq); render(); });
+    $("cd").querySelectorAll("[data-sell]").forEach(b => b.onclick = () => { const v = M.sell(b.dataset.sell); if (v) toast(`${v}세겔을 받았어요`); render(); });
+  };
+  render();
+}
+let pvRAF = 0;
+function preview(cv, getO) {
+  cancelAnimationFrame(pvRAF); const c = cv.getContext("2d"); let t = 0, last = performance.now();
+  const fr = now => {
+    if (!cv.isConnected) return; t += (now - last) / 1000; last = now;
+    const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); const w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+    const o = getO(); const s = h / 175;
+    c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(w / 2, h * 0.86, 40 * s, 9 * s, 0, 0, 7); c.fill();
+    const ph = t % 6; const pose = ph < 2.2 ? "idle" : ph < 4.4 ? "walk" : "idle"; const atk = ph > 4.6 && ph < 5.1 ? (ph - 4.6) / 0.5 : -1;
+    V.draw(c, w / 2, h * 0.86, Object.assign({ s, t, pose, atk, dir: 1 }, o));
+    pvRAF = requestAnimationFrame(fr);
+  };
+  pvRAF = requestAnimationFrame(fr);
+}
+function bag() {
+  A.sfx("pop");
+  const render = () => {
+    const S = M.S, SS = M.SS, C = M.CLS();
+    const slots = [["weapon", "무기"], ["shield", "방패"], ["body", "옷"], ["head", "머리"], ["acc", "장신구"]];
+    const inv = Object.keys(S.inv).filter(id => R.ITEMS[id]);
+    card(`<button class="x" id="cx">✕</button><h2>가방</h2>
+      <div class="bag"><div><div class="pv"><canvas id="bpv"></canvas></div><button class="btn y" id="lookB" style="font-size:18px;padding:10px">꾸미기</button></div>
+      <div><div class="st2"><span>직업</span><b>${C.name}</b><span>레벨</span><b>Lv.${S.lv} (EXP ${S.exp}/${M.need(S.lv)})</b><span>HP</span><b>${Math.ceil(S.hp)}/${SS.hp}</b><span>신앙심</span><b>${Math.floor(S.fp)}/${SS.fp}</b>
+      <span>공격</span><b>${SS.atk} <small>(신앙심 +${Math.round(M.fb() * 100)}%)</small></b><span>방어</span><b>${SS.def}</b><span>기술</span><b>${C.skill.name} (신앙심 ${C.skill.cost})</b><span>특성</span><b>${C.passive}</b></div>
+      <div class="slots">${slots.map(([k, n]) => S.eq[k] ? `<button class="slot on" data-un="${k}" title="${esc(R.ITEMS[S.eq[k]].name)}"><img src="img/e_${S.eq[k]}.png" alt="${esc(R.ITEMS[S.eq[k]].name)}"></button>` : `<div class="slot">${n}</div>`).join("")}</div>
+      <p class="small" style="margin:0 0 6px">입은 장비를 누르면 벗어요 (무기는 바꾸기만 가능).</p>
+      <div class="ilist">${inv.length ? inv.map(id => { const it = R.ITEMS[id], food = it.slot === "food", can = M.canUse(id);
+        return `<div class="it ${!food && !can ? "no" : ""}"><img src="img/e_${id}.png" alt=""><div><b>${esc(it.name)}</b> ×${S.inv[id]}<small>${statTxt(it)}</small>${food ? "" : `<small>${reqTxt(id)}</small>`}</div>${food ? `<button data-eat="${id}">먹기</button>` : `<button data-eq="${id}" ${can ? "" : "disabled"}>입기</button>`}</div>`; }).join("") : `<p class="small">가방이 비어 있어요.</p>`}</div></div></div>`, true);
+    $("cx").onclick = closeCard;
+    preview($("bpv"), () => ({ look: M.S.look, eq: M.S.eq, wtype: M.SS.wt }));
+    $("lookB").onclick = () => looks(M.S.look, () => { hud(); bag(); });
+    $("cd").querySelectorAll("[data-eat]").forEach(b => b.onclick = () => { M.eat(b.dataset.eat); render(); });
+    $("cd").querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { M.equip(b.dataset.eq); render(); });
+    $("cd").querySelectorAll("[data-un]").forEach(b => b.onclick = () => { if (!M.unequip(b.dataset.un)) toast("무기는 다른 무기로 바꿀 수만 있어요"); render(); });
+  };
+  render();
+}
+// 꾸미기 (만들 때와 가방에서 같이 씀)
+function lookEditor(look, eqFn) {
+  const sw = (key, arr, label, isColor) => `<div class="opt"><b>${label}</b><div class="sw">${arr.map((v, i) => `<button class="${isColor ? "c" : ""} ${look[key] === i ? "on" : ""}" data-k="${key}" data-v="${i}" ${isColor ? `style="background:${v}" aria-label="${label} ${i + 1}"` : ""}>${isColor ? "" : esc(v)}</button>`).join("")}</div></div>`;
+  return sw("skin", V.SKIN, "피부", 1) + sw("hair", V.HAIRN, "머리 모양") + sw("hairC", V.HAIRC, "머리 색", 1) + sw("eye", V.EYEN, "눈") + sw("beard", V.BEARDN, "수염") + sw("outfit", V.OUTFIT, "옷 색", 1) + sw("accent", V.OUTFIT, "띠 색", 1);
+}
+function bindLook(root, look, after) {
+  root.querySelectorAll(".sw button").forEach(b => b.onclick = () => { look[b.dataset.k] = +b.dataset.v; root.querySelectorAll(`[data-k="${b.dataset.k}"]`).forEach(x => x.classList.toggle("on", x === b)); A.sfx("pop"); after && after(); });
+}
+function looks(look, done) {
+  const L = Object.assign({}, look);
+  card(`<h2>꾸미기</h2><div class="look"><div class="pv" style="background:radial-gradient(circle at 50% 70%,#fff3cf,#e8d29a 70%)"><canvas id="lpv"></canvas></div><div id="lopts" style="color:#2b2340">${lookEditor(L)}</div></div><div class="row2"><button class="btn g" id="lc">취소</button><button class="btn" id="lk">이대로 할래요</button></div>`, true);
+  $("lopts").querySelectorAll(".opt>b").forEach(b => b.style.color = "#5b3fd6");
+  $("lopts").querySelectorAll(".sw button:not(.c)").forEach(b => { b.style.color = "#2b2340"; b.style.borderColor = "#ddd"; });
+  preview($("lpv"), () => ({ look: L, eq: M.S.eq, wtype: M.SS.wt }));
+  bindLook($("lopts"), L);
+  $("lc").onclick = () => done(); $("lk").onclick = () => { M.S.look = L; M.save(); A.sfx("equip"); done(); };
+}
+function menu() {
+  A.sfx("pop");
+  card(`<button class="x" id="cx">✕</button><h2>메뉴</h2>
+    <button class="btn" id="m1">계속하기</button>
+    <div class="row2"><button class="btn g" id="m2">음악 ${opt.music ? "끄기" : "켜기"}</button><button class="btn g" id="m3">효과음 ${opt.sfx ? "끄기" : "켜기"}</button></div>
+    <div class="help" style="margin-top:10px"><b>←</b><b>→</b> 이동 · <b>↑</b> 밧줄·문 · <b>Space</b> 점프 · <b>Z</b> 공격 · <b>C</b> 기술 · <b>V</b> 대화/기도(꾹) · <b>Q</b> 먹기 · <b>M</b> 지도 · <b>I</b> 가방<br>
+    신앙심이 높을수록 공격과 방어가 강해져요(최대 +20%). 쓰러지면 이번 레벨에서 모은 경험치를 잃어요(레벨은 그대로).</div>
+    <div class="row2"><button class="btn g" id="m4">처음 화면</button><button class="btn g" id="m5">언쉐이커블 홈</button></div>
+    <button class="btn g" id="m6" style="font-size:16px;padding:8px">기록 지우고 새로 시작</button>`);
+  $("cx").onclick = $("m1").onclick = closeCard;
+  $("m2").onclick = () => { opt.music = !opt.music; saveOpt(); menu(); };
+  $("m3").onclick = () => { opt.sfx = !opt.sfx; saveOpt(); menu(); };
+  $("m4").onclick = () => { M.save(); show("ov", false); M.mode = "off"; show("app", false); title(true); };
+  $("m5").onclick = () => { M.save(); location.href = "index.html"; };
+  $("m6").onclick = () => { if (confirm("지금까지의 기록을 모두 지울까요? 되돌릴 수 없어요.")) { M.wipe(); location.reload(); } };
+}
+function dead(lost) {
+  card(`<div class="dead"><h2>쓰러졌어요</h2><div class="lossbox">이번 레벨에서 모은 경험치 ${lost}을(를) 잃었어요.<br><small>레벨(Lv.${M.S.lv})과 장비, 세겔은 그대로예요.</small></div>
+    <div class="verse">강하고 담대하라 두려워하지 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라<span class="r">여호수아 1장 9절</span></div>
+    <button class="btn y" id="rs">마지막 쉼터에서 다시 일어나기</button></div>`);
+  $("rs").onclick = () => { show("ov", false); M.respawn(); };
+}
+
+// ---------- 지도 ----------
+let mapSel = null, mapFromTitle = false;
+function map(fromTitle) {
+  mapFromTitle = !!fromTitle; pause(); M.save && M.save();
+  const S = M.S; show("mapv"); A.sfx("pop");
+  $("mSub").textContent = `Lv.${S.lv} ${S.name} · ${S.coin}세겔`;
+  const fc = document.createElement("canvas"); fc.width = fc.height = 96; drawFace(fc, 1.1, 1.3);
+  document.documentElement.style.setProperty("--me", `url(${fc.toDataURL()})`);
+  const svg = $("msvg"); let lines = "";
+  [1, 2, 3].forEach(ch => { const ns = R.NODES.filter(n => n.ch === ch); const all = R.NODES; 
+    for (let i = 0; i < all.length - 1; i++) { const a = all[i], b = all[i + 1]; const open = M.unlocked(b.id); lines += `<line x1="${a.x * 1000}" y1="${a.y * 1000}" x2="${b.x * 1000}" y2="${b.y * 1000}" stroke="${open ? "#fff3c4" : "rgba(60,40,20,.55)"}" stroke-width="${open ? 6 : 4}" stroke-dasharray="${open ? "14 10" : "6 10"}" stroke-linecap="round"/>`; } });
+  svg.innerHTML = lines.split("</line>").slice(0, R.NODES.length - 1).join("");
+  svg.innerHTML = (() => { let s = ""; for (let i = 0; i < R.NODES.length - 1; i++) { const a = R.NODES[i], b = R.NODES[i + 1], open = M.unlocked(b.id); s += `<line x1="${a.x * 1000}" y1="${a.y * 1000}" x2="${b.x * 1000}" y2="${b.y * 1000}" stroke="${open ? "#fff3c4" : "rgba(60,40,20,.6)"}" stroke-width="${open ? 6 : 4}" stroke-dasharray="${open ? "14 10" : "6 10"}" stroke-linecap="round"/>`; } return s; })();
+  const pins = $("mpins"); pins.innerHTML = "";
+  R.NODES.forEach(n => {
+    const b = document.createElement("button"); const un = M.unlocked(n.id), cl = S.clear[n.id], here = M.node && M.node.id === n.id && !fromTitle || (fromTitle && S.node === n.id);
+    b.className = `pin ${n.kind === "town" ? "town" : ""} ${cl ? "clear" : ""} ${un ? "" : "lock"} ${here ? "here" : ""}`;
+    b.style.left = n.x * 100 + "%"; b.style.top = n.y * 100 + "%";
+    b.innerHTML = `<i>${!un ? '<img src="img/u_lock.png" alt="잠김">' : cl ? "✓" : n.kind === "town" ? "⌂" : "!"}</i><span>${esc(n.name)}</span>`;
+    b.onclick = () => { mapSel = n.id; A.sfx("pop"); info(); pins.querySelectorAll(".pin").forEach(p => p.classList.toggle("sel", p === b)); };
+    if (n.id === (mapSel || S.node)) b.classList.add("sel");
+    pins.append(b);
+  });
+  mapSel = mapSel || S.node; info();
+  $("mClose").onclick = () => { show("mapv", false); if (mapFromTitle) { M.enter(S.node, S.zone, S.x || null); show("app"); M.resize(); } else resume(); };
+}
+function info() {
+  const S = M.S, n = M.NODE(mapSel); const ch = R.CH.find(c => c.id === n.ch); const un = M.unlocked(n.id);
+  const qs = (n.quests || []), done = qs.filter(q => M.qs(q.id) >= 3).length;
+  const here = M.node && M.node.id === n.id && !mapFromTitle;
+  let btnH = "";
+  if (n.kind === "locked") btnH = `<button disabled>아직 오픈 안 됨</button>`;
+  else if (!un) btnH = `<button disabled>잠김</button>`;
+  else if (here) btnH = `<button id="goB">돌아가기</button>`;
+  else btnH = `<button id="goB">여기로 이동</button>`;
+  $("minfo").innerHTML = `<div><h4>${esc(n.name)}<small>${esc(ch.name)}${n.kind === "town" ? " · 마을" : n.kind === "field" ? " · 사냥터" : ""}${n.rec ? ` · 추천 Lv.${n.rec}` : ""}</small></h4>
+    <p>${n.kind === "locked" ? "요단을 건너 약속의 땅으로! 이 장은 곧 열려요." : un ? esc(n.desc || "") : "앞 지역의 퀘스트를 모두 마치면 열려요."}</p>
+    ${n.sermon && un ? `<p class="v">대림절 말씀: ${esc(n.sermon)}</p>` : ""}
+    ${n.ref && un ? `<p class="v">"${esc(n.ref.t)}" (${esc(n.ref.r)})</p>` : ""}
+    ${qs.length && un ? `<p class="v">퀘스트 ${done}/${qs.length}${S.clear[n.id] ? " · 클리어!" : ""}</p>` : ""}</div>${btnH}`;
+  const go = $("goB"); if (go) go.onclick = () => {
+    show("mapv", false); show("app"); M.resize();
+    if (here) { resume(); return; }
+    M.travel(n.id);
+  };
+}
+
+// ---------- 타이틀 ----------
+let tRAF = 0, tParts = [];
+function title(back) {
+  show("title"); show("pro", false); show("cre", false); show("mapv", false); show("app", false);
+  const cv = $("tcv"), c = cv.getContext("2d"); const mapI = M.img("map"), cl = M.img("i_cloud");
+  tParts = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random() * 1.5 + 0.5, p: Math.random() * 6 }));
+  let t0 = performance.now();
+  cancelAnimationFrame(tRAF);
+  const fr = now => {
+    if ($("title").hidden) return; const t = (now - t0) / 1000;
+    const d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+    c.setTransform(d, 0, 0, d, 0, 0);
+    c.fillStyle = "#120f2e"; c.fillRect(0, 0, W, H);
+    if (M.ok(mapI)) { const z = 1.5 + Math.sin(t * 0.05) * 0.15, s = Math.max(W, H) * z; const cx = 0.55 + Math.sin(t * 0.04) * 0.12, cy = 0.55 + Math.cos(t * 0.03) * 0.12; c.globalAlpha = 0.9; c.drawImage(mapI, W / 2 - s * cx, H / 2 - s * cy, s, s); c.globalAlpha = 1; }
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(18,15,46,.55)"); g.addColorStop(0.5, "rgba(18,15,46,.25)"); g.addColorStop(1, "rgba(18,15,46,.85)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // 빛줄기
+    c.save(); c.globalCompositeOperation = "lighter"; for (let i = 0; i < 4; i++) { const a = -0.5 + i * 0.25 + Math.sin(t * 0.3 + i) * 0.05; c.save(); c.translate(W * 0.5, -40); c.rotate(a); const lg = c.createLinearGradient(0, 0, 0, H); lg.addColorStop(0, "rgba(255,230,160,.18)"); lg.addColorStop(1, "rgba(255,230,160,0)"); c.fillStyle = lg; c.fillRect(-30 - i * 8, 0, 60 + i * 16, H * 1.2); c.restore(); } c.restore();
+    // 구름
+    if (M.ok(cl)) for (let i = 0; i < 5; i++) { const x = ((t * (12 + i * 5) + i * 400) % (W + 600)) - 300, y = H * (0.12 + i * 0.16); c.globalAlpha = 0.25; c.drawImage(cl, x, y, 260, 130); } c.globalAlpha = 1;
+    // 빛가루
+    tParts.forEach(p => { p.y -= 0.0007 * p.s; if (p.y < -0.02) p.y = 1.02; const a = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + p.p)); c.globalAlpha = a; c.fillStyle = "#ffe9a8"; c.beginPath(); c.arc(p.x * W + Math.sin(t + p.p) * 10, p.y * H, 1.6 * p.s, 0, 7); c.fill(); }); c.globalAlpha = 1;
+    tRAF = requestAnimationFrame(fr);
+  };
+  tRAF = requestAnimationFrame(fr);
+  const start = () => { A.init(); A.setOpt(opt); A.play("title"); show("press", false); titleMenu(); $("title").onclick = null; };
+  if (back) start(); else { show("press"); show("tmenu", false); $("title").onclick = start; }
+}
+function titleMenu() {
+  const m = $("tmenu"), sv = M.load(); show("tmenu");
+  const n = sv && M.NODE(sv.node);
+  m.innerHTML = (sv ? `<button class="y" id="t1">이어하기<br><small style="font-size:15px">Lv.${sv.lv} ${esc(sv.name)} · ${esc(n ? n.name : "")}</small></button>` : "") +
+    `<button class="${sv ? "" : "y"}" id="t2">새로 시작</button><div class="row"><button id="t3">소리 ${opt.music ? "켜짐" : "꺼짐"}</button><button id="t4">언쉐이커블 홈</button></div>`;
+  m.onclick = e => e.stopPropagation();
+  if (sv) $("t1").onclick = () => { A.sfx("buy"); M.cont(); show("title", false); show("app"); M.resize(); M.enter(M.S.node, M.S.zone, M.S.x || null); };
+  $("t2").onclick = () => { if (sv && !confirm("새로 시작하면 지금 기록이 지워져요. 새로 시작할까요?")) return; A.sfx("buy"); prologue(); };
+  $("t3").onclick = () => { opt.music = opt.sfx = !opt.music; saveOpt(); if (opt.music) A.play("title"); titleMenu(); };
+  $("t4").onclick = () => location.href = "index.html";
+}
+
+// ---------- 프롤로그 ----------
+let pRAF = 0;
+function prologue() {
+  show("title", false); show("pro"); A.play("night");
+  const cv = $("pcv"), c = cv.getContext("2d"); let i = 0, t0 = performance.now(), typeT = 0;
+  const IMGS = { eden: "bg_elim", promise: "bg4", abraham: "bg4", egypt: "map", moses: "bg2", pillar: "bg1", you: "bg_sea" };
+  const setSlide = () => {
+    const s = R.PROLOGUE[i]; t0 = performance.now(); $("pT").textContent = s.title; $("pV").innerHTML = s.v ? `"${esc(s.v)}"<small>${esc(s.r)}</small>` : "";
+    const el = $("pX"); el.textContent = ""; let k = 0; clearInterval(typeT); typeT = setInterval(() => { k++; el.textContent = s.text.slice(0, k); if (k >= s.text.length) clearInterval(typeT); }, 38);
+    $("pNext").textContent = i === R.PROLOGUE.length - 1 ? "나를 만들기 ▶" : "다음 ▶"; A.sfx("pop");
+  };
+  const fr = now => {
+    if ($("pro").hidden) return; const s = R.PROLOGUE[i], t = (now - t0) / 1000;
+    const d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+    c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+    const im = M.img(IMGS[s.scene]); const fade = Math.min(1, t / 0.8);
+    if (M.ok(im)) {
+      c.globalAlpha = fade; let sx = 0, sy = 0, sw = im.naturalWidth, sh = im.naturalHeight;
+      if (s.scene === "egypt") { sx = sw * 0.0; sy = sh * 0.42; sw = sw * 0.36; sh = sh * 0.28; }
+      const z = 1.08 + t * 0.012, ar = sw / sh; let dw = Math.max(W, H * ar) * z, dh = dw / ar; if (dh < H * z) { dh = H * z; dw = dh * ar; }
+      c.drawImage(im, sx, sy, sw, sh, W / 2 - dw / 2 - t * 6, H * 0.42 - dh / 2, dw, dh);
+      c.globalAlpha = 1;
+    }
+    const tint = { eden: "rgba(60,0,20,.45)", promise: "rgba(5,5,30,.55)", abraham: "rgba(0,0,20,.15)", egypt: "rgba(60,30,0,.35)", moses: "rgba(40,10,0,.25)", pillar: "rgba(0,0,0,.15)", you: "rgba(0,10,40,.4)" }[s.scene];
+    c.fillStyle = tint; c.fillRect(0, 0, W, H);
+    if (s.scene === "eden") { // 두루 도는 불 칼
+      c.save(); c.translate(W * 0.72, H * 0.38); c.rotate(t * 1.4); c.globalCompositeOperation = "lighter"; for (let k = 0; k < 3; k++) { const g = c.createLinearGradient(-90, 0, 90, 0); g.addColorStop(0, "rgba(255,80,0,0)"); g.addColorStop(0.5, "rgba(255,200,80,.9)"); g.addColorStop(1, "rgba(255,80,0,0)"); c.fillStyle = g; c.rotate(Math.PI / 3); c.fillRect(-100, -6, 200, 12); } c.restore();
+      c.save(); c.globalCompositeOperation = "lighter"; const rg = c.createRadialGradient(W * 0.72, H * 0.38, 5, W * 0.72, H * 0.38, 160); rg.addColorStop(0, "rgba(255,170,60,.6)"); rg.addColorStop(1, "rgba(255,80,0,0)"); c.fillStyle = rg; c.fillRect(0, 0, W, H); c.restore();
+    }
+    if (s.scene === "promise") { const a = Math.min(1, t / 3); c.save(); c.globalCompositeOperation = "lighter"; const rg = c.createRadialGradient(W * 0.5, H * 0.22, 2, W * 0.5, H * 0.22, 120 * a); rg.addColorStop(0, "rgba(255,250,220,1)"); rg.addColorStop(1, "rgba(255,240,180,0)"); c.fillStyle = rg; c.fillRect(0, 0, W, H); c.restore(); }
+    if (s.scene === "pillar") { const cl = M.img("i_cloud"); if (M.ok(cl)) { c.globalAlpha = 0.9; c.drawImage(cl, W * 0.55, H * 0.05, 240, 120); c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.moveTo(W * 0.55 + 70, H * 0.15); c.lineTo(W * 0.55 + 170, H * 0.15); c.lineTo(W * 0.55 + 150, H * 0.75); c.lineTo(W * 0.55 + 90, H * 0.75); c.fill(); c.globalAlpha = 1; } }
+    if (s.scene === "you") { c.save(); c.globalAlpha = Math.min(1, t / 2); for (let k = 0; k < 14; k++) { const x = W * (0.1 + k * 0.06), y = H * 0.7 + Math.sin(k * 3) * 6; c.fillStyle = "rgba(10,10,30,.85)"; c.beginPath(); c.arc(x, y - 52, 11, 0, 7); c.fill(); c.fillRect(x - 10, y - 42, 20, 42); } c.fillStyle = "#ffe27a"; const x = W * 0.1 + 6 * W * 0.06; c.beginPath(); c.arc(x, H * 0.7 - 52 + Math.sin(6 * 3) * 6, 13, 0, 7); c.fill(); c.restore(); }
+    pRAF = requestAnimationFrame(fr);
+  };
+  setSlide(); cancelAnimationFrame(pRAF); pRAF = requestAnimationFrame(fr);
+  $("pNext").onclick = () => { const s = R.PROLOGUE[i], el = $("pX"); if (el.textContent.length < s.text.length) { clearInterval(typeT); el.textContent = s.text; return; } i++; if (i >= R.PROLOGUE.length) { clearInterval(typeT); create(); } else setSlide(); };
+  $("pSkip").onclick = () => { clearInterval(typeT); create(); };
+}
+
+// ---------- 캐릭터 만들기 ----------
+function create() {
+  show("pro", false); show("title", false); show("cre"); A.play("town");
+  let ci = -1, look = null, name = "";
+  const stepClass = () => {
+    const C = ci >= 0 ? R.CLASSES[ci] : null;
+    const bar = (l, v, mx) => `<div class="sbar"><span>${l}</span><i><b style="width:${Math.min(100, 100 * v / mx)}%"></b></i></div>`;
+    $("cre").innerHTML = `<div class="cwrap"><h2>나는 누구일까?</h2><p class="lead">출애굽 행렬 속의 한 사람. 직업을 골라 주세요. (직업마다 쓰는 무기와 기술이 달라요)</p>
+      <div class="cgrid">${R.CLASSES.map((c, i) => `<button class="cc ${i === ci ? "on" : ""}" data-i="${i}"><img src="img/${c.img}.png" alt=""><b>${c.name}</b><small>${esc(c.desc)}</small></button>`).join("")}</div>
+      ${C ? `<div class="cdet"><img src="img/${C.img}.png" alt=""><div><h3>${C.name}</h3><p>${esc(C.desc)}</p>
+        ${bar("체력", C.base.hp, 130)}${bar("신앙심", C.base.fp, 140)}${bar("공격", C.base.atk, 12)}${bar("방어", C.base.def, 6)}
+        <div class="chips"><span>무기: ${C.wt.map(w => R.WT_NAME[w]).join(", ")}</span><span>기술: ${C.skill.name} (${esc(C.skill.desc)})</span><span>특성: ${C.passive}</span></div></div></div>` : ""}
+      <div class="cbtns"><button class="g" id="cBack">처음으로</button><button id="cNext" ${C ? "" : "disabled"}>다음: 꾸미기 ▶</button></div></div>`;
+    $("cre").querySelectorAll(".cc").forEach(b => b.onclick = () => { ci = +b.dataset.i; A.sfx("equip"); look = Object.assign({}, R.CLASSES[ci].look); stepClass(); $("cre").querySelector(".cdet")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+    $("cBack").onclick = () => { show("cre", false); title(true); };
+    $("cNext").onclick = () => { A.sfx("buy"); stepLook(); };
+  };
+  const stepLook = () => {
+    const C = R.CLASSES[ci], eq = Object.assign({ body: "tunic" }, C.start), wt = R.ITEMS[C.start.weapon].wt;
+    $("cre").innerHTML = `<div class="cwrap"><h2>나를 꾸며요</h2><p class="lead">${C.name} · 장비는 상점에서 사서 바꿀 수 있어요. 꾸미기는 가방에서 언제든 다시 할 수 있어요.</p>
+      <div class="look"><div><div class="pv"><canvas id="cpv"></canvas></div></div>
+      <div><div class="opt"><b>이름</b><input class="nmIn" id="nmI" maxlength="8" placeholder="이름 (8자까지)" value="${esc(name)}"></div><div id="copts">${lookEditor(look)}</div></div></div>
+      <div class="cbtns"><button class="g" id="cPrev">◀ 직업 다시 고르기</button><button id="cGo">출발!</button></div></div>`;
+    preview($("cpv"), () => ({ look, eq, wtype: wt }));
+    bindLook($("copts"), look);
+    $("nmI").oninput = e => name = e.target.value.trim();
+    $("cPrev").onclick = () => stepClass();
+    $("cGo").onclick = () => {
+      name = ($("nmI").value || "").trim(); if (!name) { $("nmI").focus(); toast("이름을 써 주세요"); $("nmI").style.borderColor = "#ff5c7a"; return; }
+      A.jingle("portal"); M.newGame({ name, cls: C.id, look });
+      show("cre", false); show("app"); M.resize(); M.enter("camp", 0, 150);
+      setTimeout(() => say("moses", [`${name}, 잘 왔다! 나는 모세야.`, "위쪽에 [지도]와 [가방], 아래쪽에 지금 할 일이 보일 거야.", "머리 위에 노란 ! 가 있는 사람에게 [대화]를 걸어 봐."]), 900);
+    };
+  };
+  stepClass();
+}
+
+// ---------- 버튼 연결 ----------
+function bindPads() {
+  const touch = "ontouchstart" in window || matchMedia("(pointer:coarse)").matches; document.body.classList.toggle("touch", touch);
+  addEventListener("touchstart", () => { if (!document.body.classList.contains("touch")) { document.body.classList.add("touch"); M.resize(); } }, { once: true, passive: true });
+  document.querySelectorAll(".pad button").forEach(b => {
+    const k = b.dataset.k;
+    b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add("on"); A.init(); M.press(k, true); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, () => { b.classList.remove("on"); M.press(k, false); }));
+    b.addEventListener("contextmenu", e => e.preventDefault());
+  });
+  $("mapB").onclick = () => { if (M.mode === "play") map(); };
+  $("bagB").onclick = () => { if (M.mode === "play") bag(); };
+  $("eatB").onclick = () => { if (M.mode === "play") M.eat(); };
+  $("menuB").onclick = () => { if (M.mode === "play") menu(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) M.save(); });
+}
+
+function start() {
+  M.boot(); bindPads();
+  ["map", "i_cloud", "bg_elim", "bg4", "bg2", "bg1", "bg_sea"].forEach(n => M.img(n));
+  title();
+}
+const api = { toast, banner, place, hud, tick, quest, boss, say, quiz, choice, shop, bag, menu, dead, map, title, closeCard, looks };
+setTimeout(start, 0);
+return api;
+})();

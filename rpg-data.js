@@ -1,0 +1,427 @@
+// ===== 키움월드 RPG 데이터 =====
+// 성경 구절은 개역개정(대한성서공회)입니다. 지역 이름·성경 인용 외의 대사, 직업 능력치, 가격 등은 게임을 위해 지어낸 것입니다.
+(() => {
+const G = 940; // 땅 높이
+
+// ---------- 직업 ----------
+// wt: 쓸 수 있는 무기 종류 (melee 칼·막대기, spear 창, bow 활, sling 물매, magic 지팡이)
+const CLASSES = [
+  { id: "prophet", name: "선지자", img: "c_prophet", wt: ["magic"], start: { weapon: "crook" },
+    desc: "하나님의 말씀을 전하는 사람. 지팡이로 빛을 쏘아 멀리서 싸워요.",
+    base: { hp: 90, fp: 130, atk: 9, def: 3 }, grow: { hp: 11, fp: 7, atk: 2.2, def: 0.8 },
+    skill: { k: "pillar", name: "불기둥", cost: 30, desc: "앞쪽에 불기둥을 세워 큰 피해" }, passive: "신앙심 최대치 +30",
+    look: { skin: 1, hairC: 1, hair: 0, eye: 2, beard: 0, outfit: 6, accent: 5 } },
+  { id: "priest", name: "제사장", img: "c_priest", wt: ["magic"], start: { weapon: "crook", head: "turban" },
+    desc: "백성을 위해 기도하고 돌보는 사람. 회복 능력이 뛰어나요.",
+    base: { hp: 100, fp: 120, atk: 8, def: 4 }, grow: { hp: 12, fp: 6, atk: 2.0, def: 1.0 },
+    skill: { k: "incense", name: "향기로운 기도", cost: 25, desc: "HP 35% 회복, 독 치료" }, passive: "음식 회복량 +50%",
+    look: { skin: 1, hairC: 0, hair: 0, eye: 1, beard: 0, outfit: 0, accent: 1 } },
+  { id: "archer", name: "궁수", img: "c_archer", wt: ["bow", "sling"], start: { weapon: "bow" },
+    desc: "멀리서 정확하게 맞히는 사냥꾼. 치명타가 잘 터져요.",
+    base: { hp: 95, fp: 90, atk: 10, def: 3 }, grow: { hp: 11, fp: 5, atk: 2.3, def: 0.8 },
+    skill: { k: "triple", name: "세 갈래 화살", cost: 20, desc: "화살 세 발을 한꺼번에" }, passive: "치명타 확률 +10%",
+    look: { skin: 2, hairC: 1, hair: 3, eye: 0, beard: 0, outfit: 3, accent: 5 } },
+  { id: "spear", name: "창병", img: "c_spear", wt: ["spear"], start: { weapon: "spear" },
+    desc: "긴 창으로 앞을 지키는 병사. 공격 거리가 길어요.",
+    base: { hp: 115, fp: 80, atk: 10, def: 5 }, grow: { hp: 14, fp: 4, atk: 2.2, def: 1.2 },
+    skill: { k: "dash", name: "돌진 찌르기", cost: 20, desc: "앞으로 돌진하며 꿰뚫기" }, passive: "창 공격 거리 +20%",
+    look: { skin: 2, hairC: 0, hair: 1, eye: 2, beard: 0, outfit: 2, accent: 5 } },
+  { id: "sword", name: "검술가", img: "c_sword", wt: ["melee"], start: { weapon: "bsword" },
+    desc: "칼을 잘 다루는 용사. 가까이에서 강해요.",
+    base: { hp: 120, fp: 80, atk: 11, def: 5 }, grow: { hp: 15, fp: 4, atk: 2.4, def: 1.2 },
+    skill: { k: "spin", name: "회전 베기", cost: 20, desc: "주위를 한 바퀴 베기" }, passive: "공격력 +10%",
+    look: { skin: 2, hairC: 1, hair: 0, eye: 2, beard: 0, outfit: 0, accent: 2 } },
+  { id: "common", name: "일반인", img: "c_common", wt: ["melee", "sling", "spear"], start: { weapon: "sling" },
+    desc: "평범한 목동. 무엇이든 쓸 수 있고 가장 빨리 자라요.",
+    base: { hp: 105, fp: 100, atk: 9, def: 4 }, grow: { hp: 13, fp: 6, atk: 2.2, def: 1.0 },
+    skill: { k: "brave", name: "강하고 담대하라", cost: 25, desc: "12초 동안 공격·방어 +30%" }, passive: "경험치 +15%",
+    look: { skin: 1, hairC: 2, hair: 1, eye: 1, beard: 0, outfit: 0, accent: 3 } },
+  { id: "judge", name: "사사", img: "c_judge", wt: ["melee", "sling"], start: { weapon: "club" },
+    desc: "어려울 때 백성을 이끄는 지도자. 나팔 소리로 적을 멈춰요.",
+    base: { hp: 110, fp: 100, atk: 10, def: 5 }, grow: { hp: 13, fp: 6, atk: 2.2, def: 1.1 },
+    skill: { k: "horn", name: "나팔과 횃불", cost: 30, desc: "주변 적을 3초 동안 멈추고 피해" }, passive: "공격·방어 +5%",
+    look: { skin: 1, hairC: 1, hair: 2, eye: 0, beard: 0, outfit: 5, accent: 2 } },
+  { id: "royal", name: "왕족", img: "c_royal", wt: ["melee", "spear"], start: { weapon: "bsword" },
+    desc: "왕의 집안 사람. 호령 한 번에 적이 밀려나요.",
+    base: { hp: 105, fp: 90, atk: 10, def: 4 }, grow: { hp: 12, fp: 5, atk: 2.3, def: 1.0 },
+    skill: { k: "roar", name: "왕의 호령", cost: 25, desc: "앞쪽으로 충격파" }, passive: "세겔 획득 +20%",
+    look: { skin: 1, hairC: 2, hair: 0, eye: 0, beard: 0, outfit: 2, accent: 5 } },
+  { id: "noble", name: "귀족", img: "c_noble", wt: ["spear", "bow"], start: { weapon: "spear" },
+    desc: "교양 있는 지도층. 장사에 밝아 물건을 싸게 사요.",
+    base: { hp: 105, fp: 95, atk: 9, def: 5 }, grow: { hp: 12, fp: 6, atk: 2.1, def: 1.1 },
+    skill: { k: "guard", name: "방패 진형", cost: 25, desc: "4초 동안 피해를 받지 않음" }, passive: "상점 10% 할인",
+    look: { skin: 0, hairC: 2, hair: 4, eye: 1, beard: 0, outfit: 4, accent: 5 } },
+  { id: "elder", name: "장로", img: "c_elder", wt: ["magic", "melee"], start: { weapon: "crook" },
+    desc: "지혜로운 어른. 기도로 신앙심이 빨리 차요.",
+    base: { hp: 100, fp: 120, atk: 8, def: 4 }, grow: { hp: 12, fp: 7, atk: 2.0, def: 1.0 },
+    skill: { k: "intercede", name: "중보 기도", cost: 30, desc: "6초 동안 HP 40% 회복" }, passive: "신앙심 회복 2배",
+    look: { skin: 2, hairC: 5, hair: 0, eye: 1, beard: 2, outfit: 0, accent: 6 } }
+];
+
+// ---------- 아이템 ----------
+// slot: weapon, shield, body, head, acc, food · tier: 그 마을부터 상점에서 팜(0 비하히롯, 1 엘림, 2 시내산, 3 모압)
+const ITEMS = {
+  club: { slot: "weapon", wt: "melee", name: "나무 막대기", atk: 4, price: 15, tier: 0, desc: "들판에서 주운 단단한 막대기" },
+  bsword: { slot: "weapon", wt: "melee", name: "청동 칼", atk: 9, price: 80, tier: 0 },
+  isword: { slot: "weapon", wt: "melee", name: "쇠 칼", atk: 16, price: 240, tier: 1, lv: 4 },
+  gsword: { slot: "weapon", wt: "melee", name: "빛나는 장검", atk: 27, price: 640, tier: 2, lv: 9 },
+  spear: { slot: "weapon", wt: "spear", name: "나무 창", atk: 8, price: 60, tier: 0 },
+  bspear: { slot: "weapon", wt: "spear", name: "청동 창", atk: 16, price: 250, tier: 1, lv: 4 },
+  bow: { slot: "weapon", wt: "bow", name: "사냥 활", atk: 7, price: 70, tier: 0 },
+  gbow: { slot: "weapon", wt: "bow", name: "금빛 활", atk: 20, price: 460, tier: 2, lv: 8 },
+  sling: { slot: "weapon", wt: "sling", name: "물매", atk: 6, price: 40, tier: 0, desc: "목동들이 쓰던 돌팔매" },
+  crook: { slot: "weapon", wt: "magic", name: "목자의 지팡이", atk: 6, price: 50, tier: 0 },
+  rod: { slot: "weapon", wt: "magic", name: "싹 난 지팡이", atk: 15, price: 300, tier: 1, lv: 5, desc: "꽃이 핀 아몬드 나무 지팡이" },
+  pstaff: { slot: "weapon", wt: "magic", name: "빛의 지팡이", atk: 24, price: 560, tier: 2, lv: 9 },
+  wshield: { slot: "shield", name: "나무 방패", def: 3, price: 40, tier: 0 },
+  buckler: { slot: "shield", name: "둥근 가죽 방패", def: 5, price: 100, tier: 1 },
+  bshield: { slot: "shield", name: "청동 방패", def: 9, price: 260, tier: 1, lv: 5 },
+  gshield: { slot: "shield", name: "금빛 방패", def: 15, price: 580, tier: 2, lv: 9 },
+  tunic: { slot: "body", name: "베 옷", def: 1, price: 10, tier: 0 },
+  leather: { slot: "body", name: "가죽 조끼", def: 5, price: 120, tier: 0 },
+  linen: { slot: "body", name: "흰 세마포 옷", def: 4, fp: 30, price: 220, tier: 1 },
+  scale: { slot: "body", name: "비늘 갑옷", def: 11, price: 340, tier: 1, lv: 6 },
+  purple: { slot: "body", name: "자색 옷", def: 7, coin: 0.1, price: 400, tier: 2, desc: "세겔 획득 +10%" },
+  turban: { slot: "head", name: "흰 두건", def: 1, fp: 10, price: 40, tier: 0 },
+  helmet: { slot: "head", name: "청동 투구", def: 5, price: 160, tier: 1 },
+  crown: { slot: "head", name: "작은 왕관", def: 3, exp: 0.1, price: 900, tier: 3, lv: 10, desc: "경험치 +10%" },
+  sandals: { slot: "acc", name: "튼튼한 신", spd: 0.12, price: 60, tier: 0, desc: "이동 속도 +12%" },
+  tassel: { slot: "acc", name: "청색 술", fpr: 1, price: 140, tier: 1, desc: "신앙심 회복 +100%" },
+  cloak: { slot: "acc", name: "붉은 망토", def: 2, spd: 0.08, price: 180, tier: 1 },
+  ring: { slot: "acc", name: "금반지", atk: 4, def: 4, price: 480, tier: 2 },
+  bread: { slot: "food", name: "떡", hp: 40, price: 8, tier: 0 },
+  figs: { slot: "food", name: "무화과", hp: 90, price: 20, tier: 0 },
+  pomegranate: { slot: "food", name: "석류", hp: 170, price: 40, tier: 1 },
+  honey: { slot: "food", name: "꿀", fp: 50, price: 25, tier: 0, desc: "신앙심 +50" }
+};
+const WT_NAME = { melee: "칼·막대기", spear: "창", bow: "활", sling: "물매", magic: "지팡이" };
+
+// ---------- 몬스터 ----------
+// face: 그림이 바라보는 방향(-1 왼쪽) · move: walk, fly, roll
+const MOBS = {
+  scorpion: { name: "전갈", img: "m_scorpion", h: 66, hp: 26, atk: 6, def: 1, spd: 45, exp: 8, coin: [2, 5], move: "walk", face: -1, poison: 0.25 },
+  jackal: { name: "들개", img: "m_jackal", h: 78, hp: 36, atk: 8, def: 2, spd: 110, exp: 11, coin: [3, 7], move: "walk", face: -1, lunge: 1 },
+  vulture: { name: "독수리", img: "m_vulture", h: 84, hp: 30, atk: 9, def: 1, spd: 90, exp: 13, coin: [3, 8], move: "fly", face: -1, swoop: 1 },
+  locust: { name: "메뚜기 떼", img: "m_locust", h: 78, hp: 22, atk: 7, def: 0, spd: 100, exp: 9, coin: [2, 5], move: "fly", face: -1 },
+  whirl: { name: "모래 회오리", img: "m_whirl", h: 112, hp: 48, atk: 11, def: 3, spd: 140, exp: 16, coin: [4, 9], move: "walk", face: 1, kb: 2 },
+  raider: { name: "아말렉 약탈자", img: "m_raider", h: 118, hp: 70, atk: 14, def: 5, spd: 75, exp: 24, coin: [8, 15], move: "walk", face: -1, flee: 1 },
+  archer: { name: "아말렉 궁수", img: "m_archer", h: 118, hp: 55, atk: 12, def: 3, spd: 55, exp: 26, coin: [8, 15], move: "walk", face: -1, ranged: 1, flee: 1 },
+  chief: { name: "아말렉 대장", img: "m_chief", h: 210, hp: 1050, atk: 19, def: 8, spd: 70, exp: 600, coin: [180, 220], move: "walk", face: 1, boss: 1, flee: 1, fixed: 1 },
+  snake: { name: "불뱀", img: "o_snake", h: 60, hp: 34, atk: 10, def: 2, spd: 55, exp: 14, coin: [3, 7], move: "walk", face: -1, poison: 0.4 },
+  tumble: { name: "굴러오는 덤불", img: "o_tumble", h: 74, hp: 30, atk: 9, def: 2, spd: 150, exp: 12, coin: [2, 6], move: "roll", face: 1 },
+  grumble: { name: "투덜 구름", img: "o_grumble", h: 90, hp: 1, atk: 5, def: 0, spd: 40, exp: 14, coin: [3, 6], move: "fly", face: 1, prayOnly: 1 },
+  curse: { name: "저주 구름", img: "o_curse", h: 96, hp: 40, atk: 8, def: 2, spd: 50, exp: 15, coin: [3, 6], move: "fly", face: 1, drop: "scroll" }
+};
+
+// ---------- NPC ----------
+const NPCS = {
+  moses: { name: "모세", img: "n_moses" }, aaron: { name: "아론", img: "n_aaron" }, hur: { name: "훌", img: "n_hur" },
+  miriam: { name: "미리암", img: "n_miriam" }, joshua: { name: "여호수아", img: "n_joshua" },
+  smith: { name: "대장장이", img: "n_smith", shop: "arms", idle: "좋은 무기는 사람을 지키는 데 써야 해." },
+  tailor: { name: "옷감 장수", img: "n_tailor", shop: "wear", idle: "광야 바람엔 튼튼한 옷이 최고지." },
+  merchant: { name: "떡 장수", img: "n_merchant", shop: "food", idle: "배고프면 싸우지도 못해. 떡 하나 사 가!" },
+  well: { name: "우물지기", img: "n_wellkeeper", well: 1, idle: "물 한 모금 마시고 쉬어 가렴. 여기서 기록도 남겨 둘게." },
+  dad: { name: "진영의 아버지", img: "n_dad" }, watch: { name: "구름 파수꾼", img: "n_watch" }, kid: { name: "꼬마 하나", img: "n_kid", h: 82 },
+  grandma: { name: "기다리는 할머니", img: "n_grandma" }, hobab: { name: "호밥", img: "n_hobab" }, eli: { name: "고핫 자손 엘리", img: "n_eli" },
+  student: { name: "수험생 준", img: "n_student" }, worker: { name: "지친 아빠", img: "n_worker" }, mom: { name: "바쁜 엄마", img: "n_mom" },
+  bitten: { name: "물린 아저씨", img: "n_bitten", h: 92 }, guide: { name: "길잡이 별이", img: "n_guide" }, balak: { name: "모압 왕 발락", img: "n_balak" },
+  balaam: { name: "발람", img: "n_balaam" }, donkey: { name: "발람의 나귀", img: "n_donkey", h: 96 }, magi: { name: "동방 박사", img: "n_magi" },
+  pole: { name: "놋뱀", img: "i_pole" }, rock: { name: "호렙 반석", img: "o_rock" }, tree: { name: "한 나무", img: "o_branch" }, pool: { name: "마라의 물", img: "i_manna" }
+};
+const IDLE = {
+  moses: "하나님이 앞서 가신다. 우리는 따라가면 돼.", aaron: "형님 곁에서 돕는 게 내 일이야.", hur: "필요하면 언제든 부르렴.",
+  miriam: "여호와를 찬송하라! 노래하면 두려움이 작아져.", joshua: "강하고 담대하자! 우리가 먼저 길을 열게.",
+  dad: "아침마다 하늘부터 보는 게 우리 진영의 습관이야.", watch: "구름이 움직이면 제일 먼저 진영에 알리는 게 내 일이야.", kid: "구름아, 언제 떠오를 거야?",
+  grandma: "기다리는 날에도 하나님은 여기 계시단다.", hobab: "광야 길은 내가 좀 알지.", eli: "언약궤를 메는 건 우리 집안의 일이야.",
+  student: "시험이 일주일 남았어…", worker: "내년에도 일이 있을까…", mom: "오늘도 하루가 너무 길었어.", bitten: "으윽…",
+  guide: "궁금한 건 언제든 물어봐! 아래 '지금 할 일'을 보면 길을 알 수 있어.", balak: "저주하라니까! 왜 자꾸 축복만 하는 거야!",
+  balaam: "나는 하나님이 주시는 말만 할 수 있어.", donkey: "히힝. 하나님은 내 입도 여실 수 있는 분이야.", magi: "별이 멈춘 곳이 바로 여기야."
+};
+Object.keys(IDLE).forEach(k => { if (NPCS[k]) NPCS[k].idle = IDLE[k]; });
+
+// ---------- 프롤로그 ----------
+const PROLOGUE = [
+  { scene: "eden", title: "에덴의 동쪽", text: "처음 사람은 하나님의 말씀을 떠났습니다. 그리고 동산 밖으로 나가게 되었습니다.",
+    v: "여호와 하나님이 에덴 동산에서 그를 내보내어 그의 근원이 된 땅을 갈게 하시니라", r: "창세기 3장 23절" },
+  { scene: "promise", title: "첫 약속", text: "하지만 하나님은 사람을 포기하지 않으셨습니다. 그날, 한 약속을 남기셨습니다.",
+    v: "여자의 후손은 네 머리를 상하게 할 것이요", r: "창세기 3장 15절 (일부)" },
+  { scene: "abraham", title: "별처럼 많은 자손", text: "오랜 세월이 흘러, 하나님은 아브라함을 부르시고 복을 약속하셨습니다.",
+    v: "내가 너로 큰 민족을 이루고 네게 복을 주어 네 이름을 창대하게 하리니 너는 복이 될지라", r: "창세기 12장 2절" },
+  { scene: "egypt", title: "애굽의 종살이", text: "약속의 자손은 애굽에서 종이 되었습니다. 벽돌을 굽는 고된 날들이 이어졌습니다.",
+    v: "하나님이 그들의 고통 소리를 들으시고 하나님이 아브라함과 이삭과 야곱에게 세운 그의 언약을 기억하사", r: "출애굽기 2장 24절" },
+  { scene: "moses", title: "보냄 받은 사람", text: "하나님은 모세를 부르셔서 바로 왕 앞으로 보내셨습니다.",
+    v: "이제 내가 너를 바로에게 보내어 너에게 내 백성 이스라엘 자손을 애굽에서 인도하여 내게 하리라", r: "출애굽기 3장 10절" },
+  { scene: "pillar", title: "구름 기둥, 불 기둥", text: "마침내 백성은 애굽을 나왔습니다. 하나님이 앞서 가시며 길을 보여 주셨습니다.",
+    v: "낮에는 구름 기둥으로 그들의 길을 인도하시고 밤에는 불 기둥을 그들에게 비추사", r: "출애굽기 13장 21절 (일부)" },
+  { scene: "you", title: "그리고, 너", text: "그 긴 행렬 가운데 한 사람이 있었습니다. 바다 앞 진영에서, 이제 너의 이야기가 시작됩니다.", v: "", r: "" }
+];
+
+// ---------- 지역 ----------
+// 지도 좌표 x, y는 map.jpg 기준 비율(0~1). kind: town(마을), field(사냥터) · song: 배경 음악
+// zones: 한 지역 안의 맵(오른쪽 끝 문으로 다음 맵)
+const CH = [
+  { id: 1, name: "제1장 출애굽", sub: "바다를 건너 시내산까지" },
+  { id: 2, name: "제2장 광야 길", sub: "구름을 따라 모압 평지까지 (대림절 이야기)" },
+  { id: 3, name: "제3장 가나안", sub: "요단을 건너 약속의 땅으로" }
+];
+
+const NODES = [
+  // ===== 제1장 =====
+  { id: "camp", ch: 1, name: "비하히롯 진영", kind: "town", x: 0.25, y: 0.86, tier: 0, song: "town", rec: 1,
+    desc: "바닷가에 친 진영. 뒤에서는 애굽 군대가 쫓아오고 있다.",
+    ref: { t: "이스라엘 자손에게 명령하여 돌이켜 바다와 믹돌 사이의 비하히롯 앞 곧 바알스본 맞은편 바닷가에 장막을 치게 하라", r: "출애굽기 14장 2절" },
+    zones: [{ name: "비하히롯 진영", w: 2400, bg: "bg1", tint: "dusk", ground: "sand",
+      plats: [[760, 840, 200], [1000, 740, 180]],
+      npcs: [["well", 260, G], ["merchant", 560, G], ["moses", 1280, G], ["miriam", 1600, G], ["smith", 1900, G], ["tailor", 2160, G]],
+      deco: [["i_tent", 120, 150], ["i_tent", 420, 160], ["i_tent", 1450, 150], ["pillar", 1100], ["i_tent", 2050, 160], ["sea", 2400]] }],
+    quests: [
+      { id: "c1", giver: "moses", title: "떠날 준비", type: "talk", target: "merchant", turnIn: "merchant", exp: 30, gift: { bread: 3 },
+        intro: ["왔구나! 우리는 애굽을 나왔지만, 바로 왕의 병거가 뒤쫓아오고 있어.", "곧 길을 떠나야 해. 먼저 떡 장수에게 가서 먹을 것을 챙겨 오렴.", "가게 앞에서 [대화] 버튼을 누르면 물건을 살 수 있어."],
+        targetLines: ["모세가 보냈구나? 이 떡 세 개는 그냥 가져가.", "가방에서 떡을 먹으면 HP가 차. 세겔을 모으면 다른 것도 살 수 있어!"] },
+      { id: "c2", giver: "miriam", title: "두려울 때는", type: "pray", exp: 30,
+        intro: ["저 멀리 흙먼지 보여? 애굽 병거들이야. 무섭지?", "나는 무서울 때 하나님께 말씀드려. 그러면 마음에 힘이 생겨.", "아무도 없는 곳에서 [기도] 버튼을 꾹 누르고 있어 봐. 신앙심이 가득 찰 때까지!"],
+        doneLines: ["신앙심이 가득 찼구나! 신앙심이 높을수록 공격과 방어가 강해져. (최대 20%)", "기술을 쓰면 신앙심이 줄어들어. 기도하고, 만나를 먹고, 말씀 문제를 맞히면 다시 차올라."] },
+      { id: "c3", giver: "moses", title: "바다 앞에서", type: "talk", target: "moses", exp: 40,
+        intro: ["백성들이 겁에 질려 소리치고 있어. 앞에는 바다, 뒤에는 애굽 군대.", "하지만 하나님이 하실 일을 보자."],
+        targetLines: ["\"너희는 두려워하지 말고 가만히 서서 여호와께서 오늘 너희를 위하여 행하시는 구원을 보라\" (출애굽기 14장 13절)", "\"여호와께서 너희를 위하여 싸우시리니 너희는 가만히 있을지니라\" (출애굽기 14장 14절)", "이제 바다로 가자! 위쪽 [지도] 버튼을 눌러 '홍해'로 이동해."] }
+    ] },
+  { id: "sea", ch: 1, name: "홍해", kind: "field", x: 0.585, y: 0.87, song: "sea", rec: 1,
+    desc: "바다가 갈라져 마른 땅이 되었다. 뒤에서 병거가 쫓아온다!",
+    ref: { t: "이스라엘 자손이 바다 가운데를 육지로 걸어가고 물은 그들의 좌우에 벽이 되니", r: "출애굽기 14장 22절" },
+    zones: [{ name: "바다 가운데 마른 길", w: 3800, bg: "bg_sea", tint: "night", ground: "seabed", fx: "spray",
+      plats: [[700, 840, 180], [1150, 820, 200], [1400, 720, 160], [2050, 840, 220], [2600, 820, 180], [2850, 720, 180]],
+      npcs: [["aaron", 260, G], ["miriam", 3600, G]],
+      mobs: [["scorpion", 1, 500, 1300, 4], ["scorpion", 2, 1500, 2400, 4], ["jackal", 2, 2400, 3200, 3]],
+      coins: [[760, 800], [1210, 780], [1460, 680], [2110, 800], [2660, 780], [2910, 680]],
+      chariot: { from: 900, to: 3300 },
+      deco: [["o_rock", 980, 90], ["o_rock", 1880, 110], ["o_rock", 3100, 90]] }],
+    quests: [
+      { id: "r1", giver: "aaron", title: "첫 싸움", type: "mob", mob: "scorpion", n: 3, turnIn: "aaron", exp: 40,
+        intro: ["바다 밑바닥에 전갈들이 기어 나왔어. 길을 막고 있네!", "[공격] 버튼으로 전갈 3마리를 물리쳐 봐. 세겔(돈)도 떨어질 거야."],
+        doneLines: ["잘했어! 레벨이 오르면 더 강해지고, 세겔을 모으면 상점에서 좋은 장비를 살 수 있어."] },
+      { id: "r2", giver: "aaron", title: "바다 가운데 마른 땅", type: "reach", x: 3450, turnIn: "miriam", exp: 80, chariot: 1,
+        intro: ["\"모세가 바다 위로 손을 내밀매 여호와께서 큰 동풍이 밤새도록 바닷물을 물러가게 하시니 물이 갈라져 바다가 마른 땅이 된지라\" (출애굽기 14장 21절)", "뒤에서 병거가 온다! 멈추지 말고 오른쪽 끝, 건너편 바닷가까지 달려!", "병거는 이길 수 없어. 점프와 발판으로 피하면서 앞으로!"],
+        doneLines: ["다 건넜어! 바다가 다시 덮여서 병거가 모두 사라졌어.", "\"내가 여호와를 찬송하리니 그는 높고 영화로우심이요 말과 그 탄 자를 바다에 던지셨음이로다\" (출애굽기 15장 1절)", "\"여호와는 나의 힘이요 노래시며 나의 구원이시로다\" (출애굽기 15장 2절)"] }
+    ] },
+  { id: "marah", ch: 1, name: "마라", kind: "field", x: 0.55, y: 0.69, song: "desert", rec: 2,
+    desc: "사흘 길을 걸어 찾은 물. 그런데 물이 써서 마실 수가 없다.",
+    ref: { t: "마라에 이르렀더니 그 곳 물이 써서 마시지 못하겠으므로 그 이름을 마라라 하였더라", r: "출애굽기 15장 23절" },
+    zones: [{ name: "마라의 샘", w: 3400, bg: "bg2", ground: "sand", fx: "dust",
+      plats: [[600, 840, 200], [850, 740, 180], [1500, 840, 200], [1720, 740, 180], [1940, 640, 180], [1720, 540, 200], [2400, 840, 200]],
+      ropes: [[2160, 640, G]],
+      npcs: [["joshua", 260, G], ["moses", 2900, G]],
+      objs: [["tree", 1800, 540], ["pool", 3150, G]],
+      mobs: [["scorpion", 2, 450, 1300, 3], ["jackal", 3, 1300, 2500, 4], ["vulture", 3, 900, 2600, 2]],
+      coins: [[660, 800], [910, 700], [1560, 800], [1780, 700], [2000, 600], [2460, 800]],
+      deco: [["i_palm", 500, 190], ["o_rock", 1300, 90], ["i_palm", 2700, 200]] }],
+    quests: [
+      { id: "m1", giver: "joshua", title: "길을 여는 사람", type: "mob", mob: "jackal", n: 4, turnIn: "joshua", exp: 70,
+        intro: ["나는 여호수아야. 들개 떼가 물가로 가는 길을 막고 있어.", "백성이 지나갈 수 있게 들개 4마리를 쫓아내 줘."],
+        doneLines: ["고마워! 이제 모세에게 가 보자. 샘이 오른쪽 끝에 있어."] },
+      { id: "m2", giver: "moses", title: "쓴 물이 달게", type: "steps", steps: ["tree", "pool"], turnIn: "moses", exp: 90,
+        intro: ["\"백성이 모세에게 원망하여 이르되 우리가 무엇을 마실까 하매\" (출애굽기 15장 24절)", "나는 하나님께 부르짖었어. 그러자 하나님이 한 나무를 가리키셨지.", "언덕 위에 있는 나무를 가져와서 [살펴보기]로 물에 던져 줘!"],
+        stepLines: { tree: ["나뭇가지를 꺾어 들었다. 이제 오른쪽 끝 샘으로!"], pool: ["나무를 물에 던졌다… 물이 맑아지고 단맛이 난다!", "\"모세가 여호와께 부르짖었더니 여호와께서 그에게 한 나무를 가리키시니 그가 물에 던지니 물이 달게 되었더라\" (출애굽기 15장 25절)"] },
+        doneLines: ["원망하던 자리에서 기도하니, 하나님이 쓴 물을 달게 하셨어."] },
+      { id: "m3", giver: "moses", title: "치료하시는 하나님", type: "quiz", exp: 60,
+        intro: ["오늘 있었던 일을 잘 기억하는지 볼까?"],
+        questions: [
+          { q: "마라의 물을 마시지 못한 까닭은? (출애굽기 15장 23절)", a: ["물이 너무 차가워서", "물이 써서", "물이 너무 적어서"], c: 1 },
+          { q: "백성이 원망할 때 모세는 무엇을 했나요? (출애굽기 15장 25절)", a: ["여호와께 부르짖었다", "백성을 혼냈다", "다른 샘을 찾아 떠났다"], c: 0 },
+          { q: "하나님은 자신을 어떤 분이라고 소개하셨나요? (출애굽기 15장 26절)", a: ["너희를 시험하는 여호와", "너희를 치료하는 여호와", "너희를 기다리는 여호와"], c: 1 }
+        ],
+        doneLines: ["\"나는 너희를 치료하는 여호와임이라\" (출애굽기 15장 26절)", "이제 엘림으로 가자. 거기엔 샘이 많대!"] }
+    ] },
+  { id: "elim", ch: 1, name: "엘림", kind: "town", x: 0.42, y: 0.56, tier: 1, song: "town", rec: 3,
+    desc: "샘 열둘과 종려나무 일흔 그루가 있는 오아시스 마을.",
+    ref: { t: "그들이 엘림에 이르니 거기에 물 샘 열둘과 종려나무 일흔 그루가 있는지라 거기서 그들이 그 물 곁에 장막을 치니라", r: "출애굽기 15장 27절" },
+    zones: [{ name: "엘림 오아시스", w: 2600, bg: "bg_elim", ground: "grass", fx: "leaf",
+      plats: [[900, 840, 200], [1140, 740, 200]],
+      npcs: [["well", 300, G], ["merchant", 620, G], ["moses", 1400, G], ["miriam", 1650, G], ["smith", 2000, G], ["tailor", 2300, G]],
+      deco: [["i_palm", 120, 220], ["i_tent", 460, 150], ["i_palm", 820, 210], ["i_palm", 1280, 230], ["i_tent", 1820, 160], ["i_palm", 2180, 210], ["i_palm", 2500, 220]] }],
+    quests: [
+      { id: "e1", giver: "well", title: "열두 샘", type: "quiz", exp: 60,
+        intro: ["엘림에 온 걸 환영해! 마라의 쓴 물 다음엔 이렇게 시원한 샘이 기다리고 있었지.", "엘림에 대해 말씀에 뭐라고 적혀 있는지 맞혀 볼래?"],
+        questions: [
+          { q: "엘림에 있던 물 샘은 몇 개였나요? (출애굽기 15장 27절)", a: ["일곱", "열둘", "마흔"], c: 1 },
+          { q: "엘림에 있던 종려나무는 몇 그루였나요?", a: ["일흔 그루", "열 그루", "백 그루"], c: 0 },
+          { q: "백성은 엘림에서 어디에 장막을 쳤나요?", a: ["산꼭대기", "바닷가", "물 곁"], c: 2 }
+        ],
+        doneLines: ["맞아! 하나님은 쓴 물 다음에 쉴 곳도 준비해 두셨어.", "상점에서 장비를 새로 갖추고, 우물에서 쉬었다 가렴."] },
+      { id: "e2", giver: "moses", title: "다시 길로", type: "talk", target: "moses", exp: 40,
+        intro: ["엘림에서 잘 쉬었니? 이제 신 광야로 가야 해.", "광야에는 먹을 것이 없어. 하지만 하나님이 준비하실 거야."],
+        targetLines: ["지도에서 '신 광야'로 가자. 메뚜기 떼와 독수리를 조심해!"] }
+    ] },
+  { id: "sin", ch: 1, name: "신 광야", kind: "field", x: 0.31, y: 0.41, song: "desert", rec: 4,
+    desc: "먹을 것이 없는 광야. 아침마다 하늘에서 양식이 내린다.",
+    ref: { t: "보라 내가 너희를 위하여 하늘에서 양식을 비 같이 내리리니 백성이 나가서 일용할 것을 날마다 거둘 것이라", r: "출애굽기 16장 4절 (일부)" },
+    zones: [{ name: "만나 내리는 광야", w: 3800, bg: "bg_sin", ground: "sand", fx: "manna", mannaRain: 1,
+      plats: [[500, 840, 200], [760, 740, 200], [1020, 640, 200], [1500, 820, 220], [1760, 720, 180], [2300, 840, 220], [2560, 740, 200], [2820, 640, 200], [3200, 820, 200]],
+      npcs: [["aaron", 260, G], ["moses", 3500, G]],
+      mobs: [["locust", 4, 600, 1600, 4], ["scorpion", 4, 1400, 2400, 3], ["vulture", 5, 2200, 3300, 3], ["locust", 5, 2600, 3400, 3]],
+      deco: [["i_tent", 140, 150], ["o_rock", 1300, 90], ["o_rock", 2100, 100], ["i_tent", 3650, 160]] }],
+    quests: [
+      { id: "s1", giver: "aaron", title: "이것이 무엇이냐", type: "collect", item: "manna", n: 10, turnIn: "aaron", exp: 100,
+        intro: ["배가 고프다고 백성들이 원망했어. 그런데 오늘 아침, 땅에 하얀 것이 내렸어!", "\"그 이슬이 마른 후에 광야 지면에 작고 둥글며 서리 같이 가는 것이 있는지라\" (출애굽기 16장 14절)", "만나를 10개 거두어 와 줘. 만나를 먹으면 신앙심도 차올라!"],
+        doneLines: ["\"이는 여호와께서 너희에게 주어 먹게 하신 양식이라\" (출애굽기 16장 15절)"] },
+      { id: "s2", giver: "aaron", title: "메뚜기 떼", type: "mob", mob: "locust", n: 6, turnIn: "aaron", exp: 90,
+        intro: ["메뚜기 떼가 몰려와서 사람들이 놀라고 있어. 6무리를 쫓아내 줘!"],
+        doneLines: ["휴, 이제 조용하네. 모세에게 가 보렴."] },
+      { id: "s3", giver: "moses", title: "날마다 주시는 양식", type: "quiz", exp: 80,
+        intro: ["하나님은 사십 년 동안 날마다 만나를 주셨어. 만나에 대해 알아볼까?"],
+        questions: [
+          { q: "\"하늘에서 양식을 비 같이 내리리니 백성이 나가서 ( ______ ) 날마다 거둘 것이라\" (출애굽기 16장 4절)", a: ["일 년 먹을 것을", "일용할 것을", "먹고 싶은 만큼"], c: 1 },
+          { q: "만나를 처음 본 백성이 서로 한 말은? (출애굽기 16장 15절)", a: ["이것이 무엇이냐", "이것은 떡이다", "이것은 눈이다"], c: 0 },
+          { q: "만나의 맛은 어땠나요? (출애굽기 16장 31절)", a: ["소금처럼 짰다", "아무 맛이 없었다", "꿀 섞은 과자 같았다"], c: 2 }
+        ],
+        doneLines: ["오늘 먹을 것을 오늘 주시는 하나님! 이제 르비딤으로 가자."] }
+    ] },
+  { id: "rephidim", ch: 1, name: "르비딤", kind: "field", x: 0.44, y: 0.36, song: "wild", rec: 6,
+    desc: "물이 없는 바위 골짜기. 아말렉이 쳐들어온다.",
+    ref: { t: "그 때에 아말렉이 와서 이스라엘과 르비딤에서 싸우니라", r: "출애굽기 17장 8절" },
+    zones: [{ name: "르비딤 골짜기", w: 4200, bg: "bg_rep", ground: "rock", fx: "dust",
+      plats: [[600, 840, 200], [850, 740, 180], [1600, 840, 200], [1850, 740, 200], [2100, 640, 200], [2600, 820, 200]],
+      npcs: [["moses", 260, G], ["joshua", 1400, G], ["aaron", 3080, 700], ["hur", 3240, 700]],
+      objs: [["rock", 1100, G]],
+      hill: { x: 3020, w: 320, y: 700 },
+      mobs: [["raider", 6, 1700, 2900, 4], ["archer", 6, 2000, 2900, 2], ["vulture", 5, 400, 1300, 2]],
+      boss: { k: "chief", x: 3800, lv: 9, arena: [3360, 4200] },
+      deco: [["o_rock", 480, 100], ["o_rock", 2400, 110]] }],
+    quests: [
+      { id: "p1", giver: "moses", title: "반석에서 나온 물", type: "steps", steps: ["rock"], turnIn: "moses", exp: 90,
+        intro: ["여기엔 마실 물이 한 방울도 없어. 백성들이 또 원망하고 있어.", "하나님이 말씀하셨어. \"너는 그 반석을 치라 그것에서 물이 나오리니 백성이 마시리라\" (출애굽기 17장 6절)", "저 앞의 큰 바위에 가서 [살펴보기]를 눌러 줘!"],
+        stepLines: { rock: ["바위를 치자 물이 콸콸 쏟아져 나온다!", "모두 물을 마시고 힘을 얻었다. (HP·신앙심 모두 회복)"] },
+        doneLines: ["하나님은 바위에서도 물을 내실 수 있는 분이야."] },
+      { id: "p2", giver: "joshua", title: "아말렉이 왔다", type: "mob", mob: "raider", n: 5, turnIn: "joshua", exp: 160,
+        intro: ["\"그 때에 아말렉이 와서 이스라엘과 르비딤에서 싸우니라\" (출애굽기 17장 8절)", "모세는 언덕 위에서 하나님의 지팡이를 들고 있을 거야. 우리는 골짜기를 지키자!", "약탈자 5명을 물리쳐 줘. 쓰러진 약탈자는 도망쳐."],
+        doneLines: ["좋아! 이제 대장이 나올 거야. 오른쪽 끝으로 가자!"] },
+      { id: "p3", giver: "joshua", title: "여호와 닛시", type: "boss", mob: "chief", turnIn: "moses", exp: 400, song: "battle",
+        intro: ["아말렉 대장이 오른쪽 끝에 있어. 언덕 위 모세를 봐!", "\"모세가 손을 들면 이스라엘이 이기고 손을 내리면 아말렉이 이기더니\" (출애굽기 17장 11절)", "모세의 팔이 내려가면 [기도] 버튼을 눌러! 아론과 훌처럼 함께 손을 붙들어 올리는 거야."],
+        doneLines: ["\"아론과 훌이 한 사람은 이쪽에서, 한 사람은 저쪽에서 모세의 손을 붙들어 올렸더니 그 손이 해가 지도록 내려오지 아니한지라\" (출애굽기 17장 12절)", "\"모세가 제단을 쌓고 그 이름을 여호와 닛시라 하고\" (출애굽기 17장 15절)", "'여호와 닛시'는 '여호와는 나의 깃발'이라는 뜻이야. 이긴 것은 우리 힘이 아니었어. 이제 시내산으로 가자!"] }
+    ] },
+  { id: "sinai", ch: 1, name: "시내산", kind: "town", x: 0.57, y: 0.45, tier: 2, song: "sinai", rec: 8,
+    desc: "천둥과 번개가 치는 산. 하나님이 언약의 말씀을 주신 곳.",
+    ref: { t: "나는 너를 애굽 땅, 종 되었던 집에서 인도하여 낸 네 하나님 여호와니라", r: "출애굽기 20장 2절" },
+    zones: [{ name: "시내산 아래 진영", w: 2800, bg: "bg_sinai", ground: "rock", fx: "ember", tint: "storm",
+      plats: [[1000, 840, 200], [1240, 740, 200]],
+      npcs: [["well", 300, G], ["merchant", 620, G], ["aaron", 1500, G], ["moses", 1780, G], ["smith", 2200, G], ["tailor", 2500, G]],
+      deco: [["i_tent", 140, 150], ["i_tent", 860, 160], ["i_tent", 1980, 150], ["i_tent", 2680, 160]] }],
+    quests: [
+      { id: "t1", giver: "moses", title: "열 가지 말씀", type: "quiz", exp: 200,
+        intro: ["\"나는 너를 애굽 땅, 종 되었던 집에서 인도하여 낸 네 하나님 여호와니라\" (출애굽기 20장 2절)", "하나님은 먼저 우리를 구원하시고, 그다음에 함께 사는 길을 알려 주셨어.", "십계명을 잘 알고 있는지 볼까?"],
+        questions: [
+          { q: "제1계명: \"너는 나 외에는 ( ______ )을 네게 두지 말라\" (출애굽기 20장 3절)", a: ["다른 왕", "다른 신들", "다른 친구들"], c: 1 },
+          { q: "제4계명: \"( ______ )을 기억하여 거룩하게 지키라\" (출애굽기 20장 8절)", a: ["생일", "안식일", "명절"], c: 1 },
+          { q: "제5계명: \"네 ( ______ )를 공경하라\" (출애굽기 20장 12절)", a: ["선생님", "부모", "이웃"], c: 1 },
+          { q: "\"네 이웃에 대하여 ( ______ ) 하지 말라\" (출애굽기 20장 16절)", a: ["거짓 증거", "인사", "칭찬"], c: 0 },
+          { q: "십계명보다 먼저 있었던 일은? (출애굽기 20장 2절)", a: ["백성이 계명을 다 지켰다", "하나님이 종 되었던 집에서 인도하여 내셨다", "백성이 성막을 지었다"], c: 1 }
+        ],
+        doneLines: ["잘했어! 계명은 구원받은 사람이 하나님과 함께 사는 길이야."] },
+      { id: "t2", giver: "moses", title: "구름이 떠오르면", type: "talk", target: "moses", exp: 100,
+        intro: ["시내산에서 오래 머물렀구나. 이제 성막 위의 구름을 따라 광야 길을 떠날 거야."],
+        targetLines: ["제1장 출애굽을 마쳤어! 지도에 '제2장 광야 길'이 열렸어.", "광야 길에서는 구름, 언약궤, 놋뱀, 그리고 한 별을 만나게 될 거야."] }
+    ] },
+  // ===== 제2장: 대림절 주일 말씀 (data.js의 주차별 퀘스트를 그대로 씁니다) =====
+  { id: "cloud", ch: 2, week: 1, name: "구름이 머무는 진영", kind: "field", x: 0.52, y: 0.27, song: "town", rec: 8,
+    desc: "성막 위에 구름이 머물러 있다. 오늘은 떠나는 날일까, 머무는 날일까?", camp: 1 },
+  { id: "road", ch: 2, week: 2, name: "사흘 길", kind: "field", x: 0.66, y: 0.31, song: "desert", rec: 9,
+    desc: "언약궤가 앞서 가며 쉴 곳을 찾는 길." },
+  { id: "serpent", ch: 2, week: 3, name: "불뱀 광야", kind: "field", x: 0.82, y: 0.44, song: "wild", rec: 10,
+    desc: "에돔 땅을 돌아가는 길. 백성의 마음이 상했다." },
+  { id: "moab", ch: 2, week: 4, name: "모압 평지", kind: "field", x: 0.69, y: 0.18, song: "night", rec: 11, tier: 3,
+    desc: "높은 산 위에서 발락과 발람이 진영을 내려다본다." },
+  // ===== 제3장 (잠김) =====
+  { id: "jordan", ch: 3, name: "요단강", kind: "locked", x: 0.765, y: 0.1 },
+  { id: "jericho", ch: 3, name: "여리고", kind: "locked", x: 0.845, y: 0.085 }
+];
+
+// 제2장 맵 (키움월드 2판 맵을 이어 붙임). 각 지역의 zones
+const WZ = {
+  cloud: [
+    { name: "진영의 아침", w: 2000, bg: "bg1", ground: "sand", fx: "dust",
+      plats: [[980, 840, 190], [1200, 740, 180], [1420, 640, 170], [1620, 520, 260]], ropes: [[1860, 520, G]],
+      npcs: [["dad", 470, G], ["watch", 1760, 520], ["well", 180, G], ["merchant", 760, G]],
+      deco: [["i_tent", 120, 150], ["i_tent", 640, 170], ["i_tabernacle", 1250, 220, 0.5], ["cloudpillar", 1250], ["tower", 1620, 520, 260]] },
+    { name: "만나 내리는 들", w: 2600, bg: "bg1", ground: "sand", fx: "manna",
+      plats: [[480, 840, 200], [740, 740, 200], [1000, 840, 180], [1280, 760, 200], [1540, 660, 180], [1780, 840, 200], [2030, 740, 180]],
+      npcs: [["watch", 320, G]],
+      items: { manna: [[560, 820], [820, 720], [1080, 820], [1360, 740], [1620, 640], [1860, 820], [2110, 720], [640, G - 22], [1200, G - 22], [1700, G - 22], [2000, G - 22], [2250, G - 22]] },
+      mobs: [["scorpion", 8, 900, 2400, 4], ["vulture", 9, 1200, 2400, 2]],
+      deco: [["i_tent", 200, 150], ["i_palm", 900, 210], ["i_tent", 1450, 160], ["i_palm", 2200, 200]] },
+    { name: "성막 앞 뜰", w: 2200, bg: "bg1", ground: "sand", fx: "dust",
+      plats: [[700, 840, 200], [940, 740, 220], [1200, 840, 200]],
+      npcs: [["kid", 480, G], ["grandma", 1600, G], ["tailor", 1900, G]],
+      deco: [["i_tent", 260, 160], ["i_tabernacle", 1050, 260, 0.6], ["cloudpillar", 1050], ["i_tent", 1780, 170], ["i_palm", 2100, 210]] }
+  ],
+  road: [
+    { name: "떠나는 날 아침", w: 1800, bg: "bg2", ground: "sand", fx: "dust",
+      plats: [[900, 840, 200], [1140, 740, 200]],
+      npcs: [["moses", 420, G], ["hobab", 640, G], ["well", 180, G]],
+      deco: [["i_tent", 150, 160], ["i_tent", 1000, 150], ["i_palm", 1400, 210], ["i_tent", 1600, 160]] },
+    { name: "사흘 길", w: 3000, bg: "bg2", ground: "sand", fx: "dust",
+      plats: [[600, 840, 200], [1300, 830, 180], [1460, 720, 160], [1620, 610, 260], [2100, 820, 200], [2360, 720, 200]], ropes: [[1860, 610, G]],
+      npcs: [["moses", 300, G]],
+      rests: [[950, G], [1750, 610], [2700, G]],
+      mobs: [["tumble", 9, 1050, 1250, 1], ["tumble", 9, 1950, 2600, 2], ["whirl", 9, 450, 850, 1], ["vulture", 9, 1200, 2600, 2]],
+      deco: [["i_palm", 700, 200], ["i_palm", 1200, 190], ["i_tent", 2700, 170], ["i_palm", 2900, 210]] },
+    { name: "쉼의 천막촌", w: 2600, bg: "bg2", ground: "sand", fx: "leaf",
+      plats: [[760, 820, 260], [1960, 760, 240], [1700, 860, 160]],
+      npcs: [["eli", 380, G], ["student", 890, 820], ["worker", 1400, G], ["mom", 2080, 760], ["merchant", 2400, G]],
+      deco: [["i_tent", 200, 150], ["i_tent", 620, 160], ["i_tent", 1200, 170], ["i_palm", 1580, 200], ["i_tent", 2300, 160]] }
+  ],
+  serpent: [
+    { name: "투덜 구름 진영", w: 2000, bg: "bg3", ground: "rock", fx: "ember",
+      plats: [[500, 840, 200], [760, 740, 200], [1100, 840, 200], [1360, 740, 200], [1620, 840, 200]],
+      npcs: [["moses", 330, G], ["well", 160, G]],
+      mobs: [["grumble", 10, 450, 1900, 8]],
+      deco: [["i_tent", 150, 150], ["i_tent", 950, 160], ["i_tent", 1500, 150], ["i_tent", 1880, 160]] },
+    { name: "불뱀 광야", w: 2400, bg: "bg3", ground: "rock", fx: "ember",
+      plats: [[600, 840, 200], [1300, 840, 180], [1500, 740, 170], [1700, 640, 170], [1500, 540, 170], [1720, 440, 320]], ropes: [[2060, 440, G]],
+      npcs: [["bitten", 330, G]],
+      objs: [["pole", 1880, 440]],
+      mobs: [["snake", 10, 750, 1150, 2], ["snake", 10, 2150, 2350, 1], ["snake", 11, 1000, 1250, 1], ["scorpion", 10, 1300, 2300, 2]],
+      deco: [["i_tent", 150, 150], ["i_palm", 1100, 200], ["i_tent", 2280, 150]] },
+    { name: "높은 언덕길", w: 1600, bg: "bg3", ground: "rock", fx: "ember",
+      plats: [[300, 840, 180], [540, 740, 160], [300, 640, 160], [540, 540, 160], [780, 450, 160], [1000, 360, 360]], ropes: [[1380, 360, G]],
+      npcs: [["guide", 1200, 360]],
+      deco: [["i_palm", 120, 200], ["i_tent", 900, 160]] }
+  ],
+  moab: [
+    { name: "모압 산 위", w: 1500, bg: "bg4", ground: "night", fx: "star", spawn: 760,
+      plats: [[60, 840, 220], [260, 740, 190], [80, 640, 190], [280, 540, 190], [100, 440, 200], [300, 330, 300]], ropes: [[620, 330, G]],
+      npcs: [["donkey", 860, G], ["balak", 380, 330], ["balaam", 520, 330], ["well", 1100, G], ["smith", 1300, G]],
+      deco: [["mountain"], ["i_tent", 1000, 120, 0.8], ["i_tent", 1420, 130, 0.8]] },
+    { name: "천막 마을", w: 2400, bg: "bg4", ground: "night", fx: "star",
+      plats: [[500, 840, 200], [760, 740, 200], [1600, 840, 200], [1860, 740, 200]],
+      npcs: [["balaam", 300, G]],
+      mobs: [["curse", 11, 700, 2200, 5], ["jackal", 11, 900, 2200, 2]],
+      deco: [["i_tent", 900, 170], ["i_tent", 1150, 160], ["i_tent", 1400, 170], ["i_tent", 2050, 160], ["i_tent", 2300, 170]] },
+    { name: "베들레헴 가는 길", w: 2600, bg: "bg4", ground: "night", fx: "star",
+      plats: [[700, 840, 200], [960, 740, 200], [1220, 840, 200]],
+      npcs: [["guide", 380, G], ["magi", 2050, G], ["tailor", 1650, G]],
+      deco: [["i_palm", 1500, 210], ["i_house", 2380, 230], ["bigstar", 2380]] }
+  ]
+};
+
+// 제2장 지역에 data.js(UNS.weeks)의 퀘스트와 말씀을 연결
+const W = (window.UNS && UNS.weeks) || [];
+NODES.forEach(n => {
+  if (!n.week) return;
+  const wk = W.find(w => w.id === n.week); n.zones = WZ[n.id];
+  if (!wk) { n.quests = []; return; }
+  n.ref = wk.world.verse; n.sermon = `${wk.label} 「${wk.title}」 ${wk.text}`;
+  n.quests = wk.world.quests.map(q => {
+    const o = JSON.parse(JSON.stringify(q));
+    o.zone = (q.st || 1) - 1;
+    if (o.type === "mob" && o.mob === "grumble") o.intro = o.intro.map(s => s.replace("[기도] 버튼을 눌러", "가까이 가서 [기도] 버튼을 눌러"));
+    if (o.type === "ark") o.zone = 1;
+    return o;
+  });
+  // 경험치는 레벨에 맞게 늘림
+  n.quests.forEach(q => { q.exp = Math.round(q.exp * 3); });
+});
+
+const ITEMNAME = { manna: "만나", scroll: "축복 두루마리" };
+
+window.RPG = { G, CLASSES, ITEMS, WT_NAME, MOBS, NPCS, PROLOGUE, CH, NODES, ITEMNAME,
+  title: "키움월드", sub: "UNSHAKABLE · 출애굽 RPG", motto: "그러므로 우리가 흔들리지 않는 나라를 받았은즉", mottoRef: "히브리서 12장 28절" };
+})();

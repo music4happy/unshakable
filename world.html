@@ -3,86 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#14123a">
-<title>키움월드 · 언쉐이커블</title>
+<meta name="theme-color" content="#120f2e">
+<title>키움월드 · 출애굽 RPG · 언쉐이커블</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<style>
-:root{--ui:#7c5cff;--ui2:#ffd23f}
-body.game{background:#14123a;font-size:18px}
-#app{position:fixed;inset:0;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"hud" "stage" "quest";padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-body.touch.pt #app{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto auto;grid-template-areas:"hud hud" "stage stage" "quest quest" "lpad rpad"}
-body.touch.ls #app{grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr auto;grid-template-areas:"lpad hud rpad" "lpad stage rpad" "lpad quest rpad"}
-#hud{grid-area:hud;display:flex;align-items:center;gap:10px;padding:6px 10px;background:#221c55;color:#fff;font-family:Jua,sans-serif;font-size:19px;min-height:52px;flex-wrap:wrap}
-#hud .ic{width:46px;height:46px;border:0;padding:0;background:none;flex:0 0 auto}
-#hud .ic img{width:100%;height:100%}
-#hud .lv{color:#ffd23f;white-space:nowrap}
-#hud .bars{display:grid;gap:3px;flex:1 1 140px;max-width:300px}
-#hud .b{height:15px;border-radius:8px;background:rgba(255,255,255,.18);position:relative;overflow:hidden}
-#hud .b i{position:absolute;left:0;top:0;bottom:0;border-radius:8px}
-#hpB{background:linear-gradient(#ff8fa3,#ff4d6d)}#hpB.poison{background:linear-gradient(#c6ff7a,#6fbf1a)}
-#xpB{background:linear-gradient(#ffe680,#ffc300)}
-#hud .b span{position:absolute;left:8px;top:-3px;font-size:13px;color:#fff;text-shadow:0 1px 2px #000}
-#stg{margin-left:auto;display:flex;align-items:center;gap:6px;white-space:nowrap}
-#stg i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.25);display:inline-block}
-#stg i.on{background:#ffd23f}#stg i.now{box-shadow:0 0 0 3px #fff}
-#stage{grid-area:stage;position:relative;overflow:hidden;min-height:0}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-#qs{grid-area:quest;display:flex;align-items:center;gap:10px;background:#2c2566;color:#fff;padding:8px 12px;font-size:19px;line-height:1.3;min-height:56px}
-#qs img{width:40px;height:40px;flex:0 0 auto}
-#qs b{font-family:Jua,sans-serif;font-weight:400;color:#ffd23f}
-#qs .dir{margin-left:auto;font-family:Jua,sans-serif;font-size:22px;background:#ffd23f;color:#2b2340;border-radius:12px;padding:4px 12px;white-space:nowrap}
-#toast{position:absolute;top:14px;font-size:22px}
-#banner{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;font-family:Jua,sans-serif;font-size:clamp(26px,5vw,48px);color:#fff;text-align:center;line-height:1.2;text-shadow:0 4px 0 #4b2fb3,0 0 16px rgba(0,0,0,.5);transition:all .3s;white-space:nowrap;z-index:6}
-#banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-#banner small{display:block;font-size:.5em;color:#fff6c4}
-.pad{display:none;touch-action:none;background:#1b1648;padding:10px;gap:8px;align-content:center;justify-content:center}
-body.touch .pad{display:grid}
-#lpad{grid-area:lpad;grid-template:repeat(3,62px)/repeat(3,62px)}
-#rpad{grid-area:rpad;grid-template:repeat(2,78px)/repeat(2,92px)}
-.pad button{border:0;border-radius:18px;background:#fff;color:#2b2340;font-size:26px;box-shadow:0 5px 0 rgba(0,0,0,.35);touch-action:none;display:grid;place-items:center;line-height:1.05}
-.pad button.on{background:var(--ui2);transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
-#lpad [data-k=up]{grid-area:1/2}#lpad [data-k=left]{grid-area:2/1}#lpad [data-k=down]{grid-area:3/2}#lpad [data-k=right]{grid-area:2/3}
-#lpad .mid{grid-area:2/2;background:none;box-shadow:none;color:rgba(255,255,255,.35);font-size:14px}
-#rpad [data-k=jump]{grid-area:1/2/3/3;border-radius:50%;width:92px;height:92px;align-self:center;background:#7fd4ff;font-size:24px}
-#rpad [data-k=act]{grid-area:1/1/3/2;border-radius:50%;width:92px;height:92px;align-self:center;background:#ffe27a;font-size:21px}
-body.touch.pt #rpad{justify-content:end}body.touch.pt #lpad{justify-content:start}
-body.touch.ls .pad{grid-template-columns:repeat(3,56px);padding:8px}
-body.touch.ls #lpad{grid-template:repeat(3,56px)/repeat(3,56px)}
-body.touch.ls #rpad{grid-template:92px 92px/92px;}
-body.touch.ls #rpad [data-k=jump]{grid-area:2/1}body.touch.ls #rpad [data-k=act]{grid-area:1/1}
-.dlg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));width:min(760px,calc(100% - 12px));z-index:12;background:#fffdf6;border:4px solid #c9b48a;border-radius:20px;box-shadow:0 6px 0 rgba(0,0,0,.3);display:grid;grid-template-columns:120px 1fr;gap:12px;padding:14px;max-height:72vh;overflow:auto;user-select:text;-webkit-user-select:text;touch-action:auto}
-.dlg[hidden]{display:none}
-.dlg .face{width:120px;height:140px;background:linear-gradient(#e9f4ff,#fff6dc);border-radius:14px;align-self:start;display:grid;place-items:end center;overflow:hidden}
-.dlg .face img{max-width:110px;max-height:136px}
-.dlg .nm{display:inline-block;background:#3b2f63;color:#fff;font-family:Jua,sans-serif;border-radius:10px;padding:2px 12px;font-size:19px;margin-bottom:6px}
-.dlg .tx{font-size:21px;line-height:1.55;min-height:60px}
-.dlg .bt{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
-.dlg .bt button{border:0;border-radius:14px;padding:12px 22px;font-size:22px;background:#7c5cff;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.2)}
-.dlg .bt button.g{background:#eceaf3;color:#2b2340}
-.dlg .opts button{font-size:19px;padding:12px 14px;min-height:50px}
-.dlg .q{font-size:21px}
-@media (max-width:560px){.dlg{grid-template-columns:72px 1fr;gap:8px;padding:10px}.dlg .face{width:72px;height:88px}.dlg .face img{max-width:68px;max-height:86px}.dlg .tx{font-size:19px}}
-@media (orientation:landscape) and (max-height:500px){#hud{min-height:40px;padding:3px 8px;font-size:16px}#hud .ic{width:36px;height:36px}#hud .b{height:11px}#hud .b span{display:none}#qs{min-height:40px;font-size:16px;padding:4px 10px}#qs img{width:28px;height:28px}#qs .dir{font-size:17px;padding:2px 8px}#stg i{width:12px;height:12px}}
-.card{font-size:18px}.card h2{font-size:34px}
-.btn{font-size:24px;display:flex;align-items:center;justify-content:center;gap:10px}.btn img{width:36px;height:36px;margin:-6px 0}
-.wk b{font-size:22px}.wk{font-size:16px}
-.stl{display:grid;gap:6px;margin:8px 0}
-.stl div{display:flex;align-items:center;gap:10px;background:#f6f3ff;border-radius:14px;padding:8px 12px;font-size:17px}
-.stl div b{font-family:Jua,sans-serif;font-weight:400;color:#7c5cff;white-space:nowrap}
-.stl img{width:30px;height:30px}
-</style>
+<link rel="stylesheet" href="rpg.css">
 </head>
 <body class="game">
-<div id="app">
+<!-- 게임 화면 -->
+<div id="app" hidden>
   <div id="hud">
-    <button class="ic" id="menuB" aria-label="메뉴"><img src="img/u_map.png" alt=""></button>
-    <span class="lv" id="lvT">Lv.1</span>
-    <div class="bars"><div class="b"><i id="hpB"></i><span>HP</span></div><div class="b"><i id="xpB"></i><span>EXP</span></div></div>
-    <div id="stg"></div>
+    <button class="hb" id="mapB" aria-label="지도"><img src="img/u_map.png" alt=""><span>지도</span></button>
+    <button class="hb" id="bagB" aria-label="가방"><img src="img/i_shield.png" alt=""><span>가방</span></button>
+    <div class="who"><canvas id="faceC" width="96" height="96"></canvas><div><b id="lvT">Lv.1</b><span id="nmT"></span></div></div>
+    <div class="bars">
+      <div class="b"><i id="hpB"></i><span id="hpT">HP</span></div>
+      <div class="b"><i id="fpB"></i><span id="fpT">신앙심</span></div>
+      <div class="b xp"><i id="xpB"></i><span id="xpT">EXP</span></div>
+    </div>
+    <div class="coin"><img src="img/i_coin.png" alt="세겔"><b id="coinT">0</b></div>
+    <button class="hb" id="eatB" aria-label="먹기"><img src="img/e_bread.png" alt=""><span id="eatT">0</span></button>
+    <button class="hb" id="menuB" aria-label="메뉴"><img src="img/u_pause.png" alt=""><span>메뉴</span></button>
   </div>
-  <div id="stage"><canvas id="cv"></canvas><div id="toast" role="status" aria-live="polite"></div><div id="banner"></div></div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="boss" hidden><b id="bossN"></b><div class="bb"><i id="bossB"></i></div><div class="hand"><span>모세의 손</span><div class="bb h"><i id="handB"></i></div></div></div>
+    <div id="banner"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </div>
   <div id="qs"><img src="img/u_quest.png" alt=""><span id="qt"></span><span class="dir" id="qd"></span></div>
   <div class="pad" id="lpad" aria-label="이동 버튼">
     <button data-k="up" aria-label="위">▲</button>
@@ -92,17 +41,56 @@ body.touch.ls #rpad [data-k=jump]{grid-area:2/1}body.touch.ls #rpad [data-k=act]
     <button data-k="right" aria-label="오른쪽">▶</button>
   </div>
   <div class="pad" id="rpad">
-    <button data-k="act" id="actB">대화</button>
-    <button data-k="jump">점프</button>
+    <button data-k="skill" id="skB">기술</button>
+    <button data-k="act" id="actB">기도</button>
+    <button data-k="atk" id="atkB">공격</button>
+    <button data-k="jump" id="jmB">점프</button>
   </div>
 </div>
+
+<!-- 타이틀 -->
+<div id="title" class="scr">
+  <canvas id="tcv"></canvas>
+  <div class="logo">
+    <small>UNSHAKABLE</small>
+    <h1>키움월드</h1>
+    <p>출애굽 RPG</p>
+  </div>
+  <div class="press" id="press">화면을 눌러 시작하세요</div>
+  <div class="tmenu" id="tmenu" hidden></div>
+  <div class="tfoot">착한이웃교회 다음세대 · 언쉐이커블</div>
+</div>
+
+<!-- 프롤로그 -->
+<div id="pro" class="scr" hidden>
+  <canvas id="pcv"></canvas>
+  <div class="pbox"><h3 id="pT"></h3><p id="pX"></p><blockquote id="pV"></blockquote><div class="pbt"><button id="pSkip" class="g">건너뛰기</button><button id="pNext">다음</button></div></div>
+</div>
+
+<!-- 캐릭터 만들기 -->
+<div id="cre" class="scr panel" hidden></div>
+
+<!-- 지도 -->
+<div id="mapv" class="scr" hidden>
+  <div class="mhead"><b>세계 지도</b><span id="mSub"></span><button class="x" id="mClose" aria-label="닫기">✕</button></div>
+  <div class="mwrap"><div class="mbox" id="mbox"><img src="img/map.jpg" alt="출애굽 지도"><svg id="msvg" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg><div id="mpins"></div></div></div>
+  <div class="minfo" id="minfo"></div>
+</div>
+
+<!-- 상점·가방·메뉴 등 -->
+<div class="ov" id="ov" hidden><div class="card" id="cd"></div></div>
+
+<!-- 대화 -->
 <div class="dlg" id="dlg" hidden role="dialog" aria-live="polite">
   <div class="face" id="face"></div>
   <div><span class="nm" id="dn"></span><div class="tx" id="dx"></div><div id="dq"></div><div class="bt" id="db"></div></div>
 </div>
-<div class="ov" id="ov" hidden><div class="card" id="cd"></div></div>
+
 <script src="data.js"></script>
-<script src="common.js"></script>
-<script src="world.js"></script>
+<script src="rpg-data.js"></script>
+<script src="rpg-audio.js"></script>
+<script src="rpg-avatar.js"></script>
+<script src="rpg.js"></script>
+<script src="rpg-ui.js"></script>
 </body>
 </html>

@@ -274,41 +274,22 @@ body.touch.ls #rpad{grid-template:repeat(3,62px)/repeat(2,70px)}
 .srvs .srv i{position:absolute;right:8px;top:8px;font-style:normal;font-size:11px;background:#2bb673;color:#fff;border-radius:6px;padding:1px 6px}
 .srvs .srv.off{background:rgba(255,255,255,.55);color:#6b6488;box-shadow:none}
 @media (max-height:520px){.srvs{grid-template-columns:1fr 1fr 1fr}.srvs .srv{font-size:15px;padding:7px 8px}.srvs .srv small{font-size:11px}}
-
-/* ===== 조작 버튼: 화면 아래 따로 (게임 화면과 겹치지 않음) ===== */
-:root{--bs:1;--fs:1;--ch:calc(176px*var(--bs));--u:calc(44px*var(--bs))}
-body.ls{--ch:calc(104px*var(--bs));--u:calc(32px*var(--bs))}
-body.touch #app,body.touch.pt #app,body.touch.ls #app{grid-template-columns:1fr;grid-template-rows:auto 1fr auto var(--ch);grid-template-areas:"hud" "stage" "quest" "ctrl"}
-body.touch .pad{display:block;grid-area:ctrl;position:relative;background:none;padding:0;pointer-events:none}
-body.touch #lpad{background:#1b1648;border-top:2px solid #3d3388}
-.pad button,.pad .dpad{pointer-events:auto}
-#lpad .dpad{position:absolute;left:calc(14px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:grid;grid-template:repeat(3,var(--u))/repeat(3,var(--u));gap:2px}
-#lpad .dpad button{border-radius:12px;background:#fff;color:#2b2340;border:0;box-shadow:0 3px 0 rgba(0,0,0,.35);font-size:calc(var(--u)*.5)}
-#lpad .dpad [data-k=up]{grid-area:1/2}#lpad .dpad [data-k=left]{grid-area:2/1}#lpad .dpad [data-k=down]{grid-area:3/2}#lpad .dpad [data-k=right]{grid-area:2/3}#lpad .dpad .mid{grid-area:2/2}
-#rpad button{position:absolute;border:0;box-shadow:0 4px 0 rgba(0,0,0,.35);padding:0;border-radius:50%;font-size:calc(15px*var(--bs));transform:translateY(-50%)}
-/* 세로 화면 */
-#rpad [data-k=atk]{right:calc(14px + env(safe-area-inset-right));top:50%;width:calc(86px*var(--bs));height:calc(86px*var(--bs));font-size:calc(21px*var(--bs))}
-#rpad [data-k=jump]{right:calc(108px*var(--bs));top:72%;width:calc(58px*var(--bs));height:calc(58px*var(--bs))}
-#rpad [data-k=skill]{right:calc(108px*var(--bs));top:28%;width:calc(56px*var(--bs));height:calc(56px*var(--bs))}
-#rpad [data-k=skill2]{right:calc(172px*var(--bs));top:28%;width:calc(50px*var(--bs));height:calc(50px*var(--bs));font-size:calc(13px*var(--bs))}
-#rpad [data-k=act]{right:calc(172px*var(--bs));top:72%;width:calc(50px*var(--bs));height:calc(50px*var(--bs));font-size:calc(14px*var(--bs))}
-/* 가로 화면: 한 줄 */
-body.ls #rpad [data-k=atk]{top:50%;width:calc(80px*var(--bs));height:calc(80px*var(--bs))}
-body.ls #rpad [data-k=jump]{right:calc(104px*var(--bs));top:50%}
-body.ls #rpad [data-k=skill]{right:calc(170px*var(--bs));top:50%;width:calc(52px*var(--bs));height:calc(52px*var(--bs))}
-body.ls #rpad [data-k=skill2]{right:calc(230px*var(--bs));top:50%}
-body.ls #rpad [data-k=act]{right:calc(288px*var(--bs));top:50%}
-/* 채팅 버튼은 위쪽 막대로 */
+/* ===== 조작 버튼: 예전 방식(게임 화면 아래 칸) + 크기 설정 ===== */
+:root{--bs:1;--fs:1}
+#lpad{grid-template:repeat(3,calc(58px*var(--bs)))/repeat(3,calc(58px*var(--bs)))}
+#rpad{grid-template:repeat(2,calc(66px*var(--bs)))/repeat(3,calc(74px*var(--bs)))}
+.pad button{font-size:calc(24px*var(--bs))}#rpad button{font-size:calc(20px*var(--bs))}
+@media (max-width:420px){#lpad{grid-template:repeat(3,calc(54px*var(--bs)))/repeat(3,calc(54px*var(--bs)))}#rpad{grid-template:repeat(2,calc(60px*var(--bs)))/repeat(3,calc(62px*var(--bs)))}#rpad button{font-size:calc(17px*var(--bs))}}
+/* 방향키 오른쪽으로 */
+body.touch.pt.padswap #app{grid-template-areas:"hud hud" "stage stage" "quest quest" "rpad lpad"}
+body.touch.pt.padswap #rpad{justify-content:start}body.touch.pt.padswap #lpad{justify-content:end}
+/* 세로 전용: 가로로 돌리면 안내 */
+#rotate{display:none;position:fixed;inset:0;z-index:98;background:#14123a;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:Jua,sans-serif;text-align:center}
+#rotate b{font-size:64px}#rotate p{font-size:24px;margin:0}
+@media (orientation:landscape) and (max-height:560px){body.touch #rotate{display:flex}}
+/* 채팅 버튼은 위쪽 막대 */
 #hud #chatBtn{position:static;flex:0 0 auto;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;display:grid;justify-items:center;padding:3px 6px 2px;min-width:44px;font-size:11px;line-height:1.1;box-shadow:none}
 #hud #chatBtn small{font-size:11px}
-body.touch #chatLog{bottom:8px;top:auto}
-/* 옮긴 버튼 (아래 막대 안에서만) */
-.pad .moved{position:absolute!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important}
-/* 버튼 옮기기 모드 */
-body.layedit #rpad button,body.layedit #lpad .dpad{outline:3px dashed #ffd23f;outline-offset:2px;cursor:move}
-body.layedit #lpad .dpad button{pointer-events:none}
-#layBar{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:20;background:#2b2340;color:#fff;border-radius:16px;padding:8px 10px 8px 16px;display:flex;gap:12px;align-items:center;font:18px Jua,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-#layBar button{border:0;border-radius:12px;background:#ffd23f;color:#2b2340;font:18px Jua,sans-serif;padding:6px 16px}
 /* 글자 크기 */
 #cd,#dlg,#chatLog,#chatBar,#qs{zoom:var(--fs)}
 /* 설정 */
@@ -327,6 +308,3 @@ body.layedit #lpad .dpad button{pointer-events:none}
 .srvs .srv small{padding-right:40px}
 .srvs .srv.off small{padding-right:0}
 @media (max-height:520px){.tmenu{grid-template-columns:1fr}.logo{top:4%}}
-
-body.touch #lpad,body.touch #rpad{grid-area:ctrl;grid-row:4;grid-column:1;height:var(--ch);align-self:stretch}
-body.touch #rpad{background:none}

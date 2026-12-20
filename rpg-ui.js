@@ -492,12 +492,13 @@ function bindPads() {
 // ---------- 화면·조작 설정 (버튼 크기, 글자 크기, 화면 크기, 버튼 위치) ----------
 const LAYK = "unshakable-layout2";
 let layEdit = false;
-const MOVABLE = () => [["lpad", document.querySelector("#lpad .dpad")], ["atk", $("atkB")], ["jump", $("jmB")], ["skill", $("skB")], ["skill2", $("sk2B")], ["act", $("actB")]].filter(x => x[1]);
+const MOVABLE = () => [];
 function loadLay() { try { return JSON.parse(localStorage.getItem(LAYK) || "{}"); } catch (e) { return {}; } }
 function applyView() {
   const r = document.documentElement.style;
   r.setProperty("--bs", opt.bs || 1); r.setProperty("--fs", opt.fs || 1);
   window.VIEWZ = opt.view || 1;
+  document.body.classList.toggle("padswap", opt.pads === 2);
   const L = loadLay();
   MOVABLE().forEach(([k, el]) => { const p = L[k]; el.classList.toggle("moved", !!p); if (p) { el.style.left = p.x + "%"; el.style.top = p.y + "%"; } else { el.style.left = el.style.top = ""; } });
   const cbn = $("chatBtn"), hud = $("hud"); if (cbn && hud && cbn.parentNode !== hud) hud.insertBefore(cbn, $("menuB"));
@@ -510,13 +511,12 @@ function settings() {
     ${row("버튼 크기", "bs", [[0.85, "작게"], [1, "보통"], [1.2, "크게"], [1.4, "아주 크게"]])}
     ${row("글자 크기", "fs", [[0.9, "작게"], [1, "보통"], [1.15, "크게"], [1.3, "아주 크게"]])}
     ${row("화면 크기", "view", [[0.85, "넓게 보기"], [1, "보통"], [1.15, "크게 보기"], [1.3, "아주 크게"]])}
-    <div class="row2" style="margin-top:12px"><button class="btn y" id="layB">버튼 위치 바꾸기</button><button class="btn g" id="layR">버튼 위치 처음대로</button></div>
-    <p class="small">'버튼 위치 바꾸기'를 누르면 아래 버튼 칸 안에서 공격·점프·기술·대화·방향키를 손가락으로 끌어 원하는 곳에 둘 수 있어요. 설정은 이 기기에만 저장돼요.</p>
+    ${row("방향키 위치", "pads", [[1, "왼쪽"], [2, "오른쪽"]])}
+    <p class="small">왼손잡이는 방향키를 오른쪽으로 바꿔 보세요. 설정은 이 기기에만 저장돼요.</p>
     <button class="btn g" id="setBack">돌아가기</button>`);
   $("cx").onclick = closeCard; $("setBack").onclick = menu;
   $("cd").querySelectorAll("[data-o]").forEach(b => b.onclick = () => { opt[b.dataset.o] = +b.dataset.v; saveOpt(); applyView(); settings(); });
-  $("layR").onclick = () => { try { localStorage.removeItem(LAYK); } catch (e) {} applyView(); toast("버튼 위치를 처음대로 되돌렸어요"); };
-  $("layB").onclick = () => { closeCard(); layoutEdit(); };
+
 }
 function layoutEdit() {
   if (!document.body.classList.contains("touch")) { document.body.classList.add("touch"); M.resize(); }

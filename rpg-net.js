@@ -119,7 +119,7 @@ function cleanup() {
   try { room && room.off(); room && room.child("members").off(); room && room.child("host").off(); room && room.child("muted").off(); room && room.child("qonly").off(); room && room.child("chat").off(); room && room.child("ev/" + uid).off(); } catch (e) {}
   zRefs.forEach(r => { try { r.off(); } catch (e) {} }); zRefs = [];
   if (posRef) { try { posRef.onDisconnect().cancel(); posRef.remove().catch(() => {}); } catch (e) {} posRef = null; }
-  zone = null; zpos = {}; others = {}; chat = []; bubbles = {}; members = {}; muted = {}; qonly = false;
+  zone = null; zpos = {}; others = {}; floor = {}; chat = []; bubbles = {}; members = {}; muted = {}; qonly = false;
   setRole("solo"); drawLog(); closeChat();
 }
 async function leave(silent) {
@@ -143,13 +143,14 @@ function setZone(force) {
   const z = zoneKey(); if (!joined || (!force && z === zone)) return;
   zRefs.forEach(r => { try { r.off(); } catch (e) {} }); zRefs = [];
   if (posRef) { try { posRef.onDisconnect().cancel(); posRef.remove().catch(() => {}); } catch (e) {} posRef = null; }
-  zone = z; zpos = {}; others = {}; lastPos = ""; setRole("solo");
+  zone = z; zpos = {}; others = {}; floor = {}; lastPos = ""; setRole("solo");
   if (!z) return;
   posRef = room.child("pos/" + z + "/" + uid); posRef.onDisconnect().remove();
   const pr = room.child("pos/" + z); pr.on("value", s => { zpos = s.val() || {}; syncOthers(); });
   const mr = room.child("mob/" + z); mr.on("value", s => { const v = s.val(); if (v && v.o !== uid && role === "guest") { lastSnap = Date.now(); try { const d = JSON.parse(v.m); M().netApply(d.m || [], d.s || []); } catch (e) {} } });
   const hr = room.child("hit/" + z); hr.on("child_added", s => { const v = s.val(); if (role === "owner" && v && v.u !== uid) { M().netHit(v.i, v.d, v.r || 1); s.ref.remove().catch(() => {}); } else if (v && Date.now() - (v.c || 0) > 4000 && role === "owner") s.ref.remove().catch(() => {}); });
-  zRefs = [pr, mr, hr];
+  const fr = room.child("drops/" + z); fr.on("value", s => { floor = s.val() || {}; });
+  zRefs = [pr, mr, hr, fr];
   memUpdate(true);
 }
 function syncOthers() {
@@ -181,6 +182,62 @@ function tick() {
   const s = JSON.stringify(pos); if (s !== lastPos) { lastPos = s; posRef.set(pos).catch(() => {}); }
   if (role === "owner" && Date.now() - netMobT > 190) { netMobT = Date.now(); const d = g.netMobs(); room.child("mob/" + zone).set({ o: uid, m: JSON.stringify(d), t: TS() }).catch(() => {}); }
   if (role === "guest" && lastSnap && Date.now() - lastSnap > 3000) { lastSnap = 0; computeRole(); }
+  floorTick(P); nearTick(P);
+}
+// ---------- 바닥에 떨구기 · 줍기 ----------
+let floor = {}; const picking = {};
+const FLOOR_LIFE = 600000; // 10분 뒤 사라짐
+function dropName(c, v) { const R = window.RPG; return c === "coin" ? v + "세겔" : c === "silver" ? "은화 " + v : c === "gold" ? "금화 " + v : (R.ITEMS[c] ? R.ITEMS[c].name : "물건") + (v > 1 ? " " + v + "개" : ""); }
+async function dropOut(kind, n) {
+  if (!joined || !zone) { U().toast("방에 들어가 있을 때만 떨굴 수 있어요."); return false; }
+  if (Object.keys(floor).length >= 30) { U().toast("바닥에 물건이 너무 많아요. 조금 뒤에 해 주세요."); return false; }
+  const g = M(), P = g.P; if (!g.giftOut(kind, n)) { U().toast("가진 것이 모자라요."); return false; }
+  try { await room.child("drops/" + zone).push({ u: uid, n: cleanName(g.S.name).slice(0, 10) || "친구", c: kind, v: n, x: Math.round(P.x + (P.dir || 1) * 50), y: Math.round(P.y), t: TS() }); }
+  catch (e) { g.giftIn(kind, n); U().toast("떨구지 못했어요. 다시 해 주세요."); return false; }
+  U().toast(dropName(kind, n) + "을(를) 바닥에 떨궜어요. 누구나 주울 수 있어요."); return true;
+}
+function floorTick(P) {
+  const z = zone; if (!z) return;
+  for (const [id, d] of Object.entries(floor)) {
+    if (!d || picking[id]) continue;
+    if (now() - (d.t || 0) > FLOOR_LIFE) { picking[id] = 1; room.child("drops/" + z + "/" + id).remove().catch(() => {}); continue; }
+    if (d.u === uid && now() - (d.t || 0) < 3000) continue; // 방금 떨군 것은 바로 안 주움
+    if (Math.abs(d.x - P.x) > 45 || Math.abs(d.y - P.y) > 100) continue;
+    picking[id] = 1;
+    room.child("drops/" + z + "/" + id).transaction(cur => cur ? null : undefined).then(r => {
+      if (!r.committed) return; const what = M().giftIn(String(d.c || ""), +d.v || 0);
+      if (what) U().toast(d.u === uid ? what + "을(를) 다시 주웠어요." : cleanName(d.n) + "이(가) 떨군 " + what + "을(를) 주웠어요!");
+    }).catch(() => { delete picking[id]; });
+  }
+}
+function drawFloor(c) {
+  const g = M(), tt = performance.now() / 1000;
+  for (const d of Object.values(floor)) {
+    if (!d) continue; const bob = Math.sin(tt * 3 + d.x) * 4, y = d.y - 22 + bob;
+    c.save(); c.fillStyle = "rgba(255,246,196,.45)"; c.beginPath(); c.arc(d.x, y, 24, 0, 7); c.fill();
+    c.font = "30px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(d.c === "coin" ? "💰" : d.c === "silver" || d.c === "gold" ? "🪙" : "🎁", d.x, y); c.restore();
+    g.tag(d.x, d.y + 4, dropName(d.c, d.v), "rgba(120,80,20,.9)", "#fff", 13);
+  }
+}
+function dropCard() {
+  const g = M(), S = g.S, R = window.RPG;
+  const items = Object.keys(S.inv).filter(id => R.ITEMS[id] && S.inv[id] > 0);
+  U().card(`<button class="x" id="dfX">✕</button><h2>바닥에 떨구기</h2><p>떨군 물건은 <b>지금 있는 곳 바닥</b>에 놓이고, 같은 방의 누구나 그 위로 걸어가면 주울 수 있어요. 10분이 지나면 사라져요.</p><p>세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0}</p>
+    <div class="ctm">${[10, 50, 100, 500].map(n => `<button data-k="coin" data-n="${n}">${n}세겔</button>`).join("")}<button data-k="silver" data-n="1">은화 1</button><button data-k="gold" data-n="1">금화 1</button></div>
+    <div class="nlist">${items.map(id => `<div class="nm"><span><b>${esc(R.ITEMS[id].name)}</b> ×${S.inv[id]}</span><button data-k="${id}" data-n="1">1개 떨구기</button></div>`).join("") || "<p>떨굴 아이템이 없어요.</p>"}</div><button class="btn g" id="dfB">돌아가기</button>`);
+  $("dfX").onclick = () => U().closeCard(); $("dfB").onclick = () => panel();
+  document.querySelectorAll("#cd [data-k]").forEach(b => b.onclick = async () => { if (await dropOut(b.dataset.k, +b.dataset.n)) U().closeCard(); });
+}
+// ---------- 가까이 있는 친구에게 선물 버튼 ----------
+let nearU = null;
+function nearTick(P) {
+  let best = null, bd = 160;
+  for (const [u, o] of Object.entries(others)) { if (!members[u] || o.p === "d") continue; const dd = Math.abs(o.tx - P.x); if (dd < bd && Math.abs(o.ty - P.y) < 160) { bd = dd; best = u; } }
+  let b = $("nearG");
+  if (!best || (M().mode && M().mode !== "play")) { if (b) b.hidden = true; nearU = null; return; }
+  if (!b) { b = document.createElement("button"); b.id = "nearG"; b.className = "nearG"; b.onclick = () => { if (nearU) giftCard(nearU); }; const st = $("stage"); if (!st) return; st.appendChild(b); }
+  if (nearU !== best) { nearU = best; b.textContent = "🎁 " + ((members[best] || {}).n || "친구") + "에게 선물"; }
+  b.hidden = false;
 }
 function memUpdate(force) {
   if (!joined) return; const d = memData(); const k = JSON.stringify([d.z, d.lv, d.lk, Math.round(d.h / 10), d.n]);
@@ -289,7 +346,7 @@ function look(u) { const s = members[u] && members[u].lk; if (!s) return null; i
 let lastDraw = performance.now();
 function drawOthers(c) {
   const t0 = performance.now(), dt = Math.min(0.1, (t0 - lastDraw) / 1000); lastDraw = t0;
-  if (!joined) return; const g = M();
+  if (!joined) return; const g = M(); drawFloor(c);
   for (const [u, o] of Object.entries(others)) {
     const mem = members[u]; if (!mem) continue; const L = look(u) || {};
     o.x += (o.tx - o.x) * Math.min(1, dt * 10); o.y += (o.ty - o.y) * Math.min(1, dt * 10); o.t += dt;
@@ -380,6 +437,7 @@ function panel(prefill, refresh) {
         return `<div class="nm${u === uid ? " me" : ""}"><span><b>${u === host ? "★ " : ""}${esc(m.n || "친구")}</b> Lv.${m.lv || 1}<small>${esc(nd ? nd.name : "")}${muted[u] ? " · 음소거" : ""}${pty ? " · 연합" : ""}</small></span>
           ${u !== uid ? `${pty ? "" : `<button data-a="party" data-u="${u}">연합 맺기</button>`}${others[u] ? `<button data-a="gift" data-u="${u}">선물</button>` : ""}${isH ? `<button data-a="mute" data-u="${u}">${muted[u] ? "음소거 풀기" : "음소거"}</button><button data-a="kick" data-u="${u}" class="r">내보내기</button>` : ""}` : ""}</div>`; }).join("")}</div>
       ${myPt() || partyIds().length ? `<button class="btn g" id="npP">연합 나가기</button>` : `<p class="nhint">'연합 맺기'를 누르면 그 친구와 연합(파티)이 돼요. 연합 친구의 HP와 위치가 보이고, 제사장의 회복을 더 많이 받아요.</p>`}
+      <button class="btn g" id="npD">🎒 바닥에 떨구기</button>
       <div class="row3"><button class="btn g" id="npC2">대회</button><button class="btn g" id="npR">랭킹</button>${isH ? '<button class="btn g" id="npPr">기도 제목</button>' : ""}</div>
       <div class="row2"><button class="btn g" id="npO">${isH ? "방 닫기" : "방 나가기"}</button><button class="btn" id="npB">게임으로</button></div>
       <input id="npLink" value="${esc(link)}" readonly style="position:absolute;left:-9999px">`;
@@ -404,6 +462,7 @@ function bindPanel() {
   }
   $("npB").onclick = close;
   $("npC2").onclick = () => { panelOpen = false; contest(); };
+  if ($("npD")) $("npD").onclick = () => { panelOpen = false; dropCard(); };
   $("npR").onclick = () => { panelOpen = false; ranking(); };
   if ($("npPr")) $("npPr").onclick = () => { panelOpen = false; prayers(); };
   $("npO").onclick = () => { if (host === uid) { if (confirm("방을 닫을까요? 모든 친구가 방에서 나가게 돼요.")) { closeRoom(); close(); } } else { leave(); close(); } };

@@ -314,3 +314,6 @@ body.touch.pt.padswap #rpad{justify-content:start}body.touch.pt.padswap #lpad{ju
 .srvs .srv small{padding-right:40px}
 .srvs .srv.off small{padding-right:0}
 @media (max-height:520px){.tmenu{grid-template-columns:1fr}.logo{top:4%}}
+
+/* 가까이 있는 친구에게 선물 */
+.nearG{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;border:0;border-radius:18px;background:#ffd23f;color:#2b2340;font:18px Jua,sans-serif;padding:8px 16px;box-shadow:0 4px 0 rgba(0,0,0,.3);white-space:nowrap}

@@ -101,6 +101,17 @@ const ITEMS = {
   ghelm: { slot: "head", name: "금 투구", def: 9, price: 760, tier: 3, lv: 11 },
   necklace: { slot: "acc", name: "은 목걸이", def: 2, fp: 30, lv: 5, price: 260, tier: 1, desc: "신앙심 +30" },
   bracelet: { slot: "acc", name: "금 팔찌", atk: 6, lv: 7, price: 360, tier: 2 },
+  // ---- 장신구·보석·목걸이·반지·신발 추가 ----
+  sring: { slot: "acc", name: "은반지", atk: 2, def: 2, lv: 3, price: 150, tier: 1, desc: "작고 반짝이는 은반지 (게임 아이템)" },
+  bandsash: { slot: "acc", name: "수놓은 띠", def: 3, fp: 20, lv: 6, price: 300, tier: 1, desc: "청색·자색 실로 수놓은 허리띠 (게임 아이템), 신앙심 +20" },
+  ruby: { slot: "acc", name: "홍보석", atk: 8, lv: 9, price: 650, tier: 2, desc: "대제사장 흉패 첫 줄의 보석 (출애굽기 28장 17절)" },
+  amneck: { slot: "acc", name: "자수정 목걸이", fp: 50, fpr: 0.3, lv: 10, price: 800, tier: 2, desc: "흉패 셋째 줄의 보석 (출애굽기 28장 19절), 신앙심 +50, 회복 +30%" },
+  rbangle: { slot: "acc", name: "리브가의 손목고리", atk: 7, def: 5, lv: 13, price: 1200, tier: 3, desc: "\"열 무게의 금 손목고리 한 쌍\" (창세기 24장 22절)" },
+  jchain: { slot: "acc", name: "금 사슬 목걸이", atk: 5, def: 5, fp: 40, lv: 14, price: 1500, tier: 3, desc: "\"금 사슬을 목에 걸고\" (창세기 41장 42절)" },
+  sapph: { slot: "acc", name: "남보석", atk: 6, def: 8, fp: 40, lv: 16, price: 1700, tier: 3, desc: "흉패 둘째 줄의 보석 (출애굽기 28장 18절)" },
+  signet: { slot: "acc", name: "인장 반지", atk: 10, def: 6, coin: 0.1, lv: 18, price: 2000, tier: 3, desc: "바로가 요셉에게 끼워 준 반지 (창세기 41장 42절), 세겔 +10%" },
+  wboots: { slot: "feet", name: "광야의 신", def: 3, spd: 0.15, lv: 8, price: 450, tier: 2, desc: "\"너희 발의 신이 해어지지 아니하였으며\" (신명기 29장 5절), 이동 속도 +15%" },
+  dboots: { slot: "feet", name: "암사슴 발 신", def: 6, spd: 0.24, lv: 16, price: 1600, tier: 3, desc: "\"나의 발로 암사슴 같게 하시며\" (사무엘하 22장 34절), 이동 속도 +24%" },
   // ---- 새 방패 · 투구 · 신발 · 갑옷 (레벨이 오르면 입을 수 있어요) ----
   lshield: { slot: "shield", name: "사자 방패", def: 18, lv: 12, price: 950, tier: 3, desc: "사자 무늬를 새긴 둥근 놋 방패" },
   tshield: { slot: "shield", name: "망대 방패", def: 23, lv: 15, price: 1400, tier: 3, desc: "몸을 다 가리는 큰 방패" },

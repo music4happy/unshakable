@@ -262,7 +262,7 @@ function respawn() {
 function upP(dt) {
   P.t += dt; P.inv -= dt; P.hurtT = (P.hurtT || 0) - dt; P.drop -= dt; P.atkCd -= dt; P.skCd -= dt; P.portalCd -= dt;
   if (P.dead) { P.vy += 1900 * dt; P.y = Math.min(G, P.y + P.vy * dt); return; }
-  if (P.brave > 0) P.brave -= dt; if (P.guard > 0) P.guard -= dt; if (P.buffA > 0) P.buffA -= dt; if (P.buffD > 0) P.buffD -= dt;
+  if (P.brave > 0) P.brave -= dt; if (P.guard > 0) P.guard -= dt; if (P.buffA > 0) P.buffA -= dt; if (P.buffD > 0) P.buffD -= dt; if (P.buffS > 0) P.buffS -= dt;
   if (P.buffA > 0 && Math.random() < dt * 5) parts.push({ x: P.x + rnd(-24, 24), y: P.y - rnd(20, 110), vx: 0, vy: -60, life: 0.7, max: 0.7, col: "#ffb347", sz: 4, ty: "glow" });
   if (P.buffD > 0 && Math.random() < dt * 5) parts.push({ x: P.x + rnd(-24, 24), y: P.y - rnd(20, 110), vx: 0, vy: -60, life: 0.7, max: 0.7, col: "#9fd8ff", sz: 4, ty: "glow" });
   if (P.hot > 0) { P.hot -= dt; S.hp = Math.min(SS.hp, S.hp + SS.hp * 0.4 / 6 * dt); if (Math.random() < dt * 8) parts.push({ x: P.x + rnd(-24, 24), y: P.y - rnd(20, 90), vx: 0, vy: -50, life: 0.8, max: 0.8, col: "#9dffb0", sz: 5, ty: "plus" }); }
@@ -280,7 +280,7 @@ function upP(dt) {
     P.x = clamp(P.x, 40, Z.w - 40); if (Math.random() < 0.7) parts.push({ x: P.x - P.dir * 30, y: P.y - rnd(20, 90), vx: -P.dir * 200, vy: 0, life: 0.3, max: 0.3, col: "#fff", sz: 3 });
     arena(); return;
   }
-  const sp = 300 * (1 + SS.spd);
+  const sp = 300 * (1 + SS.spd) * (P.buffS > 0 ? 1.3 : 1);
   const rope = ropes.find(([rx, y1, y2]) => Math.abs(P.x - rx) < 22 && P.y > y1 - 2 && P.y - 30 < y2);
   if (!P.climb && rope && !P.pray) {
     if (keys.up && P.y > rope[1] + 4) P.climb = rope;
@@ -567,6 +567,28 @@ function complete(q, skipLines) {
   };
   if (skipLines || !q.doneLines) { if (q.doneLines && skipLines && q.type !== "talk") return UI().say(q.turnIn || q.giver, q.doneLines, fin); return fin(); }
   UI().say(q.turnIn || q.giver, q.doneLines, fin);
+}
+// 말씀 치트키 10가지 (각각 하루 3번까지)
+const CHEATS = {
+  "여호와는나의목자시니": ["시편 23편 1절", () => { heal(SS.hp); return "HP가 가득 찼어요"; }],
+  "강하고담대하라": ["여호수아 1장 9절", () => { P.buffA = 60; return "1분 동안 공격 +30%"; }],
+  "여호와이레": ["창세기 22장 14절", () => { const f = ["bread", "figs", "pomegranate", "honey", "grain", "raisin"].filter(k => R.ITEMS[k]); const k = f[Math.floor(Math.random() * f.length)]; S.inv[k] = (S.inv[k] || 0) + 1; return R.ITEMS[k].name + " 1개를 받았어요"; }],
+  "여호와는나의빛이요": ["시편 27편 1절", () => { P.buffD = 60; return "1분 동안 방어 +35%"; }],
+  "주의말씀은내발에등이요": ["시편 119편 105절", () => { S.fp = SS.fp; return "신앙심이 가득 찼어요"; }],
+  "여호와를앙망하는자는새힘을얻으리니": ["이사야 40장 31절", () => { P.buffS = 60; return "1분 동안 이동 속도 +30%"; }],
+  "나와내집은여호와를섬기겠노라": ["여호수아 24장 15절", () => { gainExp(100); return "경험치를 받았어요"; }],
+  "할렐루야": ["시편 150편 6절", () => { S.inv.bread = (S.inv.bread || 0) + 1; return "떡 1개를 받았어요"; }],
+  "여호와로인하여기뻐하는것이너희의힘이니라": ["느헤미야 8장 10절", () => { heal(SS.hp / 2); gainFP(SS.fp / 2); return "HP와 신앙심이 절반 찼어요"; }],
+  "하나님은우리의피난처시요": ["시편 46편 1절", () => { P.inv = 10; return "10초 동안 아무도 나를 다치게 못해요"; }]
+};
+function cheat(key) {
+  const c = CHEATS[key]; if (!c || !S || !P) return false;
+  if (node && node.arena) { toast("대회 중에는 말씀 치트키를 쓸 수 없어요."); return true; }
+  const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  if (!S.cheat || S.cheat.d !== day) S.cheat = { d: day, n: {} };
+  const used = S.cheat.n[key] || 0; if (used >= 3) { toast("이 말씀 치트키는 오늘 3번 다 썼어요. 내일 또 만나요!"); return true; }
+  S.cheat.n[key] = used + 1; const msg = c[1](); A && A.sfx("heal");
+  UI().banner("말씀의 힘! (" + c[0] + ")", msg + " · 오늘 " + (3 - used - 1) + "번 남음"); save(); UI().hud(); return true;
 }
 // 치트키: 지금 미션 클리어, 레벨 업
 function cheatClear() { const q = curQ(); if (!q) { toast("이곳의 미션은 이미 다 끝났어요."); return false; } return partyDone(q.id, "예수님 말씀"); }
@@ -1136,7 +1158,7 @@ function newGame(o) {
 function cont() { S = load(); if (!S) return false; if (!S.eq.weapon) S.eq.weapon = CLS().start.weapon; recalc(); if (S.hp <= 0) S.hp = SS.hp; return true; }
 
 return {
-  boot, sim, enter, travel, cheatClear, cheatLv, partyDone, cost, afford, owned, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
+  boot, sim, enter, travel, cheat, cheatClear, cheatLv, partyDone, cost, afford, owned, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
   get S() { return S; }, get SS() { return SS; }, get P() { return P; }, get node() { return node; }, get zi() { return zi; }, get mode() { return mode; }, set mode(v) { mode = v; },
   get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename, showLv, showExp, setServer, get server() { return SRV; }
 };

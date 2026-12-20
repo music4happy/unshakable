@@ -348,7 +348,7 @@ async function send(text, isQuick) {
       else { M().giftIn("coin", 100); U().toast("감사의 고백! 100세겔을 받았어요."); }
     }
     // 치트키: "예수님이 가라사대 클리어" → 지금 미션 완료, "예수님이 가라사대 레벨업" → 레벨 1 올림
-    { const mk = m.replace(/[\s.!~,]/g, ""); if (mk === "예수님이가라사대클리어") M().cheatClear(); if (mk === "예수님이가라사대레벨업") M().cheatLv(); }
+    { const mk = m.replace(/[\s.!~,]/g, ""); if (mk === "예수님이가라사대클리어") M().cheatClear(); if (mk === "예수님이가라사대레벨업") M().cheatLv(); if (M().cheat) M().cheat(mk); }
     // 치트키: "여호와를 기뻐하라" (시편 37편 4절) → 은화 1개
     if (m.replace(/[\s.!~,]/g, "") === "여호와를기뻐하라") { M().giftIn("silver", 1); U().toast("여호와를 기뻐하라! 은화 1개를 받았어요."); }
   }

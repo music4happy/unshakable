@@ -82,19 +82,27 @@ function say(id, lines, cb, o = {}) {
   step();
 }
 function btn(t, f, cls) { const b = document.createElement("button"); b.textContent = t; if (cls) b.className = cls; b.onclick = f; return b; }
+// 성경 문제: 질문이 한 글자씩 다 써진 뒤에 정답 버튼이 나와요 (읽고 풀도록)
+function typeQ(el, text, done, speed = 65) {
+  let i = 0; el.textContent = ""; el.classList.add("typing"); clearInterval(el._tm);
+  el._tm = setInterval(() => { if (!el.isConnected) return clearInterval(el._tm); i++; el.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(el._tm); el.classList.remove("typing"); setTimeout(() => el.isConnected && done && done(), 400); } }, speed);
+}
 function quiz(q, cb) {
   openDlg(q.giver); let i = 0;
   const step = () => {
-    const Q = q.questions[i]; $("dx").innerHTML = `<div class="prog">말씀 퀴즈 ${i + 1}/${q.questions.length}</div><div class="q">${esc(Q.q)}</div>`;
+    const Q = q.questions[i]; $("dx").innerHTML = `<div class="prog">말씀 퀴즈 ${i + 1}/${q.questions.length}</div><div class="q" id="qTx"></div><div class="qwait" id="qWait">문제를 끝까지 읽어 보세요…</div>`;
     const box = document.createElement("div"); box.className = "opts";
     Q.a.forEach((a, k) => box.append(btn(a, e => {
       if (k === Q.c) { e.target.classList.add("ok"); A.sfx("word"); M.S.fp = Math.min(M.SS.fp, M.S.fp + 10); hud(); setTimeout(() => { i++; if (i < q.questions.length) step(); else { closeDlg(); cb(); } }, 550); }
       else { e.target.classList.remove("no"); void e.target.offsetWidth; e.target.classList.add("no"); A.sfx("no"); }
     })));
+    box.classList.add("hideopts");
     $("dq").innerHTML = ""; $("dq").append(box); $("db").innerHTML = ""; $("db").append(btn("나중에", closeDlg, "g"));
+    typeQ($("qTx"), Q.q, () => { box.classList.remove("hideopts"); const w = $("qWait"); if (w) w.remove(); });
   };
   step();
 }
+window.UI_TYPEQ = (el, t, d, s) => typeQ(el, t, d, s);
 function choice(q, cb) {
   openDlg(q.giver); const sel = new Set();
   $("dx").innerHTML = `<div class="q">${esc(q.intro[q.intro.length - 1])}</div>`;
@@ -331,7 +339,7 @@ function map(fromTitle) {
   tb.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { mapPg = +b.dataset.pg; A.sfx("pop"); map(mapFromTitle); });
   let cover = $("mCover"); if (!cover) { cover = document.createElement("div"); cover.id = "mCover"; cover.className = "mcover"; $("mbox").append(cover); }
   cover.hidden = !(later || (mapPg === 1 && !cnOpen));
-  cover.innerHTML = mapPg === 2 ? "<b>🔒</b><p>이스라엘 왕국 지도<br><small>사무엘 · 사울 · 다윗 · 솔로몬<br>곧 열려요</small></p>" : mapPg === 3 ? "<b>🔒</b><p>포로와 귀환 지도<br><small>바벨론 · 다니엘 · 에스더 · 에스라 · 느헤미야<br>곧 열려요</small></p>" : "<b>🔒</b><p>여리고 성을 무너뜨리면<br>가나안 지도가 열려요</p>";
+  cover.innerHTML = mapPg === 2 ? "<b>🔒</b><p>이스라엘 왕국 지도</p><p class='mlast'>가나안의 마지막 정벌<br><b class='mq'>블레셋 가사 · 삼손의 마지막 싸움</b><br>\"이번만 나를 강하게 하사\"<br><small>(사사기 16장 28절)</small><br>을 이기면 열려요</p>" : mapPg === 3 ? "<b>🔒</b><p>포로와 귀환 지도</p><p class='mlast'>왕국의 마지막 정벌<br><b class='mq'>예루살렘 · 앗수르 군대를 물리침</b><br>\"이 밤에 여호와의 사자가 나와서<br>앗수르 진영에서 군사 십팔만 오천 명을 친지라\"<br><small>(열왕기하 19장 35절)</small><br>을 이기면 열려요</p>" : "<b>🔒</b><p>여리고 성을 무너뜨리면<br>가나안 지도가 열려요</p>";
   const svg = $("msvg"); let lines = "";
   [1, 2, 3].forEach(ch => { const ns = R.NODES.filter(n => n.ch === ch); const all = R.NODES; 
     for (let i = 0; i < all.length - 1; i++) { const a = all[i], b = all[i + 1]; const open = M.unlocked(b.id); lines += `<line x1="${a.x * 1000}" y1="${a.y * 1000}" x2="${b.x * 1000}" y2="${b.y * 1000}" stroke="${open ? "#fff3c4" : "rgba(60,40,20,.55)"}" stroke-width="${open ? 6 : 4}" stroke-dasharray="${open ? "14 10" : "6 10"}" stroke-linecap="round"/>`; } });

@@ -329,3 +329,11 @@ body.touch.pt.padswap #rpad{justify-content:start}body.touch.pt.padswap #lpad{ju
 .mcover[hidden]{display:none}
 .mcover b{font-size:56px}.mcover p{font-size:22px;margin:8px 0 0;line-height:1.4}
 .mtabs{flex-wrap:wrap}.mtabs button{padding:6px 10px;font-size:16px}.mcover small{font-size:16px;opacity:.85}
+
+/* 성경 문제: 질문을 다 읽은 뒤 정답 */
+.hideopts{visibility:hidden;opacity:0}
+.opts,.qo{transition:opacity .35s}
+.typing::after{content:"▌";animation:blinkC .8s steps(1) infinite;color:#b08a3a}
+@keyframes blinkC{50%{opacity:0}}
+.qwait{font-size:15px;color:#8a7a5a;margin-top:6px}
+.mcover .mlast{font-size:17px;line-height:1.5;padding:0 18px;font-family:"Gowun Dodum",sans-serif}.mcover .mq{font:20px Jua,sans-serif;color:#ffd23f}.mcover .mlast small{font-size:14px}

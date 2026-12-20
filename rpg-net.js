@@ -561,12 +561,15 @@ function qList(q) { return String(q.qs || "").split(",").map(Number).map(i => BA
 function showQ(q) {
   const Q = qList(q)[q.i]; if (!Q) return; const total = qList(q).length;
   const my = qAns[q.id + ":" + q.i];
-  U().card(`<h2>신앙대회 ${q.i + 1}/${total}</h2><div class="qz"><p class="qq">${esc(Q.q)}</p><div class="qo">${Q.a.map((a, i) => `<button class="btn ${my != null ? (i === Q.c ? "ok" : i === my ? "no" : "g") : ""}" data-i="${i}" ${my != null ? "disabled" : ""}>${esc(a)}</button>`).join("")}</div><div class="qt"><i id="qTime"></i></div><p id="qMsg">${my != null ? (my === Q.c ? "정답! 다음 문제를 기다려요." : "아쉬워요. 다음 문제를 기다려요.") : "빨리 맞힐수록 점수가 높아요!"}</p></div>`);
+  const key = q.id + ":" + q.i, typed = showQ.done === key;
+  U().card(`<h2>신앙대회 ${q.i + 1}/${total}</h2><div class="qz"><p class="qq" id="qqT">${typed ? esc(Q.q) : ""}</p><div class="qo${typed ? "" : " hideopts"}" id="qoB">${Q.a.map((a, i) => `<button class="btn ${my != null ? (i === Q.c ? "ok" : i === my ? "no" : "g") : ""}" data-i="${i}" ${my != null ? "disabled" : ""}>${esc(a)}</button>`).join("")}</div><div class="qt"><i id="qTime"></i></div><p id="qMsg">${my != null ? (my === Q.c ? "정답! 다음 문제를 기다려요." : "아쉬워요. 다음 문제를 기다려요.") : "빨리 맞힐수록 점수가 높아요!"}</p></div>`);
   document.querySelectorAll(".qo button").forEach(b => b.onclick = () => {
     const a = +b.dataset.i; if (qAns[q.id + ":" + q.i] != null) return; qAns[q.id + ":" + q.i] = a;
     room.child(`qa/${q.id}/${q.i}/${uid}`).set({ a, t: TS() }).catch(() => {});
     const A = window.AU; A && A.sfx(a === Q.c ? "word" : "no"); showQ(q);
   });
+  if (!typed && window.UI_TYPEQ) window.UI_TYPEQ($("qqT"), Q.q, () => { showQ.done = key; const b = $("qoB"); if (b) b.classList.remove("hideopts"); }, 50);
+  else if (!typed) { showQ.done = key; const b = $("qoB"); if (b) b.classList.remove("hideopts"); }
   const t0 = q.t || now(); clearInterval(showQ.tm); showQ.tm = setInterval(() => { const el = $("qTime"); if (!el) return clearInterval(showQ.tm); el.style.width = Math.max(0, 100 - 100 * (now() - t0) / QT) + "%"; }, 200);
 }
 async function quizHost() {

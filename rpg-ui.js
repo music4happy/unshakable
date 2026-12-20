@@ -27,7 +27,7 @@ function drawFace(cv, s = 1.15, y = 1.32) {
 }
 function hud() {
   const S = M.S, SS = M.SS; if (!S || !SS) return;
-  $("lvT").textContent = `Lv.${S.lv}`; $("nmT").textContent = S.name;
+  $("lvT").textContent = `Lv.${M.showLv()}`; $("nmT").textContent = S.name;
   $("hpB").style.width = (100 * Math.max(0, S.hp) / SS.hp) + "%"; $("hpT").textContent = `HP ${Math.ceil(Math.max(0, S.hp))}/${SS.hp}`;
   $("hpB").classList.toggle("poison", M.P && M.P.poison > 0);
   $("fpB").style.width = (100 * S.fp / SS.fp) + "%"; $("fpT").textContent = `신앙심 ${Math.floor(S.fp)}/${SS.fp} · 힘 +${Math.round(M.fb() * 100)}%`;
@@ -135,10 +135,10 @@ function shop(kind, npc) {
       }).join("");
       if (tierNow() < 2 && slot !== "food") list += `<p class="small">더 좋은 물건은 다음 마을에서 팔아요.</p>`;
     }
-    card(`<button class="x" id="cx">✕</button><div class="shead"><img src="img/${N.img}.png" alt=""><div><h2 style="margin:0">${esc(N.name)}</h2><div class="small">${esc(N.idle)}</div></div><div class="mny"><img src="img/i_coin.png" alt="">${S.coin}</div></div>
+    card(`<button class="x" id="cx">✕</button><div class="shead"><img src="img/${N.img}.png" alt=""><div><h2 style="margin:0">${esc(N.name)}</h2><div class="small">${esc(N.idle)}</div></div><div class="mny"><img src="img/i_coin.png" alt="">${S.coin}<button id="shEx" class="exb">환전</button></div></div>
       <div class="tabs">${tabs.map((t, i) => `<button data-tab="${i}" class="${i === tab ? "on" : ""}">${t[0]}</button>`).join("")}</div><div class="ilist">${list}</div>
       ${M.SS.disc ? `<p class="small">귀족 할인 ${Math.round(M.SS.disc * 100)}% 적용 중</p>` : ""}`, true);
-    $("cx").onclick = closeCard;
+    $("cx").onclick = closeCard; $("shEx").onclick = () => exchange(() => shop(kind, npc));
     $("cd").querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = +b.dataset.tab; render(); });
     $("cd").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const id = b.dataset.buy; if (M.buy(id)) { toast(`${R.ITEMS[id].name}을(를) 샀어요!`); if (R.ITEMS[id].slot !== "food" && M.canUse(id) && !M.S.eq[R.ITEMS[id].slot]) M.equip(id); } else toast("세겔이 모자라요"); render(); });
     $("cd").querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { M.equip(b.dataset.eq); render(); });
@@ -170,7 +170,7 @@ function bag() {
     const inv = Object.keys(S.inv).filter(id => R.ITEMS[id]);
     card(`<button class="x" id="cx">✕</button><h2>가방</h2>
       <div class="bag"><div><div class="pv"><canvas id="bpv"></canvas></div><button class="btn y" id="lookB" style="font-size:18px;padding:10px">꾸미기</button></div>
-      <div><div class="st2"><span>직업</span><b>${C.name}</b><span>레벨</span><b>Lv.${S.lv} (EXP ${S.exp}/${M.need(S.lv)})</b><span>HP</span><b>${Math.ceil(S.hp)}/${SS.hp}</b><span>신앙심</span><b>${Math.floor(S.fp)}/${SS.fp}</b>
+      <div><div class="st2"><span>직업</span><b>${C.name}</b><span>레벨</span><b>Lv.${M.showLv()} (EXP ${M.showExp()}/${M.need(M.showLv())})${S.admin ? " <small>· 실제 Lv.999 (나만 보임)</small>" : ""}</b><span>HP</span><b>${Math.ceil(S.hp)}/${SS.hp}</b><span>신앙심</span><b>${Math.floor(S.fp)}/${SS.fp}</b>
       <span>공격</span><b>${SS.atk} <small>(신앙심 +${Math.round(M.fb() * 100)}%)</small></b><span>방어</span><b>${SS.def}</b><span>기술</span><b>${C.skill.name} (신앙심 ${C.skill.cost})</b>${C.skill2 ? `<span>기술2</span><b>${C.skill2.name} (Lv.${C.skill2.lv || 4}부터, 신앙심 ${C.skill2.cost})<br><small>${esc(C.skill2.desc)}</small></b>` : ""}<span>돈</span><b>세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0} <button class="mini" id="exB">환전</button></b><span>특성</span><b>${C.passive}</b></div>
       <div class="slots">${slots.map(([k, n]) => S.eq[k] ? `<button class="slot on" data-un="${k}" title="${esc(R.ITEMS[S.eq[k]].name)}"><img src="img/e_${S.eq[k]}.png" alt="${esc(R.ITEMS[S.eq[k]].name)}"></button>` : `<div class="slot">${n}</div>`).join("")}</div>
       <p class="small" style="margin:0 0 6px">입은 장비를 누르면 벗어요 (무기는 바꾸기만 가능).</p>
@@ -186,22 +186,33 @@ function bag() {
   };
   render();
 }
-// 환전: 세겔 500 = 은화 1, 세겔 1000 = 금화 1
+// 환전하기: 세겔 500 = 은화 1, 세겔 1000 = 금화 1 (금화 1 = 은화 2)
+const EXR = [
+  ["c2s", "세겔 500 → 은화 1", "coin", 500, "silver", 1], ["c2g", "세겔 1000 → 금화 1", "coin", 1000, "gold", 1],
+  ["s2g", "은화 2 → 금화 1", "silver", 2, "gold", 1], ["g2s", "금화 1 → 은화 2", "gold", 1, "silver", 2],
+  ["s2c", "은화 1 → 세겔 500", "silver", 1, "coin", 500], ["g2c", "금화 1 → 세겔 1000", "gold", 1, "coin", 1000]
+];
+let exN = 1;
 function exchange(back) {
   const S = M.S; S.silver = S.silver || 0; S.gold = S.gold || 0;
-  card(`<button class="x" id="cx">✕</button><h2>환전</h2><p>세겔 <b>${S.coin}</b> · 은화 <b>${S.silver}</b> · 금화 <b>${S.gold}</b></p>
-    <div class="help">세겔 500개 = 은화 1개 · 세겔 1000개 = 금화 1개<br>물건을 살 때 세겔이 모자라면 은화·금화를 자동으로 바꿔서 내요.</div>
-    <div class="row2" style="margin-top:10px"><button class="btn" data-x="s+">세겔 500 → 은화 1</button><button class="btn" data-x="g+">세겔 1000 → 금화 1</button></div>
-    <div class="row2"><button class="btn g" data-x="s-">은화 1 → 세겔 500</button><button class="btn g" data-x="g-">금화 1 → 세겔 1000</button></div>
-    <button class="btn g" id="exBack">돌아가기</button>`);
+  A.sfx("pop");
+  const row = r => `<button class="btn${r[2] === "coin" ? "" : " g"}" data-x="${r[0]}">${r[1]}</button>`;
+  card(`<button class="x" id="cx">✕</button><h2>환전하기</h2>
+    <div class="exw"><span><img src="img/i_coin.png" alt="">세겔 <b>${S.coin}</b></span><span>🥈 은화 <b>${S.silver}</b></span><span>🥇 금화 <b>${S.gold}</b></span></div>
+    <div class="help">세겔 500개 = 은화 1개 · 세겔 1000개 = 금화 1개 · 금화 1개 = 은화 2개<br>물건을 살 때 세겔이 모자라면 은화·금화를 자동으로 바꿔서 내요.</div>
+    <div class="exn">몇 번 바꿀까요? ${[1, 5, 10].map(n => `<button class="${exN === n ? "on" : ""}" data-n="${n}">${n}번</button>`).join("")}<button class="${exN === 0 ? "on" : ""}" data-n="0">모두</button></div>
+    <div class="row2" style="margin-top:8px">${row(EXR[0])}${row(EXR[1])}</div>
+    <div class="row2">${row(EXR[2])}${row(EXR[3])}</div>
+    <div class="row2">${row(EXR[4])}${row(EXR[5])}</div>
+    <button class="btn g" id="exBack">${back ? "돌아가기" : "닫기"}</button>`);
   $("cx").onclick = closeCard; $("exBack").onclick = () => back ? back() : closeCard();
+  $("cd").querySelectorAll("[data-n]").forEach(b => b.onclick = () => { exN = +b.dataset.n; exchange(back); });
   $("cd").querySelectorAll("[data-x]").forEach(b => b.onclick = () => {
-    const k = b.dataset.x; let ok = true;
-    if (k === "s+") { if (S.coin >= 500) { S.coin -= 500; S.silver++; } else ok = false; }
-    if (k === "g+") { if (S.coin >= 1000) { S.coin -= 1000; S.gold++; } else ok = false; }
-    if (k === "s-") { if (S.silver > 0) { S.silver--; S.coin += 500; } else ok = false; }
-    if (k === "g-") { if (S.gold > 0) { S.gold--; S.coin += 1000; } else ok = false; }
-    A.sfx(ok ? "coin" : "no"); if (!ok) toast("바꿀 돈이 모자라요."); M.save(); hud(); exchange(back);
+    const r = EXR.find(r => r[0] === b.dataset.x); const [, , from, fn, to, tn] = r;
+    const can = Math.floor((S[from] || 0) / fn), n = exN === 0 ? can : Math.min(exN, can);
+    if (n <= 0) { A.sfx("no"); toast("바꿀 돈이 모자라요."); return; }
+    S[from] -= fn * n; S[to] = (S[to] || 0) + tn * n;
+    A.sfx("coin"); toast(`${r[1].split(" → ")[1].replace(/\d+/, m => +m * n)}(으)로 바꿨어요!`); M.save(); hud(); exchange(back);
   });
 }
 // 지역을 마치면: 말씀 정리 · 빈칸 채우기 · 기도 제목
@@ -269,7 +280,8 @@ function menu() {
     <div class="row2"><button class="btn g" id="m2">음악 ${opt.music ? "끄기" : "켜기"}</button><button class="btn g" id="m3">효과음 ${opt.sfx ? "끄기" : "켜기"}</button></div>
     <div class="help" style="margin-top:10px"><b>←</b><b>→</b> 이동 · <b>↑</b> 밧줄·문 · <b>Space</b> 점프 · <b>Z</b> 공격 · <b>C</b> 기술 · <b>F</b> 기술2 · <b>Enter</b> 채팅 · <b>V</b> 대화/기도(꾹) · <b>Q</b> 먹기 · <b>M</b> 지도 · <b>I</b> 가방<br>
     신앙심이 높을수록 공격과 방어가 강해져요(최대 +20%). 쓰러지면 이번 레벨에서 모은 경험치를 잃어요(레벨은 그대로).</div>
-    <div class="row3"><button class="btn g" id="m7">함께하기</button><button class="btn g" id="m8">기도 노트</button><button class="btn g" id="m9">랭킹</button></div>
+    <div class="row2"><button class="btn y" id="mX">환전하기</button><button class="btn g" id="m7">함께하기</button></div>
+    <div class="row2"><button class="btn g" id="m8">기도 노트</button><button class="btn g" id="m9">랭킹</button></div>
     <div class="row2"><button class="btn g" id="m4">처음 화면</button><button class="btn g" id="m5">언쉐이커블 홈</button></div>
     <button class="btn g" id="m6" style="font-size:16px;padding:8px">기록 지우고 새로 시작</button>`);
   $("cx").onclick = $("m1").onclick = closeCard;
@@ -279,11 +291,12 @@ function menu() {
   $("m5").onclick = () => { M.save(); location.href = "index.html"; };
   $("m7").onclick = () => { closeCard(); window.NET && NET.panel(); };
   $("m8").onclick = prayerNote;
+  $("mX").onclick = () => exchange(menu);
   $("m9").onclick = () => window.NET && NET.ranking();
   $("m6").onclick = () => { if (confirm("지금까지의 기록을 모두 지울까요? 되돌릴 수 없어요.")) { M.wipe(); location.reload(); } };
 }
 function dead(lost) {
-  card(`<div class="dead"><h2>쓰러졌어요</h2><div class="lossbox">이번 레벨에서 모은 경험치 ${lost}을(를) 잃었어요.<br><small>레벨(Lv.${M.S.lv})과 장비, 세겔은 그대로예요.</small></div>
+  card(`<div class="dead"><h2>쓰러졌어요</h2><div class="lossbox">이번 레벨에서 모은 경험치 ${lost}을(를) 잃었어요.<br><small>레벨(Lv.${M.showLv()})과 장비, 세겔은 그대로예요.</small></div>
     <div class="verse">강하고 담대하라 두려워하지 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라<span class="r">여호수아 1장 9절</span></div>
     <button class="btn y" id="rs">마지막 쉼터에서 다시 일어나기</button></div>`);
   $("rs").onclick = () => { show("ov", false); M.respawn(); };
@@ -294,7 +307,7 @@ let mapSel = null, mapFromTitle = false;
 function map(fromTitle) {
   mapFromTitle = !!fromTitle; pause(); M.save && M.save();
   const S = M.S; show("mapv"); A.sfx("pop");
-  $("mSub").textContent = `Lv.${S.lv} ${S.name} · ${S.coin}세겔`;
+  $("mSub").textContent = `Lv.${M.showLv()} ${S.name} · ${S.coin}세겔`;
   const fc = document.createElement("canvas"); fc.width = fc.height = 96; drawFace(fc, 1.1, 1.3);
   document.documentElement.style.setProperty("--me", `url(${fc.toDataURL()})`);
   const svg = $("msvg"); let lines = "";
@@ -470,6 +483,7 @@ function bindPads() {
 
 function start() {
   M.boot(); bindPads();
+  const cb = document.querySelector("#hud .coin, .coin"); if (cb) { cb.style.cursor = "pointer"; cb.title = "환전하기"; cb.onclick = () => { if (M.mode === "play") exchange(); }; }
   ["map", "i_cloud", "bg_elim", "bg4", "bg2", "bg1", "bg_sea"].forEach(n => M.img(n));
   title();
 }

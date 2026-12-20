@@ -64,7 +64,7 @@ const partyIds = () => Object.keys(members).filter(u => u !== uid && sameParty(u
 function zoneKey() { const g = M(); return g && g.node ? g.node.id + "_" + g.zi : null; }
 function genCode() { let c = ""; for (let i = 0; i < 5; i++) c += CODE_CH[Math.floor(Math.random() * CODE_CH.length)]; return c; }
 function lookStr() { const g = M(); return JSON.stringify({ l: g.S.look, e: g.S.eq, w: g.SS.wt, c: g.S.cls }); }
-function memData() { const g = M(); return { n: g.S.admin ? "주빌리" : cleanName(g.S.name), z: zoneKey() || "-", lv: g.S.admin ? 1 : g.S.lv, lk: lookStr(), h: Math.round(100 * g.S.hp / g.SS.hp), pt: myPt(), t: TS() }; }
+function memData() { const g = M(); return { n: g.S.admin ? "주빌리" : cleanName(g.S.name), z: zoneKey() || "-", lv: g.showLv ? g.showLv() : g.S.lv, lk: lookStr(), h: Math.round(100 * g.S.hp / g.SS.hp), pt: myPt(), t: TS() }; }
 
 async function create() {
   await init();

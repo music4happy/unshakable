@@ -400,9 +400,12 @@ function gainExp(n) {
   n = Math.round(n * SS.exp * (window.NET && NET.joined && NET.nearby() ? 1.1 : 1)); S.exp += n;
   nums.push({ x: P.x, y: P.y - 150, v: `+${n} EXP`, t: 0, col: "#ffe680", sm: 1 });
   let up = false;
-  while (S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; up = true; }
+  if (S.admin) { // 주빌리: 진짜 레벨(999)은 그대로, 보이는 레벨만 보통처럼 오름
+    S.exp = 0; S.vlv = S.vlv || 1; S.vexp = (S.vexp || 0) + n;
+    while (S.vexp >= need(S.vlv)) { S.vexp -= need(S.vlv); S.vlv++; up = true; }
+  } else while (S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; up = true; }
   if (up) {
-    recalc(); S.hp = SS.hp; S.fp = SS.fp; A && A.jingle("level"); UI().banner(`LEVEL UP!`, `Lv.${S.lv} · 체력과 힘이 자랐다`);
+    recalc(); S.hp = SS.hp; S.fp = SS.fp; A && A.jingle("level"); UI().banner(`LEVEL UP!`, `Lv.${showLv()} · 체력과 힘이 자랐다`);
     for (let i = 0; i < 40; i++) parts.push({ x: P.x + rnd(-50, 50), y: P.y - rnd(0, 20), vx: rnd(-30, 30), vy: -rnd(200, 520), life: 1.3, max: 1.3, col: i % 2 ? "#fff6b0" : "#ffd23f", sz: rnd(3, 8), ty: "glow" });
     parts.push({ ty: "beam", x: P.x, y: P.y, life: 1.2, max: 1.2 });
     save();
@@ -1032,10 +1035,12 @@ function giftIn(kind, n) {
   A && A.sfx("buy"); save(); UI().hud(); return kind === "coin" ? `${n}세겔` : kind === "silver" ? `은화 ${n}개` : kind === "gold" ? `금화 ${n}개` : `${R.ITEMS[kind].name} ${n}개`;
 }
 // 운영자 히든 캐릭터 (주빌리)
+function showLv() { return S && S.admin ? (S.vlv || 1) : S ? S.lv : 1; }
+function showExp() { return S && S.admin ? (S.vexp || 0) : S ? S.exp : 0; }
 function makeAdmin() {
-  S.admin = 1; S.lv = 999; S.exp = 0; S.gold = (S.gold || 0) + 1000;
+  S.admin = 1; S.lv = 999; S.exp = 0; S.vlv = 1; S.vexp = 0; S.gold = (S.gold || 0) + 1000;
   Object.keys(R.ITEMS).forEach(id => { if (R.ITEMS[id].slot === "weapon") S.inv[id] = Math.max(1, S.inv[id] || 0); });
-  recalc(); S.hp = SS.hp; S.fp = SS.fp; save(); UI().hud(); UI().banner("주빌리", "운영자 캐릭터 · 다른 친구들에게는 Lv.1로 보여요");
+  recalc(); S.hp = SS.hp; S.fp = SS.fp; save(); UI().hud(); UI().banner("주빌리", "운영자 캐릭터 · Lv.1부터 보통처럼 레벨이 올라가 보여요");
 }
 function rename(n) { S.name = n; save(); UI().hud(); }
 function reward(exp, coin, item, n = 1) { if (exp) gainExp(exp); if (coin) { S.coin += coin; nums.push({ x: P.x, y: P.y - 180, v: `+${coin} 세겔`, t: 0, col: "#ffd23f", sm: 1 }); } if (item && R.ITEMS[item]) S.inv[item] = (S.inv[item] || 0) + n; save(); UI().hud(); }
@@ -1101,6 +1106,6 @@ function cont() { S = load(); if (!S) return false; if (!S.eq.weapon) S.eq.weapo
 return {
   boot, sim, enter, travel, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
   get S() { return S; }, get SS() { return SS; }, get P() { return P; }, get node() { return node; }, get zi() { return zi; }, get mode() { return mode; }, set mode(v) { mode = v; },
-  get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename
+  get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename, showLv, showExp
 };
 })();

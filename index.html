@@ -54,79 +54,64 @@ summary{font-family:Jua,sans-serif;font-size:17px;cursor:pointer}
 details li{margin:4px 0}
 footer{text-align:center;font-size:12px;opacity:.55;margin-top:26px}
 @media (max-width:520px){.wc .art{height:120px}.wc .art2{display:none}}
+
+.enter{display:block;margin:34px auto 0;font-family:Jua,sans-serif;font-size:30px;background:#ffd23f;color:#2b2340;border:0;border-radius:22px;padding:16px 54px;box-shadow:0 7px 0 #b3541e;cursor:pointer}
+.enter:active{transform:translateY(4px);box-shadow:0 3px 0 #b3541e}
+.splash{min-height:70vh;display:flex;flex-direction:column;justify-content:center}
+.splash .logo{font-size:clamp(56px,15vw,110px)}
+.soon{filter:grayscale(.35);cursor:default}.soon:hover{transform:none}
+.soon .go{background:#6b6488;color:#fff}
+#pick{display:none}
+body.in #pick{display:block}body.in .splash{min-height:auto}body.in .enter{display:none}
+.pickh{font-family:Jua,sans-serif;text-align:center;font-size:24px;margin:20px 0 14px;color:#ffd23f}
 </style>
 </head>
 <body>
 <main>
-<header>
+<header class="splash">
   <h1 class="logo">언쉐이커블</h1>
   <div class="en">UNSHAKABLE · 온라인 성경 탐험</div>
   <p class="motto">"그러므로 우리가 흔들리지 않는 나라를 받았은즉"<small>히브리서 12장 28절 · 착한이웃교회 키움키즈 · 키움유스</small></p>
+  <button class="enter" id="enterB">들어가기</button>
 </header>
 
-<section class="who" aria-label="내 캐릭터">
-  <label>내 이름 (별명도 좋아요, 6글자까지)
-    <input id="nm" maxlength="6" autocomplete="off" placeholder="예: 하은">
-  </label>
-  <div class="chs" id="chs">
-    <button type="button" data-c="boy"><i style="background-image:url(img/hero_boy.png)"></i><span>하늘<small>파란 띠 탐험가</small></span></button>
-    <button type="button" data-c="girl"><i style="background-image:url(img/hero_girl.png)"></i><span>온유<small>노란 리본 탐험가</small></span></button>
-  </div>
-</section>
-
-<p class="thisweek" id="tw"></p>
-
+<section id="pick">
+<p class="pickh">어디로 갈까요?</p>
 <div class="worlds">
-  <a class="wc land" href="land.html" id="goLand">
-    <h2>키움랜드</h2><div class="d">초등부 · 달리며 모으는 말씀 런</div>
-    <span class="tagl">주차마다 3단계 · 기록 저장 · 자랑하기</span>
-    <canvas class="art" id="artLc" width="171" height="232" aria-hidden="true"></canvas><img class="art2" src="img/i_coin.png" alt="">
-    <span class="go"><img src="img/u_play.png" alt="">달리러 가기</span><span class="pr" id="prL"></span>
-  </a>
   <a class="wc world" href="world.html" id="goWorld">
-    <h2 style="color:#ffd23f">키움월드</h2><div class="d">중고등부 · 출애굽 RPG</div>
-    <span class="tagl">직업 · 장비 · 지도 여행 · 레벨 업</span>
+    <h2 style="color:#ffd23f">키움월드</h2><div class="d">중고등부 · 구약 성경 RPG</div>
+    <span class="tagl">친구와 함께 · 직업 · 장비 · 대회 · 레벨 업</span>
     <img class="art" src="img/i_portal.png" alt=""><img class="art2" src="img/n_moses.png" alt="" style="height:110px;right:130px">
     <span class="go"><img src="img/u_map.png" alt="">탐험하러 가기</span><span class="pr" id="prW"></span>
   </a>
+  <div class="wc land soon" id="goLand">
+    <h2>키움랜드</h2><div class="d">초등부 · 새롭게 준비 중이에요</div>
+    <span class="tagl">곧 열려요!</span>
+    <img class="art" src="img/n_kid.png" alt="" style="height:120px">
+    <span class="go"><img src="img/u_lock.png" alt="">준비 중</span>
+  </div>
 </div>
 
 <details>
   <summary>선생님·부모님께</summary>
   <ul>
-    <li>매주 주일 설교 말씀으로 한 판(스테이지)이 열립니다. 지금은 대림절 1~4주가 들어 있습니다.</li>
-    <li>키움랜드(초등부)는 달리기 게임입니다. 주차마다 새싹(쉬움)·나무(보통)·열매(어려움) 3단계가 있고, 완주 뒤 말씀 퀴즈와 선포를 마치면 도장을 받습니다. 최고 기록이 저장되고, 기록 카드를 친구에게 보내 도전할 수 있습니다.</li>
-    <li>키움월드(중고등부)는 출애굽 RPG입니다. 직업을 고르고 캐릭터를 꾸민 뒤, 홍해에서 시작해 지도를 따라 마을과 광야를 여행합니다. 몬스터를 물리치고 모은 세겔로 무기·방패·옷을 사고, 대림절 말씀은 제2장 '광야 길'에서 만납니다. 신앙심이 높을수록 강해지고, 쓰러지면 그 레벨에서 모은 경험치를 잃습니다.</li>
-    <li>채팅이나 회원가입이 없습니다. 이름과 기록은 이 기기에만 저장되고 서버로 보내지 않습니다.</li>
+    <li>키움월드(중고등부)는 구약 성경 RPG입니다. 직업을 고르고 캐릭터를 꾸민 뒤 지도를 따라 출애굽 여정을 여행합니다. 지역을 마치면 말씀 정리와 기도 제목 쓰기가 있습니다.</li>
+    <li>게임을 시작하면 교회 방(코드 AMEN7)에 자동으로 들어가, 같은 시간에 접속한 친구들과 함께 싸우고 이야기할 수 있습니다. 회원가입은 없고, 게임 속 이름만 보입니다.</li>
+    <li>채팅은 욕설이 자동으로 가려지고 전화번호 등은 막히며, 대화는 2분 뒤 사라집니다. 방장(선생님)은 음소거·내보내기·채팅 잠금을 할 수 있습니다.</li>
+    <li>키움랜드(초등부)는 새롭게 준비하고 있습니다.</li>
     <li>성경 구절은 개역개정입니다.</li>
   </ul>
 </details>
+</section>
 <footer>착한이웃교회 · 천안 백석동 · 언쉐이커블</footer>
 </main>
-<script src="data.js"></script>
-<script src="common.js"></script>
 <script>
 (() => {
-  const S = U.S, $ = id => document.getElementById(id);
-    if (!S.name) $("nm").value = ""; else $("nm").value = S.name;
-  $("nm").addEventListener("input", e => { S.name = e.target.value.trim().slice(0, 6); U.save(); });
-  S.char = S.char || "boy";
-  const setC = () => { $("chs").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.c === S.char)); };
-  $("chs").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.char = b.dataset.c; U.save(); setC(); };
-  setC();
-  const wk = UNS.weeks[U.currentWeek() - 1];
-  $("tw").innerHTML = `이번 주 말씀 · ${wk.label} (${wk.day})<b>${U.esc(wk.title)}</b>${U.esc(wk.text)}`;
-  const nl = UNS.weeks.filter(w => (S.land[w.id] || {}).stamp).length, nw = UNS.weeks.filter(w => (S.world.w[w.id] || {}).clear).length;
-  $("prL").textContent = `도장 ${nl}/${UNS.weeks.length}`; $("prW").textContent = (() => { try { const r = JSON.parse(localStorage.getItem("unshakable-rpg-v1") || "null"); return r && r.cls ? `Lv.${r.lv} ${r.name} · 지역 ${Object.keys(r.clear || {}).length}/11` : "새 모험 시작"; } catch (e) { return ""; } })();
-  const need = e => { if (!S.name) { e.preventDefault(); $("nm").focus(); $("nm").placeholder = "먼저 이름을 적어 주세요!"; $("nm").style.borderColor = "#ffd23f"; } };
-  $("goLand").onclick = need; $("goWorld").onclick = need;
-  const lc = $("artLc"), lg = lc.getContext("2d"); const imB = new Image(), imG = new Image(); imB.src = "img/hero_boy.png"; imG.src = "img/hero_girl.png";
-  function loop(t) {
-    const im = S.char === "girl" ? imG : imB, cw = S.char === "girl" ? 174 : 171;
-    if (im.complete && im.naturalWidth) { lg.clearRect(0, 0, 171, 232); const f = Math.floor(t / 110) % 4; lg.drawImage(im, f * cw, 0, cw, im.height, 0, 232 - im.height * 171 / cw, 171, im.height * 171 / cw); }
-    requestAnimationFrame(loop);
-  }
-  requestAnimationFrame(loop);
+  const $ = id => document.getElementById(id);
+  const go = () => { document.body.classList.add("in"); $("pick").scrollIntoView({ behavior: "smooth", block: "start" }); };
+  $("enterB").onclick = () => { go(); history.replaceState(null, "", "#go"); };
+  if (location.hash === "#go") document.body.classList.add("in");
+  $("prW").textContent = (() => { try { const r = JSON.parse(localStorage.getItem("unshakable-rpg-v1") || "null"); return r && r.cls ? `Lv.${r.admin ? (r.vlv || 1) : r.lv} ${r.name}` : "새 모험 시작"; } catch (e) { return ""; } })();
 })();
 </script>
 </body>

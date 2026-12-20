@@ -288,7 +288,7 @@ function menu() {
   $("m2").onclick = () => { opt.music = !opt.music; saveOpt(); menu(); };
   $("m3").onclick = () => { opt.sfx = !opt.sfx; saveOpt(); menu(); };
   $("m4").onclick = () => { M.save(); show("ov", false); M.mode = "off"; show("app", false); title(true); };
-  $("m5").onclick = () => { M.save(); location.href = "index.html"; };
+  $("m5").onclick = () => { M.save(); location.href = "index.html#go"; };
   $("m7").onclick = () => { closeCard(); window.NET && NET.panel(); };
   $("m8").onclick = prayerNote;
   $("mX").onclick = () => exchange(menu);
@@ -385,7 +385,7 @@ function titleMenu() {
   if (sv) $("t1").onclick = () => { A.sfx("buy"); M.cont(); show("title", false); show("app"); M.resize(); M.enter(M.S.node, M.S.zone, M.S.x || null); };
   $("t2").onclick = () => { if (sv && !confirm("새로 시작하면 지금 기록이 지워져요. 새로 시작할까요?")) return; A.sfx("buy"); prologue(); };
   $("t3").onclick = () => { opt.music = opt.sfx = !opt.music; saveOpt(); if (opt.music) A.play("title"); titleMenu(); };
-  $("t4").onclick = () => location.href = "index.html";
+  $("t4").onclick = () => location.href = "index.html#go";
 }
 
 // ---------- 프롤로그 ----------

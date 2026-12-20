@@ -1,5 +1,5 @@
 // ===== 키움월드 함께하기: 방 코드 · 채팅 · 연합(파티) · 함께 싸우기 =====
-// 서버: Firebase Realtime Database (익명 로그인). 대화는 2분 뒤 지워지고 저장하지 않습니다.
+// 서버: Firebase Realtime Database (익명 로그인). 대화는 30초 뒤 지워지고 저장하지 않습니다.
 window.NET = (() => {
 "use strict";
 const CFG = {
@@ -230,7 +230,7 @@ async function claimJubilee() {
 // ---------- 채팅 ----------
 function onChat(s) {
   const v = s.val(); if (!v || !v.m) return;
-  if (now() - (v.t || 0) > 120000) { s.ref.remove().catch(() => {}); return; }
+  if (now() - (v.t || 0) > 30000) { s.ref.remove().catch(() => {}); return; }
   if (v.p && !(v.u === uid || v.p === uid || (myPt() && v.p === myPt()))) return;
   const r = clean(v.m); const text = v.q ? v.m : r.text; if (!text) return;
   const m = { id: s.key, u: v.u, n: cleanName(v.n), m: text, t: v.t, p: !!v.p, at: Date.now() };
@@ -239,7 +239,7 @@ function onChat(s) {
   drawLog();
 }
 function pruneChat() {
-  if (!joined) return; const lim = now() - 120000;
+  if (!joined) return; const lim = now() - 30000;
   chat.forEach(m => { if (m.t && m.t < lim) room.child("chat/" + m.id).remove().catch(() => {}); });
   chat = chat.filter(m => !m.t || m.t >= lim); myChat = myChat.filter(id => chat.some(m => m.id === id)); drawLog();
 }
@@ -329,7 +329,7 @@ function renderBar() {
   const b = el("chatBar"); b.hidden = false;
   const hasP = !!(myPt() || partyIds().length); if (!hasP && chatTab === "party") chatTab = "all";
   const keep = $("chatIn") ? $("chatIn").value : "";
-  b.innerHTML = `<div class="ct"><button data-t="all" class="${chatTab === "all" ? "on" : ""}">전체</button>${hasP ? `<button data-t="party" class="${chatTab === "party" ? "on" : ""}">연합</button>` : ""}<span>${muted[uid] ? "방장이 채팅을 잠시 막았어요" : qonly ? "지금은 정해진 말만 보낼 수 있어요" : "욕설은 가려지고, 대화는 2분 뒤 사라져요"}</span><button class="x" id="chatX">닫기</button></div>
+  b.innerHTML = `<div class="ct"><button data-t="all" class="${chatTab === "all" ? "on" : ""}">전체</button>${hasP ? `<button data-t="party" class="${chatTab === "party" ? "on" : ""}">연합</button>` : ""}<span>${muted[uid] ? "방장이 채팅을 잠시 막았어요" : qonly ? "지금은 정해진 말만 보낼 수 있어요" : "욕설은 가려지고, 대화는 30초 뒤 사라져요"}</span><button class="x" id="chatX">닫기</button></div>
     <div class="qp">${QUICK.map(q => `<button>${esc(q)}</button>`).join("")}</div>
     ${qonly ? "" : `<form id="chatF"><input id="chatIn" maxlength="60" autocomplete="off" placeholder="하고 싶은 말 (60자)" value="${esc(keep)}"><button>보내기</button></form>`}`;
   b.querySelectorAll(".qp button").forEach(x => x.onclick = () => send(x.textContent, true));
@@ -348,7 +348,7 @@ function panel(prefill, refresh) {
       <div class="ncode"><input id="npC" maxlength="5" placeholder="방 코드 5글자" value="${esc(prefill || last)}" autocomplete="off"><button class="btn" id="npJ">들어가기</button></div>
       <button class="btn" id="npH">교회 방 ${HOME} 들어가기</button>
       <button class="btn g" id="npN">따로 새 방 만들기 (선생님·방장)</button>
-      <div class="help" style="margin-top:10px">· 방 코드를 아는 친구만 만나요.<br>· 이름은 게임 속 이름만 보여요. 진짜 이름이나 전화번호는 쓰지 않아요.<br>· 욕설은 자동으로 가려지고, 대화는 2분 뒤 사라져요(저장 안 함).<br>· 방장은 친구를 음소거하거나 내보낼 수 있어요.</div>
+      <div class="help" style="margin-top:10px">· 방 코드를 아는 친구만 만나요.<br>· 이름은 게임 속 이름만 보여요. 진짜 이름이나 전화번호는 쓰지 않아요.<br>· 욕설은 자동으로 가려지고, 대화는 30초 뒤 사라져요(저장 안 함).<br>· 방장은 친구를 음소거하거나 내보낼 수 있어요.</div>
       <button class="btn g" id="npR">랭킹 보기</button>
       <p id="npE" class="nerr"></p>`;
   } else {

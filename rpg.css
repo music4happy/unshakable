@@ -316,3 +316,10 @@ body.layedit #lpad button{pointer-events:none}
 /* 서버 선택 (가로 화면 정리) */
 .srvs .srv b{display:block;white-space:nowrap;padding-right:44px}
 @media (max-height:520px){.tmenu{width:min(640px,92vw);bottom:4%}.srvs{grid-template-columns:repeat(3,1fr)}.tsv{font-size:14px}}
+
+.tmenu .tsv,.tmenu .srvs,.tmenu .row{grid-column:1/-1}
+.srvs .srv b{padding-right:0;overflow:hidden;text-overflow:ellipsis}
+.srvs .srv i{top:auto;bottom:6px;right:6px}
+.srvs .srv small{padding-right:40px}
+.srvs .srv.off small{padding-right:0}
+@media (max-height:520px){.tmenu{grid-template-columns:1fr}.logo{top:4%}}

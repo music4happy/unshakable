@@ -232,9 +232,8 @@ function myChar() {
     <div class="bag"><div><div class="pv"><canvas id="bpv"></canvas></div><button class="btn y" id="lookB" style="font-size:18px;padding:10px">꾸미기</button></div>
     <div><div class="st2"><span>직업</span><b>${C.name}</b><span>레벨</span><b>Lv.${M.showLv()} (EXP ${M.showExp()}/${M.need(M.showLv())})${S.admin ? " <small>· 실제 Lv.999 (나만 보임)</small>" : ""}</b><span>HP</span><b>${Math.ceil(S.hp)}/${SS.hp}</b><span>신앙심</span><b>${Math.floor(S.fp)}/${SS.fp}</b>
       <span>공격</span><b>${SS.atk} <small>(신앙심 +${Math.round(M.fb() * 100)}%)</small></b><span>방어</span><b>${SS.def}</b><span>기술</span><b>${C.skill.name} (신앙심 ${C.skill.cost})</b>${C.skill2 ? `<span>기술2</span><b>${C.skill2.name} (Lv.${C.skill2.lv || 4}부터, 신앙심 ${C.skill2.cost})<br><small>${esc(C.skill2.desc)}</small></b>` : ""}<span>돈</span><b>세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0}</b><span>특성</span><b>${C.passive}</b></div>
-      </div></div>
-    <button class="btn g" id="bagB2">🎒 가방 열기</button>`, true);
-  $("cx").onclick = closeCard; $("bagB2").onclick = bag;
+      </div></div>`, true);
+  $("cx").onclick = closeCard;
   preview($("bpv"), () => ({ look: M.S.look, eq: M.S.eq, wtype: M.SS.wt }));
   $("lookB").onclick = () => looks(M.S.look, () => { hud(); myChar(); });
 }
@@ -350,7 +349,7 @@ function menu() {
 }
 function dead(lost) {
   card(`<div class="dead"><h2>쓰러졌어요</h2><div class="lossbox">이번 레벨에서 모은 경험치 ${lost}을(를) 잃었어요.<br><small>레벨(Lv.${M.showLv()})과 장비, 세겔은 그대로예요.</small></div>
-    <div class="verse">강하고 담대하라 두려워하지 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라<span class="r">여호수아 1장 9절</span></div>
+    <div class="verse">강하고 담대하라 두려워하지 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라<span class="r">여호수아 1장 9절 일부</span></div>
     <button class="btn y" id="rs">마지막 쉼터에서 다시 일어나기</button></div>`);
   $("rs").onclick = () => { show("ov", false); M.respawn(); };
 }
@@ -378,7 +377,7 @@ function map(fromTitle) {
   tb.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { mapPg = +b.dataset.pg; A.sfx("pop"); map(mapFromTitle); });
   let cover = $("mCover"); if (!cover) { cover = document.createElement("div"); cover.id = "mCover"; cover.className = "mcover"; $("mbox").append(cover); }
   cover.hidden = !(later || (mapPg === 1 && !cnOpen));
-  cover.innerHTML = mapPg === 2 ? "<b>🔒</b><p>이스라엘 왕국 지도</p><p class='mlast'>가나안의 마지막 정벌<br><b class='mq'>블레셋 가사 · 삼손의 마지막 싸움</b><br>\"이번만 나를 강하게 하사\"<br><small>(사사기 16장 28절)</small><br>을 이기면 열려요</p>" : mapPg === 3 ? "<b>🔒</b><p>포로와 귀환 지도</p><p class='mlast'>왕국의 마지막 정벌<br><b class='mq'>예루살렘 · 앗수르 군대를 물리침</b><br>\"이 밤에 여호와의 사자가 나와서<br>앗수르 진영에서 군사 십팔만 오천 명을 친지라\"<br><small>(열왕기하 19장 35절)</small><br>을 이기면 열려요</p>" : "<b>🔒</b><p>여리고 성을 무너뜨리면<br>가나안 지도가 열려요</p>";
+  cover.innerHTML = mapPg === 2 ? "<b>🔒</b><p>이스라엘 왕국 지도</p><p class='mlast'>가나안의 마지막 정벌<br><b class='mq'>블레셋 가사 · 삼손의 마지막 싸움</b><br>\"이번만 나를 강하게 하사\"<br><small>(사사기 16장 28절 일부)</small><br>을 이기면 열려요</p>" : mapPg === 3 ? "<b>🔒</b><p>포로와 귀환 지도</p><p class='mlast'>왕국의 마지막 정벌<br><b class='mq'>예루살렘 · 앗수르 군대를 물리침</b><br>\"이 밤에 여호와의 사자가 나와서<br>앗수르 진영에서 군사 십팔만 오천 명을 친지라\"<br><small>(열왕기하 19장 35절 일부)</small><br>을 이기면 열려요</p>" : "<b>🔒</b><p>여리고 성을 무너뜨리면<br>가나안 지도가 열려요</p>";
   const svg = $("msvg"); let lines = "";
   [1, 2, 3].forEach(ch => { const ns = R.NODES.filter(n => n.ch === ch); const all = R.NODES; 
     for (let i = 0; i < all.length - 1; i++) { const a = all[i], b = all[i + 1]; const open = M.unlocked(b.id); lines += `<line x1="${a.x * 1000}" y1="${a.y * 1000}" x2="${b.x * 1000}" y2="${b.y * 1000}" stroke="${open ? "#fff3c4" : "rgba(60,40,20,.55)"}" stroke-width="${open ? 6 : 4}" stroke-dasharray="${open ? "14 10" : "6 10"}" stroke-linecap="round"/>`; } });

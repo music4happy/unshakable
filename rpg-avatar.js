@@ -1,12 +1,12 @@
 // ===== 키움월드 캐릭터 그리기: 꾸미기 + 장비가 보이는 인형 방식 =====
 window.AV = (() => {
 "use strict";
-const SKIN = ["#ffe3c8", "#f8d0a8", "#eab48a", "#cc915f", "#9c6642"];
-const HAIRC = ["#2a1d18", "#4a3426", "#7a4a2a", "#a86b3c", "#d9b26a", "#e8e4dc", "#7b2f2f"];
-const OUTFIT = ["#efe4c8", "#5b8fd6", "#d95a4e", "#3fa36b", "#8a5cc7", "#e2a33b", "#3c4a6b", "#d4708f"];
-const HAIRN = ["짧은 머리", "곱슬머리", "긴 머리", "묶은 머리", "땋은 머리", "두건"];
-const EYEN = ["동그란 눈", "웃는 눈", "용감한 눈"];
-const BEARDN = ["수염 없음", "짧은 수염", "긴 수염"];
+const SKIN = ["#ffe3c8", "#f8d0a8", "#eab48a", "#cc915f", "#9c6642", "#fff0e0", "#f3c9a0", "#deaa7c", "#b8804f", "#7d4f31"];
+const HAIRC = ["#2a1d18", "#4a3426", "#7a4a2a", "#a86b3c", "#d9b26a", "#e8e4dc", "#7b2f2f", "#111111", "#5c4033", "#b5651d", "#f0d58c", "#9e9e9e", "#a0522d", "#3b2f5c"];
+const OUTFIT = ["#efe4c8", "#5b8fd6", "#d95a4e", "#3fa36b", "#8a5cc7", "#e2a33b", "#3c4a6b", "#d4708f", "#ffffff", "#2fa4a8", "#8b5a2b", "#c0392b", "#6b8e23", "#f4d03f", "#1f2a44", "#a3a3a3"];
+const HAIRN = ["짧은 머리", "곱슬머리", "긴 머리", "묶은 머리", "땋은 머리", "두건", "머리띠 짧은 머리", "머리띠 곱슬머리", "머리띠 긴 머리", "머리띠 묶은 머리", "머리띠 땋은 머리", "띠 두른 두건"];
+const EYEN = ["동그란 눈", "웃는 눈", "용감한 눈", "발그레 동그란 눈", "발그레 웃는 눈", "발그레 용감한 눈"];
+const BEARDN = ["수염 없음", "짧은 수염", "긴 수염", "콧수염", "짧은 수염+콧수염", "긴 수염+콧수염"];
 const IM = {};
 const img = n => { if (!IM[n]) { const i = new Image(); i.src = `img/${n}.png`; IM[n] = i; } return IM[n]; };
 const OL = "#2b2140";
@@ -23,7 +23,8 @@ const WI = {
 const ANG = a => a; // 각도(라디안): 0 = 앞쪽, -PI/2 = 위
 // o = {look, eq, wtype, pose, t, atk(0~1, 없으면 -1), s, dir, hurt, alpha}
 function draw(c, x, y, o = {}) {
-  const L = o.look || {}, eq = o.eq || {}, s = o.s || 1, dir = o.dir || 1, t = o.t || 0, pose = o.pose || "idle";
+  const L0 = o.look || {}, xHair = (L0.hair || 0) >= 6, xEye = (L0.eye || 0) >= 3, xBeard = (L0.beard || 0) >= 3;
+  const L = Object.assign({}, L0, { hair: (L0.hair || 0) % 6, eye: (L0.eye || 0) % 3, beard: (L0.beard || 0) % 3 }), eq = o.eq || {}, s = o.s || 1, dir = o.dir || 1, t = o.t || 0, pose = o.pose || "idle";
   const skin = SKIN[L.skin || 0], skinD = shade(skin, -0.16), hairC = HAIRC[L.hairC || 0];
   const cloth0 = OUTFIT[L.outfit != null ? L.outfit : 1], acc = OUTFIT[L.accent != null ? L.accent : 5];
   const robe = eq.body === "linen" || eq.body === "ephod" ? "#f8f4ea" : eq.body === "purple" ? "#6c3fb0" : cloth0;
@@ -129,6 +130,10 @@ function draw(c, x, y, o = {}) {
     if (hs === 4) { for (let k = 0; k < 3; k++) { c.beginPath(); c.ellipse(hx - 19, hy + 18 + k * 11, 5.5, 7, 0, 0, 7); fo(c, hairC, 2); } rr(c, hx - 23, hy + 48, 8, 5, 2); fo(c, acc, 1.6); }
     if (hs === 2) { c.beginPath(); c.moveTo(hx - 16, hy - 2); c.quadraticCurveTo(hx - 20, hy + 20, hx - 15, hy + 30); c.lineTo(hx - 10, hy + 8); c.closePath(); fo(c, hairC, 2); }
   }
+  // 추가 꾸미기: 머리띠 · 발그레 볼 · 콧수염
+  if (xHair) { c.save(); c.strokeStyle = OL; c.lineWidth = 8; c.lineCap = "round"; c.beginPath(); c.arc(hx - 1, hy - 1, HR - 2, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); c.strokeStyle = acc; c.lineWidth = 5; c.stroke(); c.restore(); }
+  if (xEye) { c.save(); c.fillStyle = "rgba(255,110,130,.38)"; c.beginPath(); c.ellipse(hx + 21, hy + 7, 5, 3, 0, 0, 7); c.ellipse(hx + 1, hy + 7, 5, 3, 0, 0, 7); c.fill(); c.restore(); }
+  if (xBeard) { c.beginPath(); c.moveTo(hx + 3, hy + 12); c.quadraticCurveTo(hx + 12, hy + 6, hx + 21, hy + 12); c.quadraticCurveTo(hx + 12, hy + 10, hx + 3, hy + 12); c.closePath(); fo(c, hairC, 1.6); }
   // 머리 장비
   if (eq.head === "lcap") { c.beginPath(); c.ellipse(hx, hy - 17, 30, 15, 0, Math.PI, Math.PI * 2); c.lineTo(hx + 29, hy - 12); c.quadraticCurveTo(hx, hy - 5, hx - 29, hy - 12); c.closePath(); fo(c, "#9a5a2a", 2.4); c.strokeStyle = "#6b3a17"; c.lineWidth = 2; c.beginPath(); c.moveTo(hx - 26, hy - 18); c.quadraticCurveTo(hx, hy - 30, hx + 26, hy - 20); c.stroke(); }
   if (eq.head === "ihelm" || eq.head === "shelm") { const sh = eq.head === "shelm", h1 = sh ? "#f6cf3a" : "#9aa3ad", h2 = sh ? "#c79a14" : "#6c757f";

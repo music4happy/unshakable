@@ -132,8 +132,10 @@ function travel(id) { if (!unlocked(id)) return false; const n = NODE(id); enter
 // ---------- 몬스터 ----------
 function mkMob(k, lv, x, y) {
   const d = R.MOBS[k], L = lv - 1;
-  const hp = Math.round(d.fixed ? d.hp : d.hp * (1 + 0.25 * L) * 1.5);
-  const m = { id: Math.random().toString(36).slice(2, 8), k, d, lv, x, y: y != null ? y : G, vx: 0, vy: 0, hp, max: hp, atk: d.fixed ? d.atk : d.atk * (1 + 0.2 * L) * 1.25, df: d.def + lv * 0.6, dir: Math.random() < 0.5 ? -1 : 1,
+  // 연합 인원이 많을수록 몹이 강해져요 (같은 지역 연합원 1명당 체력 +45%, 공격 +10%)
+  const pn = window.NET && NET.mobScale ? NET.mobScale() : 1, hpX = 1 + 0.45 * (pn - 1), atX = 1 + 0.1 * (pn - 1);
+  const hp = Math.round((d.fixed ? d.hp : d.hp * (1 + 0.25 * L) * 1.5) * hpX);
+  const m = { id: Math.random().toString(36).slice(2, 8), k, d, lv, x, y: y != null ? y : G, vx: 0, vy: 0, hp, max: hp, atk: (d.fixed ? d.atk : d.atk * (1 + 0.2 * L) * 1.25) * atX, df: d.def + lv * 0.6, dir: Math.random() < 0.5 ? -1 : 1,
     t: Math.random() * 9, h: d.h, w: d.h * 0.9, flash: 0, stun: 0, kbv: 0, hitCd: 0, act: 0, actT: 0, dead: false, fade: 0, by: 0, cd: rnd(1, 3), ground: true };
   if (d.move === "fly") { m.by = G - (d.swoop ? rnd(170, 230) : rnd(30, 100)); m.y = m.by; }
   if (k === "grumble") { m.by = G - 60 - rnd(0, 160); m.y = m.by; }
@@ -463,7 +465,7 @@ function skill(n) {
     case "samson": A && A.sfx("quake"); quake(14); parts.push({ ty: "ring", x: P.x, y: P.y - 20, life: 0.7, max: 0.7, col: "#e8c27a", big: 1 });
       mobs.forEach(m => { if (!m.dead && Math.abs(m.x - P.x) < 320) { dmgMob(m, 2.0, { dir: Math.sign(m.x - P.x) || 1, kb: 1.8 }); if (m !== boss) m.stun = 1.5; } }); break;
     case "victory": P.buffA = 10; A && A.jingle("level"); parts.push({ ty: "ring", x: P.x, y: P.y - 60, life: 0.8, max: 0.8, col: "#ffb347", big: 1 });
-      { const nn = window.NET ? NET.support("buffA", 1) : 0; toast(`"다윗이 어디로 가든지 여호와께서 이기게 하셨더라" (사무엘하 8장 14절) · 공격 +30%${nn ? ` · 친구 ${nn}명도` : ""}`); } break;
+      { const nn = window.NET ? NET.support("buffA", 1) : 0; toast(`"다윗이 어디로 가든지 여호와께서 이기게 하셨더라" (사무엘하 8장 14절 일부) · 공격 +30%${nn ? ` · 친구 ${nn}명도` : ""}`); } break;
     case "wall": A && A.sfx("block"); quake(6); parts.push({ ty: "ring", x: P.x, y: P.y - 60, life: 0.8, max: 0.8, col: "#d8d0c0", big: 1 }); P.buffD = 8;
       mobs.forEach(m => { if (!m.dead && Math.abs(m.x - P.x) < 400) { dmgMob(m, 0.8, { dir: Math.sign(m.x - P.x) || 1, kb: 3 }); if (m !== boss) m.stun = 2; } }); if (window.NET) NET.support("buffD", 1); break;
     case "hands": P.buffA = 10; A && A.sfx("pray"); if (boss && Z.hill) hands = 1; parts.push({ ty: "beam", x: P.x, y: P.y, life: 1, max: 1 });

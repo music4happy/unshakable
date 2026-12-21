@@ -65,7 +65,7 @@ const partyIds = () => Object.keys(members).filter(u => u !== uid && sameParty(u
 function zoneKey() { const g = M(); return g && g.node ? g.node.id + "_" + g.zi : null; }
 function genCode() { let c = ""; for (let i = 0; i < 5; i++) c += CODE_CH[Math.floor(Math.random() * CODE_CH.length)]; return c; }
 function lookStr() { const g = M(); return JSON.stringify({ l: g.S.look, e: g.S.eq, w: g.SS.wt, c: g.S.cls }); }
-function memData() { const g = M(); const d = { n: g.S.admin ? "주빌리" : cleanName(g.S.name), z: zoneKey() || "-", lv: g.showLv ? g.showLv() : g.S.lv, lk: lookStr(), h: Math.round(100 * g.S.hp / g.SS.hp), pt: myPt(), pg: g.progress ? g.progress() : 0, t: TS() }; const k = getPw(SRVROOM()); if (k && code === HOME) d.k = k; return d; }
+function memData() { const g = M(); const d = { n: g.S.admin ? "주빌리" : cleanName(g.S.name), z: zoneKey() || "-", lv: g.showLv ? g.showLv() : g.S.lv, lk: lookStr(), h: Math.round(100 * g.S.hp / g.SS.hp), pt: myPt(), pg: g.reach ? g.reach() : 0, t: TS() }; const k = getPw(SRVROOM()); if (k && code === HOME) d.k = k; return d; }
 // ---------- 서버 비밀번호 ----------
 const SRVROOM = () => HOME;
 const pwKey = room => "unshakable-pw@" + room;
@@ -87,12 +87,12 @@ async function setSrvPw(pw) {
 function partyCap() {
   if (!joined) return null; const ids = partyIds(); if (!ids.length) return null;
   const vals = ids.map(u => members[u] && members[u].pg).filter(v => typeof v === "number"); if (!vals.length) return null;
-  const own = M().progress ? M().progress() : 999; return Math.min(own, ...vals);
+  const own = M().reach ? M().reach() : 999; return Math.min(own, ...vals);
 }
 let lastCap = null;
 setInterval(() => {
   if (!joined || !M() || !M().S) return; const cap = partyCap();
-  if (cap !== lastCap) { const was = lastCap; lastCap = cap; const own = M().progress();
+  if (cap !== lastCap) { const was = lastCap; lastCap = cap; const own = M().reach();
     if (cap != null && cap < own) { const nd = window.RPG.NODES[cap]; U().banner("연합 진도 맞추기", `가장 늦게 시작한 친구에 맞춰 '${nd.name}'까지만 갈 수 있어요. 함께 깨면 다시 열려요!`); }
     else if (cap == null && was != null) U().toast("연합이 끝나서 내 진도대로 다시 열렸어요."); }
 }, 1500);

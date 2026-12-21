@@ -92,7 +92,7 @@ function ownUnlocked(id) {
   return !!S.clear[R.NODES[i - 1].id];
 }
 // 내가 갈 수 있는 가장 먼 곳 (번호)
-function progress() { let p = 0; R.NODES.forEach((n, i) => { if (ownUnlocked(n.id)) p = i; }); return p; }
+function reach() { let p = 0; R.NODES.forEach((n, i) => { if (ownUnlocked(n.id)) p = i; }); return p; }
 // 연합 중이면 가장 늦은 친구의 진도까지만 열려요 (함께하는 재미)
 function unlocked(id) {
   if (!ownUnlocked(id)) return false;
@@ -1172,7 +1172,7 @@ function newGame(o) {
 function cont() { S = load(); if (!S) return false; if (!S.eq.weapon) S.eq.weapon = CLS().start.weapon; recalc(); if (S.hp <= 0) S.hp = SS.hp; return true; }
 
 return {
-  boot, sim, enter, travel, ownUnlocked, progress, get slot() { return SLOT; }, cheat, cheatClear, cheatLv, partyDone, cost, afford, owned, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
+  boot, sim, enter, travel, ownUnlocked, reach, get slot() { return SLOT; }, cheat, cheatClear, cheatLv, partyDone, cost, afford, owned, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
   get S() { return S; }, get SS() { return SS; }, get P() { return P; }, get node() { return node; }, get zi() { return zi; }, get mode() { return mode; }, set mode(v) { mode = v; },
   get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename, showLv, showExp, setServer, get server() { return SRV; }
 };

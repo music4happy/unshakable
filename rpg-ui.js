@@ -201,18 +201,15 @@ function bag() {
     const S = M.S, SS = M.SS, C = M.CLS();
     const slots = [["weapon", "무기"], ["shield", "방패"], ["body", "옷·갑옷"], ["head", "머리"], ["feet", "신발"], ["acc", "장신구"]];
     const inv = Object.keys(S.inv).filter(id => R.ITEMS[id]);
-    card(`<button class="x" id="cx">✕</button><h2>가방</h2>
-      <div class="bag"><div><div class="pv"><canvas id="bpv"></canvas></div><button class="btn y" id="lookB" style="font-size:18px;padding:10px">꾸미기</button></div>
-      <div><div class="st2"><span>직업</span><b>${C.name}</b><span>레벨</span><b>Lv.${M.showLv()} (EXP ${M.showExp()}/${M.need(M.showLv())})${S.admin ? " <small>· 실제 Lv.999 (나만 보임)</small>" : ""}</b><span>HP</span><b>${Math.ceil(S.hp)}/${SS.hp}</b><span>신앙심</span><b>${Math.floor(S.fp)}/${SS.fp}</b>
-      <span>공격</span><b>${SS.atk} <small>(신앙심 +${Math.round(M.fb() * 100)}%)</small></b><span>방어</span><b>${SS.def}</b><span>기술</span><b>${C.skill.name} (신앙심 ${C.skill.cost})</b>${C.skill2 ? `<span>기술2</span><b>${C.skill2.name} (Lv.${C.skill2.lv || 4}부터, 신앙심 ${C.skill2.cost})<br><small>${esc(C.skill2.desc)}</small></b>` : ""}<span>돈</span><b>세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0} <button class="mini" id="exB">환전</button></b><span>특성</span><b>${C.passive}</b></div>
-      <div class="slots">${slots.map(([k, n]) => S.eq[k] ? `<button class="slot on" data-un="${k}" title="${esc(R.ITEMS[S.eq[k]].name)}"><img src="img/e_${S.eq[k]}.png" alt="${esc(R.ITEMS[S.eq[k]].name)}"></button>` : `<div class="slot">${n}</div>`).join("")}</div>
+    card(`<button class="x" id="cx">✕</button><h2>가방 <small style="font-size:15px">세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0} <button class="mini" id="exB">환전</button></small></h2>
+      <div class="ilist">${inv.length ? inv.map(id => { const it = R.ITEMS[id], food = it.slot === "food", can = M.canUse(id);
+        return `<div class="it ${!food && !can ? "no" : ""}"><img src="img/e_${id}.png" alt=""><div><b>${esc(it.name)}</b> ×${S.inv[id]}<small>${statTxt(it)}</small>${food ? "" : `<small>${reqTxt(id)}</small>`}</div><div class="itb">${food ? `<button data-eat="${id}">먹기</button>` : `<button data-eq="${id}" ${can ? "" : "disabled"}>입기</button>`}${qbFix(S).includes(id) ? "" : `<button class="qput" data-qb="${id}">빠른 칸에 놓기</button>`}</div></div>`; }).join("") : `<p class="small">가방이 비어 있어요.</p>`}</div>
+      <h3 class="cth" style="margin-top:12px">입은 장비</h3><div class="slots">${slots.map(([k, n]) => S.eq[k] ? `<button class="slot on" data-un="${k}" title="${esc(R.ITEMS[S.eq[k]].name)}"><img src="img/e_${S.eq[k]}.png" alt="${esc(R.ITEMS[S.eq[k]].name)}"></button>` : `<div class="slot">${n}</div>`).join("")}</div>
       <p class="small" style="margin:0 0 6px">입은 장비를 누르면 벗어요 (무기는 바꾸기만 가능).</p>
       <div class="qbedit"><b>빠른 칸</b>${qbFix(S).map((id, i) => id && R.ITEMS[id] ? `<button data-qx="${i}" title="빼기"><img src="img/e_${id}.png" alt=""><i>✕</i></button>` : `<span>${i + 1}</span>`).join("")}</div>
-      <div class="ilist">${inv.length ? inv.map(id => { const it = R.ITEMS[id], food = it.slot === "food", can = M.canUse(id);
-        return `<div class="it ${!food && !can ? "no" : ""}"><img src="img/e_${id}.png" alt=""><div><b>${esc(it.name)}</b> ×${S.inv[id]}<small>${statTxt(it)}</small>${food ? "" : `<small>${reqTxt(id)}</small>`}</div><div class="itb">${food ? `<button data-eat="${id}">먹기</button>` : `<button data-eq="${id}" ${can ? "" : "disabled"}>입기</button>`}${qbFix(S).includes(id) ? "" : `<button class="qput" data-qb="${id}">빠른 칸에 놓기</button>`}</div></div>`; }).join("") : `<p class="small">가방이 비어 있어요.</p>`}</div></div></div>`, true);
-    $("cx").onclick = closeCard;
-    preview($("bpv"), () => ({ look: M.S.look, eq: M.S.eq, wtype: M.SS.wt }));
-    $("lookB").onclick = () => looks(M.S.look, () => { hud(); bag(); });
+      
+      <button class="btn g" id="myB">👤 마이캐릭터 (능력치·꾸미기)</button>`, true);
+    $("cx").onclick = closeCard; $("myB").onclick = myChar;
     $("exB").onclick = () => exchange(bag);
     $("cd").querySelectorAll("[data-eat]").forEach(b => b.onclick = () => { M.eat(b.dataset.eat); render(); });
     $("cd").querySelectorAll("[data-qb]").forEach(b => b.onclick = () => { qbPut(b.dataset.qb); render(); });
@@ -221,6 +218,21 @@ function bag() {
     $("cd").querySelectorAll("[data-un]").forEach(b => b.onclick = () => { if (!M.unequip(b.dataset.un)) toast("무기는 다른 무기로 바꿀 수만 있어요"); render(); });
   };
   render();
+}
+// 마이캐릭터: 이력서(능력치)와 꾸미기
+function myChar() {
+  A.sfx("pop");
+  const S = M.S, SS = M.SS, C = M.CLS();
+  card(`<button class="x" id="cx">✕</button><h2>마이캐릭터</h2>
+    <div class="bag"><div><div class="pv"><canvas id="bpv"></canvas></div><button class="btn y" id="lookB" style="font-size:18px;padding:10px">꾸미기</button></div>
+    <div><div class="st2"><span>직업</span><b>${C.name}</b><span>레벨</span><b>Lv.${M.showLv()} (EXP ${M.showExp()}/${M.need(M.showLv())})${S.admin ? " <small>· 실제 Lv.999 (나만 보임)</small>" : ""}</b><span>HP</span><b>${Math.ceil(S.hp)}/${SS.hp}</b><span>신앙심</span><b>${Math.floor(S.fp)}/${SS.fp}</b>
+      <span>공격</span><b>${SS.atk} <small>(신앙심 +${Math.round(M.fb() * 100)}%)</small></b><span>방어</span><b>${SS.def}</b><span>기술</span><b>${C.skill.name} (신앙심 ${C.skill.cost})</b>${C.skill2 ? `<span>기술2</span><b>${C.skill2.name} (Lv.${C.skill2.lv || 4}부터, 신앙심 ${C.skill2.cost})<br><small>${esc(C.skill2.desc)}</small></b>` : ""}<span>돈</span><b>세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0} <button class="mini" id="exB">환전</button></b><span>특성</span><b>${C.passive}</b></div>
+      </div></div>
+    <button class="btn g" id="bagB2">🎒 가방 열기</button>`, true);
+  $("cx").onclick = closeCard; $("bagB2").onclick = bag;
+  preview($("bpv"), () => ({ look: M.S.look, eq: M.S.eq, wtype: M.SS.wt }));
+  $("lookB").onclick = () => looks(M.S.look, () => { hud(); myChar(); });
+  const ex = $("exB"); if (ex) ex.onclick = () => exchange(myChar);
 }
 // 환전하기: 세겔 500 = 은화 1, 세겔 1000 = 금화 1 (금화 1 = 은화 2)
 const EXR = [
@@ -391,7 +403,7 @@ function info() {
   else if (here) btnH = `<button id="goB">돌아가기</button>`;
   else btnH = `<button id="goB">여기로 이동</button>`;
   $("minfo").innerHTML = `<div><h4>${esc(n.name)}<small>${esc(ch.name)}${n.kind === "town" ? " · 마을" : n.kind === "field" ? " · 사냥터" : ""}${n.rec ? ` · 추천 Lv.${n.rec}` : ""}</small></h4>
-    <p>${n.kind === "locked" ? "요단을 건너 약속의 땅으로! 이 장은 곧 열려요." : un ? esc(n.desc || "") : "앞 지역의 퀘스트를 모두 마치면 열려요."}</p>
+    <p>${n.kind === "locked" ? "요단을 건너 약속의 땅으로! 이 장은 곧 열려요." : un ? esc(n.desc || "") : M.ownUnlocked && M.ownUnlocked(n.id) ? "연합 친구가 아직 여기까지 오지 않았어요. 앞 지역을 함께 깨면 열려요!" : "앞 지역의 퀘스트를 모두 마치면 열려요."}</p>
     ${n.sermon && un ? `<p class="v">대림절 말씀: ${esc(n.sermon)}</p>` : ""}
     ${n.ref && un ? `<p class="v">"${esc(n.ref.t)}" (${esc(n.ref.r)})</p>` : ""}
     ${qs.length && un ? `<p class="v">퀘스트 ${done}/${qs.length}${S.clear[n.id] ? " · 클리어!" : ""}</p>` : ""}</div>${btnH}`;
@@ -432,17 +444,34 @@ function title(back) {
 function titleMenu() {
   const m = $("tmenu"); show("tmenu");
   const SV = R.SERVERS || [{ id: "", name: "언쉐이커블", sub: "", open: 1 }];
-  const saveOf = id => { try { const s = JSON.parse(localStorage.getItem("unshakable-rpg-v1" + (id ? "@" + id : "")) || "null"); return s && s.cls ? s : null; } catch (e) { return null; } };
+  const saveOf = (id, slot) => { try { const s = JSON.parse(localStorage.getItem("unshakable-rpg-v1" + (id ? "@" + id : "") + (slot === 2 ? "#2" : "")) || "null"); return s && s.cls ? s : null; } catch (e) { return null; } };
+  const lvOf = sv => sv ? (sv.admin ? (sv.vlv || 1) : sv.lv) : 0;
+  // 1) 서버 비밀번호
+  const askPw = s => {
+    m.innerHTML = `<div class="tsv">${esc(s.name)} 비밀번호</div><div class="pwbox"><input id="pwI" type="password" inputmode="text" maxlength="20" placeholder="비밀번호" autocomplete="off"><button id="pwOk">들어가기</button></div><p class="pwmsg" id="pwM">선생님께 받은 서버 비밀번호를 넣어 주세요.</p><div class="row"><button id="pwBk">◀ 서버 고르기</button></div>`;
+    const go = async () => { const v = $("pwI").value; $("pwM").textContent = "확인하는 중…"; const ok = window.NET ? await NET.checkPw(s, v).catch(() => false) : true; if (ok) { A.sfx("buy"); pickSlot(s); } else { A.sfx("no"); $("pwM").textContent = "비밀번호가 틀렸어요. 다시 넣어 주세요."; } };
+    $("pwOk").onclick = go; $("pwI").onkeydown = e => { if (e.key === "Enter") go(); }; $("pwBk").onclick = titleMenu; setTimeout(() => $("pwI") && $("pwI").focus(), 50);
+  };
+  // 2) 캐릭터 2개 중 고르기
+  const pickSlot = s => {
+    m.innerHTML = `<div class="tsv">${esc(s.name)} · 키울 캐릭터를 골라요</div><div class="slots2">${[1, 2].map(k => { const sv = saveOf(s.id, k); return `<button class="srv" data-k="${k}"><b>캐릭터 ${k}</b><small>${sv ? `Lv.${lvOf(sv)} ${esc(sv.name)}` : "새로 만들기"}</small></button>`; }).join("")}</div><div class="row"><button id="slBk">◀ 서버 고르기</button></div>`;
+    $("slBk").onclick = titleMenu;
+    m.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+      const k = +b.dataset.k; A.sfx("buy");
+      M.setServer(s.id, k); if (window.NET) { NET.useServer(s); NET.together(); }
+      const sv = M.load();
+      if (sv) { M.cont(); show("title", false); show("app"); M.resize(); M.enter(M.S.node, M.S.zone, M.S.x || null); }
+      else { toast(`캐릭터 ${k}: Lv.1부터 새로 시작해요!`); prologue(); }
+    });
+  };
   m.innerHTML = `<div class="tsv">서버를 골라 주세요</div><div class="srvs">${SV.map(s => { const sv = s.open && saveOf(s.id); const lv = sv ? (sv.admin ? (sv.vlv || 1) : sv.lv) : 0;
-      return `<button class="srv${s.open ? "" : " off"}" data-s="${s.id}" ${s.open ? "" : "disabled"}><b>${esc(s.name)}</b><small>${s.open ? (sv ? `Lv.${lv} ${esc(sv.name)}` : esc(s.sub || "새로 시작")) : "오픈 준비중"}</small>${s.open ? '<i>OPEN</i>' : ""}</button>`; }).join("")}</div>
+      const sv2 = s.open && saveOf(s.id, 2);
+      return `<button class="srv${s.open ? "" : " off"}" data-s="${s.id}" ${s.open ? "" : "disabled"}><b>${esc(s.name)}</b><small>${s.open ? (sv || sv2 ? [sv, sv2].filter(Boolean).map(x => `Lv.${lvOf(x)} ${esc(x.name)}`).join(" · ") : esc(s.sub || "새로 시작")) : "오픈 준비중"}</small>${s.open ? '<i>OPEN</i>' : ""}</button>`; }).join("")}</div>
     <div class="row"><button id="t3">소리 ${opt.music ? "켜짐" : "꺼짐"}</button></div>`;
   m.onclick = e => e.stopPropagation();
   m.querySelectorAll(".srv:not(.off)").forEach(b => b.onclick = () => {
-    const s = SV.find(x => x.id === b.dataset.s); A.sfx("buy");
-    M.setServer(s.id); if (window.NET) { NET.useServer(s); NET.together(); }
-    const sv = M.load();
-    if (sv) { M.cont(); show("title", false); show("app"); M.resize(); M.enter(M.S.node, M.S.zone, M.S.x || null); }
-    else { toast(`${s.name}에서는 Lv.1부터 새로 시작해요!`); prologue(); }
+    const s = SV.find(x => x.id === b.dataset.s); A.sfx("pop");
+    if (window.NET && s.room && !NET.hasPw(s)) askPw(s); else pickSlot(s);
   });
   $("t3").onclick = () => { opt.music = opt.sfx = !opt.music; saveOpt(); if (opt.music) A.play("title"); titleMenu(); };
 }
@@ -535,6 +564,7 @@ function bindPads() {
   });
   $("mapB").onclick = () => { if (M.mode === "play") map(); };
   $("bagB").onclick = () => { if (M.mode === "play") bag(); };
+  $("myC").onclick = () => { if (M.mode === "play") myChar(); };
   $("eatB").onclick = () => { if (M.mode === "play") M.eat(); };
   $("menuB").onclick = () => { if (M.mode === "play") menu(); };
   document.addEventListener("visibilitychange", () => { if (document.hidden) M.save(); });

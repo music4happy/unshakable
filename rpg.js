@@ -15,7 +15,8 @@ function fresh() {
 }
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.cls) { if (s.eq && s.eq.acc === "sandals" && !s.eq.feet) { s.eq.feet = "sandals"; delete s.eq.acc; } return Object.assign(fresh(), s); } } catch (e) {} return null; }
 function save() { if (!S || !S.cls) return; if (node && node.arena) return; if (P && Z) { S.x = Math.round(P.x); } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-function setServer(id) { SRV = id || ""; KEY = "unshakable-rpg-v1" + (SRV ? "@" + SRV : ""); try { localStorage.setItem("unshakable-server", SRV); } catch (e) {} }
+let SLOT = 1;
+function setServer(id, slot) { SRV = id || ""; SLOT = slot === 2 ? 2 : 1; KEY = "unshakable-rpg-v1" + (SRV ? "@" + SRV : "") + (SLOT === 2 ? "#2" : ""); try { localStorage.setItem("unshakable-server", SRV); } catch (e) {} }
 function wipe() { try { localStorage.removeItem(KEY); } catch (e) {} S = null; }
 
 // ---------- 능력치 ----------
@@ -84,10 +85,20 @@ const NODE = id => R.NODES.find(n => n.id === id);
 const nq = () => (node && node.quests) || [];
 const qs = id => S.q[id] || 0;
 function curQ() { return nq().find(q => qs(q.id) < 3); }
-function unlocked(id) {
+// 내 진도로 열린 곳
+function ownUnlocked(id) {
   const i = R.NODES.findIndex(n => n.id === id), n = R.NODES[i];
   if (!n || n.kind === "locked") return false; if (i === 0) return true;
   return !!S.clear[R.NODES[i - 1].id];
+}
+// 내가 갈 수 있는 가장 먼 곳 (번호)
+function progress() { let p = 0; R.NODES.forEach((n, i) => { if (ownUnlocked(n.id)) p = i; }); return p; }
+// 연합 중이면 가장 늦은 친구의 진도까지만 열려요 (함께하는 재미)
+function unlocked(id) {
+  if (!ownUnlocked(id)) return false;
+  const cap = window.NET && NET.partyCap ? NET.partyCap() : null;
+  if (cap == null) return true;
+  return R.NODES.findIndex(n => n.id === id) <= cap;
 }
 function enter(id, zone = 0, x = null, opt = {}) {
   node = id && typeof id === "object" ? id : (NODE(id) || R.NODES[0]); zi = clamp(zone, 0, node.zones.length - 1); Z = node.zones[zi];
@@ -1158,7 +1169,7 @@ function newGame(o) {
 function cont() { S = load(); if (!S) return false; if (!S.eq.weapon) S.eq.weapon = CLS().start.weapon; recalc(); if (S.hp <= 0) S.hp = SS.hp; return true; }
 
 return {
-  boot, sim, enter, travel, cheat, cheatClear, cheatLv, partyDone, cost, afford, owned, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
+  boot, sim, enter, travel, ownUnlocked, progress, get slot() { return SLOT; }, cheat, cheatClear, cheatLv, partyDone, cost, afford, owned, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
   get S() { return S; }, get SS() { return SS; }, get P() { return P; }, get node() { return node; }, get zi() { return zi; }, get mode() { return mode; }, set mode(v) { mode = v; },
   get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename, showLv, showExp, setServer, get server() { return SRV; }
 };

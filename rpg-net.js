@@ -65,7 +65,37 @@ const partyIds = () => Object.keys(members).filter(u => u !== uid && sameParty(u
 function zoneKey() { const g = M(); return g && g.node ? g.node.id + "_" + g.zi : null; }
 function genCode() { let c = ""; for (let i = 0; i < 5; i++) c += CODE_CH[Math.floor(Math.random() * CODE_CH.length)]; return c; }
 function lookStr() { const g = M(); return JSON.stringify({ l: g.S.look, e: g.S.eq, w: g.SS.wt, c: g.S.cls }); }
-function memData() { const g = M(); return { n: g.S.admin ? "주빌리" : cleanName(g.S.name), z: zoneKey() || "-", lv: g.showLv ? g.showLv() : g.S.lv, lk: lookStr(), h: Math.round(100 * g.S.hp / g.SS.hp), pt: myPt(), t: TS() }; }
+function memData() { const g = M(); const d = { n: g.S.admin ? "주빌리" : cleanName(g.S.name), z: zoneKey() || "-", lv: g.showLv ? g.showLv() : g.S.lv, lk: lookStr(), h: Math.round(100 * g.S.hp / g.SS.hp), pt: myPt(), pg: g.progress ? g.progress() : 0, t: TS() }; const k = getPw(SRVROOM()); if (k && code === HOME) d.k = k; return d; }
+// ---------- 서버 비밀번호 ----------
+const SRVROOM = () => HOME;
+const pwKey = room => "unshakable-pw@" + room;
+function getPw(room) { try { return localStorage.getItem(pwKey(room)) || ""; } catch (e) { return ""; } }
+function hasPw(s) { return !!getPw(s.room); }
+async function checkPw(s, pw) {
+  pw = String(pw || "").trim(); if (!pw) return false;
+  await init();
+  try { await db.ref("pwchk/" + s.room + "/" + uid).set(pw); try { localStorage.setItem(pwKey(s.room), pw); } catch (e) {} return true; }
+  catch (e) { return false; }
+}
+async function setSrvPw(pw) {
+  pw = String(pw || "").trim(); if (pw.length < 2 || pw.length > 20) { U().toast("비밀번호는 2~20글자로 해 주세요."); return false; }
+  await init();
+  try { await db.ref("srvpw/" + HOME).set(pw); try { localStorage.setItem(pwKey(HOME), pw); } catch (e) {} if (joined && code === HOME) await room.child("members/" + uid + "/k").set(pw); U().toast("서버 비밀번호를 바꿨어요. 친구들에게 새 비밀번호를 알려 주세요."); return true; }
+  catch (e) { U().toast("비밀번호를 바꿀 수 없어요 (주빌리만 바꿀 수 있어요)."); return false; }
+}
+// ---------- 연합 진도 맞추기 ----------
+function partyCap() {
+  if (!joined) return null; const ids = partyIds(); if (!ids.length) return null;
+  const vals = ids.map(u => members[u] && members[u].pg).filter(v => typeof v === "number"); if (!vals.length) return null;
+  const own = M().progress ? M().progress() : 999; return Math.min(own, ...vals);
+}
+let lastCap = null;
+setInterval(() => {
+  if (!joined || !M() || !M().S) return; const cap = partyCap();
+  if (cap !== lastCap) { const was = lastCap; lastCap = cap; const own = M().progress();
+    if (cap != null && cap < own) { const nd = window.RPG.NODES[cap]; U().banner("연합 진도 맞추기", `가장 늦게 시작한 친구에 맞춰 '${nd.name}'까지만 갈 수 있어요. 함께 깨면 다시 열려요!`); }
+    else if (cap == null && was != null) U().toast("연합이 끝나서 내 진도대로 다시 열렸어요."); }
+}, 1500);
 
 async function create() {
   await init();
@@ -91,7 +121,8 @@ async function join(c) {
   db.ref(".info/serverTimeOffset").on("value", s => { offset = s.val() || 0; });
   const me = room.child("members/" + uid);
   await me.onDisconnect().remove();
-  await me.set(memData());
+  try { await me.set(memData()); }
+  catch (e) { if (c === HOME) { try { localStorage.removeItem(pwKey(HOME)); } catch (x) {} throw new Error("서버 비밀번호가 맞지 않아요. 처음 화면에서 서버를 다시 골라 비밀번호를 넣어 주세요."); } throw e; }
   joined = true; lastMem = ""; try { localStorage.setItem("unshakable-room", c); } catch (e) {}
   if (c === HOME) setHome("on");
   if (c === HOME && M().S.admin && h !== uid) { try { await room.child("host").set(uid); host = uid; } catch (e) {} }
@@ -240,7 +271,7 @@ function nearTick(P) {
   b.hidden = false;
 }
 function memUpdate(force) {
-  if (!joined) return; const d = memData(); const k = JSON.stringify([d.z, d.lv, d.lk, Math.round(d.h / 10), d.n]);
+  if (!joined) return; const d = memData(); const k = JSON.stringify([d.z, d.lv, d.lk, Math.round(d.h / 10), d.n, d.pg]);
   if (!force && k === lastMem) return; lastMem = k; delete d.pt;
   room.child("members/" + uid).update(d).catch(() => {});
 }
@@ -453,7 +484,7 @@ function panel(prefill, refresh) {
           ${u !== uid ? `${pty ? "" : `<button data-a="party" data-u="${u}">연합 맺기</button>`}${others[u] ? `<button data-a="gift" data-u="${u}">선물</button>` : ""}${isH ? `<button data-a="mute" data-u="${u}">${muted[u] ? "음소거 풀기" : "음소거"}</button><button data-a="kick" data-u="${u}" class="r">내보내기</button>` : ""}` : ""}</div>`; }).join("")}</div>
       ${myPt() || partyIds().length ? `<button class="btn g" id="npP">연합 나가기</button>` : `<p class="nhint">'연합 맺기'를 누르면 그 친구와 연합(파티)이 돼요. 연합 친구의 HP와 위치가 보이고, 제사장의 회복을 더 많이 받아요. 같은 퀘스트를 하고 있으면 한 사람이 끝낼 때 모두 함께 완료돼요.</p>`}
       <button class="btn g" id="npD">🎒 바닥에 떨구기</button>
-      <div class="row3"><button class="btn g" id="npC2">대회</button><button class="btn g" id="npR">랭킹</button>${isH ? '<button class="btn g" id="npPr">기도 제목</button>' : ""}</div>
+      <div class="row3"><button class="btn g" id="npC2">대회</button><button class="btn g" id="npR">랭킹</button>${isH ? '<button class="btn g" id="npPr">기도 제목</button>' : ""}</div>${code === HOME && M().S.admin ? '<button class="btn g" id="npPw">🔑 서버 비밀번호 바꾸기 (주빌리)</button>' : ""}
       <div class="row2"><button class="btn g" id="npO">${isH ? "방 닫기" : "방 나가기"}</button><button class="btn" id="npB">게임으로</button></div>
       <input id="npLink" value="${esc(link)}" readonly style="position:absolute;left:-9999px">`;
   }
@@ -480,6 +511,7 @@ function bindPanel() {
   if ($("npD")) $("npD").onclick = () => { panelOpen = false; dropCard(); };
   $("npR").onclick = () => { panelOpen = false; ranking(); };
   if ($("npPr")) $("npPr").onclick = () => { panelOpen = false; prayers(); };
+  if ($("npPw")) $("npPw").onclick = async () => { const v = prompt("새 서버 비밀번호 (2~20글자)"); if (v) await setSrvPw(v); };
   $("npO").onclick = () => { if (host === uid) { if (confirm("방을 닫을까요? 모든 친구가 방에서 나가게 돼요.")) { closeRoom(); close(); } } else { leave(); close(); } };
   $("npL").onclick = async () => { const v = $("npLink").value; try { await navigator.clipboard.writeText(v); U().toast("링크를 복사했어요. 카톡으로 보내 주세요!"); } catch (e) { const i = $("npLink"); i.select(); document.execCommand("copy"); U().toast("링크를 복사했어요."); } };
   const q = $("npQ"); if (q) q.onchange = () => setQonly(q.checked);
@@ -670,7 +702,7 @@ async function prayers() {
 }
 
 return {
-  create, join, leave, panel, gift, partyDone, claimJubilee, hub, together, solo, useServer, get serverName() { return SRVNAME; }, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
+  create, join, leave, panel, gift, partyDone, partyCap, hasPw, checkPw, setSrvPw, claimJubilee, hub, together, solo, useServer, get serverName() { return SRVNAME; }, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
   role: () => role, others: others4ai, get joined() { return joined; }, get code() { return code; }, get uid() { return uid; }
 };
 })();

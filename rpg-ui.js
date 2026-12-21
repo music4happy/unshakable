@@ -442,7 +442,7 @@ function title(back) {
   };
   tRAF = requestAnimationFrame(fr);
   const start = () => { A.init(); A.setOpt(opt); A.play("title"); show("press", false); titleMenu(); $("title").onclick = null; };
-  if (back) start(); else { show("press"); show("tmenu", false); $("title").onclick = start; }
+  if (back) start(); else { show("press"); show("tmenu", false); $("title").onclick = start; try { A.setOpt(opt); A.play("title"); } catch (e) {} }
 }
 function titleMenu() {
   const m = $("tmenu"); show("tmenu");
@@ -461,11 +461,30 @@ function titleMenu() {
     $("slBk").onclick = titleMenu;
     m.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
       const k = +b.dataset.k; A.sfx("buy");
-      M.setServer(s.id, k); if (window.NET) { NET.useServer(s); NET.together(); }
-      const sv = M.load();
-      if (sv) { M.cont(); show("title", false); show("app"); M.resize(); M.enter(M.S.node, M.S.zone, M.S.x || null); }
-      else { toast(`캐릭터 ${k}: Lv.1부터 새로 시작해요!`); prologue(); }
+      M.setServer(s.id, k); if (window.NET) NET.useServer(s);
+      pickMode(s, k);
     });
+  };
+  const startGame = k => {
+    const sv = M.load();
+    if (sv) { M.cont(); show("title", false); show("app"); M.resize(); M.enter(M.S.node, M.S.zone, M.S.x || null); }
+    else { toast(`캐릭터 ${k}: Lv.1부터 새로 시작해요!`); prologue(); }
+  };
+  // 3) 혼자 / 함께
+  const pickMode = (s, k) => {
+    m.innerHTML = `<div class="tsv">${esc(s.name)} · 어떻게 플레이할까요?</div><div class="slots2"><button class="srv" id="mdS"><b>🙋 혼자 플레이하기</b><small>나 혼자 탐험해요</small></button><button class="srv" id="mdT"><b>🤝 함께 플레이하기</b><small>열린 방에 들어가거나 새 방을 만들어요</small></button></div><div class="row"><button id="mdBk">◀ 캐릭터 고르기</button></div>`;
+    $("mdBk").onclick = () => pickSlot(s);
+    $("mdS").onclick = () => { A.sfx("pop"); if (window.NET) NET.solo(); startGame(k); };
+    $("mdT").onclick = () => { A.sfx("pop"); if (!window.NET) return startGame(k); NET.together(); pickRoom(s, k); };
+  };
+  // 4) 방 목록
+  const pickRoom = (s, k) => {
+    const mx = NET.maxp || 7;
+    m.innerHTML = `<div class="tsv">${esc(s.name)} · 방을 골라요 (한 방 최대 ${mx}명)</div><div class="srvs" id="rmL"><p class="small" style="color:#fff">방 목록을 불러오는 중…</p></div><div class="pwbox"><input id="rmN" maxlength="12" placeholder="새 방 이름" autocomplete="off"><button id="rmC">새 방 만들기</button></div><p class="pwmsg" id="rmM">2명 이상 모이면 게임 화면에서 '연합게임 시작'을 모두 눌러요.</p><div class="row"><button id="rmR">↻ 새로고침</button><button id="rmBk">◀ 뒤로</button></div>`;
+    $("rmBk").onclick = () => pickMode(s, k); $("rmR").onclick = () => pickRoom(s, k);
+    $("rmC").onclick = () => { NET.setPending({ c: $("rmN").value }); startGame(k); };
+    NET.listRooms().then(list => { const el = $("rmL"); if (!el) return; el.innerHTML = NET.roomListHtml(list); el.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => { A.sfx("pop"); NET.setPending({ j: b.dataset.rc }); startGame(k); }); })
+      .catch(() => { const el = $("rmL"); if (el) el.innerHTML = '<p class="small" style="color:#fff">방 목록을 불러오지 못했어요. 새로고침을 눌러 주세요.</p>'; });
   };
   m.innerHTML = `<div class="tsv">서버를 골라 주세요</div><div class="srvs">${SV.map(s => { const sv = s.open && saveOf(s.id); const lv = sv ? (sv.admin ? (sv.vlv || 1) : sv.lv) : 0;
       const sv2 = s.open && saveOf(s.id, 2);

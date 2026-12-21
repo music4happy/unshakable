@@ -371,3 +371,10 @@ body.touch.pt.padswap #rpad{justify-content:start}body.touch.pt.padswap #lpad{ju
 
 /* 좁은 휴대폰: 위쪽 버튼 줄이 넘치지 않게 */
 @media (max-width:430px){#hud{gap:4px;padding:4px 5px}.hb{min-width:36px;padding:2px 3px;font-size:10px}.hb img{width:22px;height:22px}.hb .gi{font-size:18px;line-height:22px}.coin{font-size:14px}.coin img{width:18px;height:18px}.coin small{display:none}.myc canvas{width:34px;height:34px}.myc small{font-size:9px}#hud #chatBtn{min-width:36px;padding:2px 3px;font-size:10px}}
+
+/* 연합원 추가 묻기 · 방 목록 */
+.pinv{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:60;background:rgba(30,24,70,.94);color:#fff;border:2px solid #ffd23f;border-radius:16px;padding:12px 14px;width:min(320px,86vw);text-align:center;font-size:17px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.pinv p{margin:0 0 10px}.pinv .row2{display:flex;gap:8px}.pinv .btn{flex:1;margin:0}
+#pstart:disabled{opacity:.75;filter:grayscale(.3)}
+.srv.room1{width:100%;text-align:left}.srv.room1 small{float:right}
+#rmL{max-height:42vh;overflow:auto}

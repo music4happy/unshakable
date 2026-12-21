@@ -114,7 +114,23 @@ function sched() {
     nextT += sp; step++;
   }
 }
+// ===== 오케스트라 배경 음악 (저작권 없는 클래식 녹음: Musopen 등, 퍼블릭 도메인/CC0) =====
+// 지역(node id)마다 다른 곡. 파일이 없으면 아래 합성 음악으로 대신해요.
+const FILES = {"title":"title", "camp":"town", "town":"town", "sea":"sea", "marah":"wild", "elim":"oasis", "sin":"journey", "rephidim":"judges", "sinai":"sinai", "cloud":"cloud", "jordan":"river", "jericho":"jericho", "tabor":"canaan", "gaza":"gaza", "battle":"battle"};
+let el = null, elName = "";
+function playFile(name) {
+  const f = FILES[name]; curName = name;
+  clearInterval(timer); cur = null; // 합성 음악 멈춤
+  if (elName === f && el) { if (opt.music && el.paused) el.play().catch(() => {}); return true; }
+  if (el) { const old = el; let v = old.volume; const fd = setInterval(() => { v -= 0.08; if (v <= 0) { clearInterval(fd); old.pause(); } else old.volume = v; }, 60); }
+  el = new Audio(`music/${f}.mp3`); elName = f; el.loop = true; el.preload = "auto"; el.volume = Math.min(1, 0.7 * opt.vol + 0.1);
+  if (opt.music) el.play().catch(() => {});
+  return true;
+}
+function has(name) { return !!FILES[name]; }
 function play(name) {
+  if (FILES[name]) { if (curName === name && el && (!opt.music || !el.paused)) return; return playFile(name); }
+  if (el) { el.pause(); el = null; elName = ""; }
   if (!SONGS[name] || curName === name) return;
   curName = name;
   if (!init()) return;
@@ -123,7 +139,7 @@ function play(name) {
   mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setValueAtTime(0.0001, ac.currentTime); mus.gain.exponentialRampToValueAtTime(opt.music ? 0.32 * duck : 0.0001, ac.currentTime + 0.6);
   clearInterval(timer); timer = setInterval(sched, 30);
 }
-function stop() { curName = ""; cur = null; clearInterval(timer); }
+function stop() { curName = ""; cur = null; clearInterval(timer); if (el) { el.pause(); el = null; elName = ""; } }
 const JING = {
   clear: { bpm: 140, n: "G4 C5 E5 G5 - - E5 G5 C6 - - - - - - -", h: "C4 - - - - - - - E4 - - - G4 - - -" },
   level: { bpm: 220, n: "C5 E5 G5 C6 E6 G6 C7 - - -", h: "" },
@@ -177,12 +193,15 @@ function sfx(k) {
 }
 function setOpt(o) {
   Object.assign(opt, o);
+  if (el) { el.volume = Math.min(1, 0.7 * opt.vol + 0.1); if (opt.music) el.play().catch(() => {}); else el.pause(); }
   if (!ac) return;
   master.gain.value = opt.vol;
   mus.gain.setTargetAtTime(opt.music ? 0.32 : 0.0001, ac.currentTime, 0.1);
   sfxB.gain.value = opt.sfx ? 0.55 : 0;
 }
 // 탭이 숨으면 소리 멈춤
-document.addEventListener("visibilitychange", () => { if (!ac) return; if (document.hidden) ac.suspend(); else ac.resume(); });
-return { init, play, stop, sfx, jingle, setOpt, opt, get song() { return curName; }, SONGS: Object.keys(SONGS) };
+document.addEventListener("visibilitychange", () => { if (el) { if (document.hidden) el.pause(); else if (opt.music) el.play().catch(() => {}); } if (!ac) return; if (document.hidden) ac.suspend(); else ac.resume(); });
+// 휴대폰은 첫 터치 전에는 소리를 막아요: 첫 터치 때 바로 이어서 재생
+["pointerdown", "touchstart", "keydown"].forEach(ev => addEventListener(ev, () => { if (el && opt.music && el.paused) el.play().catch(() => {}); }, { capture: true, passive: true }));
+return { has, init, play, stop, sfx, jingle, setOpt, opt, get song() { return curName; }, SONGS: Object.keys(SONGS) };
 })();

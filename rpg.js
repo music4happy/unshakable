@@ -123,7 +123,7 @@ function enter(id, zone = 0, x = null, opt = {}) {
   recalc();
   cam.x = clamp(P.x - VW * 0.42, 0, Math.max(0, Z.w - VW)); cam.y = camY(true);
   mode = "play";
-  if (A) { A.play(node.song || "desert"); }
+  if (A) { A.play(A.has && A.has(node.id) ? node.id : (node.song || "desert")); }
   if (!opt.quiet) UI().place(Z.name, node.zones.length > 1 ? `${node.name} ${zi + 1}/${node.zones.length}` : (R.CH.find(ch => ch.id === node.ch) || {}).name || "");
   UI().quest(); UI().hud(); save();
 }
@@ -389,11 +389,15 @@ function kill(m, silent) {
   if (silent && (m === boss || m.boss) && Z.boss && P.x > Z.boss.arena[0] - 120 && !P.dead) silent = false;
   m.dead = true; m.fade = 0; m.dir = Math.sign(m.x - P.x) || 1;
   const d = m.d;
-  if (silent) { for (let i = 0; i < 10; i++) parts.push({ x: m.x, y: m.y - m.h * 0.4, vx: rnd(-160, 160), vy: rnd(-260, -40), g: 500, life: 0.7, max: 0.7, col: "#f3e2c0", sz: rnd(4, 9) }); if (m === boss) { boss = null; UI().boss(null); setTimeout(() => { A && A.play(node.song); }, 1500); } return; }
+  // 연합게임: 경험치를 같은 지역 연합원과 N분의 1로 나누고 30% 더 줘요
+  const xpBase = Math.round(d.exp * (1 + 0.3 * (m.lv - 1)));
+  const xpShare = m.k !== "grumble" && window.NET && NET.partyShare ? NET.partyShare(xpBase, !!m.net) : null;
+  if (xpShare) gainExp(xpShare, true);
+  if (silent) { for (let i = 0; i < 10; i++) parts.push({ x: m.x, y: m.y - m.h * 0.4, vx: rnd(-160, 160), vy: rnd(-260, -40), g: 500, life: 0.7, max: 0.7, col: "#f3e2c0", sz: rnd(4, 9) }); if (m === boss) { boss = null; UI().boss(null); setTimeout(() => { A && A.play(A.has && A.has(node.id) ? node.id : node.song); }, 1500); } return; }
   if (m.k === "grumble") { for (let i = 0; i < 16; i++) parts.push({ x: m.x, y: m.y - 40, vx: rnd(-120, 120), vy: rnd(-200, -40), life: 1, max: 1, col: "#fff3b0", sz: rnd(3, 7), ty: "glow" }); toast("원망이 기도로 바뀌었다!"); }
   else if (!d.flee) { for (let i = 0; i < 12; i++) parts.push({ x: m.x, y: m.y - m.h * 0.4, vx: rnd(-160, 160), vy: rnd(-260, -40), g: 500, life: 0.7, max: 0.7, col: "#f3e2c0", sz: rnd(4, 9) }); A && A.sfx("die"); }
   else { nums.push({ x: m.x, y: m.y - m.h - 30, v: "도망쳤다!", t: 0, col: "#ffd0a0", sm: 1 }); A && A.sfx("die"); }
-  gainExp(Math.round(d.exp * (1 + 0.3 * (m.lv - 1))));
+  if (xpShare == null) gainExp(xpBase);
   const n = ri(d.coin[0], d.coin[1]); const pieces = Math.min(5, Math.ceil(n / 4));
   for (let i = 0; i < pieces; i++) drops.push({ k: "coin", x: m.x, y: m.y - 40, vx: rnd(-160, 160), vy: rnd(-420, -220), v: Math.ceil(n / pieces), t: 0, phys: 1 });
   if (d.drop === "scroll") { const q = curQ(); if ((q && q.type === "collect" && q.item === "scroll" && qs(q.id) === 1) || Math.random() < 0.3) drops.push({ k: "scroll", x: m.x, y: m.y - 40, vx: 0, vy: -200, phys: 1, t: 0 }); }
@@ -405,13 +409,13 @@ function bossDown(m) {
   boss = null; UI().boss(null); A && A.jingle("clear"); quake(12); flashW = 0.6;
   for (let i = 0; i < 6; i++) drops.push({ k: "coin", x: m.x, y: m.y - 80, vx: rnd(-300, 300), vy: rnd(-600, -300), v: 30, phys: 1, t: 0 });
   drops.push({ k: "pomegranate", x: m.x, y: m.y - 60, vx: 0, vy: -400, phys: 1, t: 0 });
-  setTimeout(() => { A && A.play(node.song); }, 2500);
+  setTimeout(() => { A && A.play(A.has && A.has(node.id) ? node.id : node.song); }, 2500);
   UI().banner("승리!", "여호와 닛시 · 여호와는 나의 깃발");
   const q = nq().find(q => q.type === "boss" && qs(q.id) === 1); if (q) { setQ(q.id, 2); }
 }
 function hitObjs(x) {}
-function gainExp(n) {
-  n = Math.round(n * SS.exp * (window.NET && NET.joined && NET.nearby() ? 1.1 : 1)); S.exp += n;
+function gainExp(n, raw) {
+  n = Math.round(n * SS.exp * (!raw && window.NET && NET.joined && NET.nearby() ? 1.1 : 1)); S.exp += n;
   nums.push({ x: P.x, y: P.y - 150, v: `+${n} EXP`, t: 0, col: "#ffe680", sm: 1 });
   let up = false;
   if (S.admin) { // 주빌리: 진짜 레벨(999)은 그대로, 보이는 레벨만 보통처럼 오름
@@ -878,8 +882,26 @@ function drawObj(o) {
   else if (want) bubble(o.x, o.y - (o.id === "pole" ? 310 : 150), "!");
 }
 function drawArk() { c.save(); c.globalAlpha = 0.35 + 0.1 * Math.sin(T * 3); c.fillStyle = "#fff6c4"; c.beginPath(); c.arc(ark.x, ark.y - 60, 80, 0, 7); c.fill(); c.restore(); spr(c, "i_ark", ark.x, ark.y + 4 + Math.sin(T * 2) * 3, 110); if (!ark.done) tag(ark.x, ark.y + 26, "언약궤", "rgba(40,30,90,.8)", "#fff", 15); }
+function drawTent(x, y, t) { // 환전소 천막 + 돈 깃발
+  c.save();
+  // 깃대와 깃발 (동전 그림)
+  c.strokeStyle = "#5a3a1a"; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y - 196); c.lineTo(x, y - 262); c.stroke();
+  const w = Math.sin(t * 3) * 4; c.beginPath(); c.moveTo(x + 2, y - 260); c.quadraticCurveTo(x + 30, y - 266 + w, x + 62, y - 258); c.lineTo(x + 62, y - 222); c.quadraticCurveTo(x + 30, y - 230 + w, x + 2, y - 224); c.closePath(); c.fillStyle = "#2f7d4f"; c.fill(); c.strokeStyle = "#1d4a2f"; c.lineWidth = 2; c.stroke();
+  const coin = (cx, cy, r, f, s) => { c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = f; c.fill(); c.strokeStyle = s; c.lineWidth = 2; c.stroke(); c.beginPath(); c.arc(cx, cy, r * 0.55, 0, 7); c.stroke(); };
+  coin(x + 24, y - 241 + w * 0.5, 10, "#c9ced6", "#7c838d"); coin(x + 40, y - 242 + w * 0.5, 11, "#ffd23f", "#b8860b");
+  // 천막
+  c.beginPath(); c.moveTo(x - 118, y - 2); c.lineTo(x, y - 200); c.lineTo(x + 118, y - 2); c.closePath(); c.fillStyle = "#e9d3a4"; c.fill();
+  c.save(); c.clip(); for (let i = -6; i < 7; i++) { c.fillStyle = i % 2 ? "#c0563f" : "#e9d3a4"; c.beginPath(); c.moveTo(x, y - 200); c.lineTo(x + i * 20, y); c.lineTo(x + (i + 1) * 20, y); c.closePath(); if (i % 2) c.fill(); } c.restore();
+  c.beginPath(); c.moveTo(x - 118, y - 2); c.lineTo(x, y - 200); c.lineTo(x + 118, y - 2); c.closePath(); c.strokeStyle = "#5a3a1a"; c.lineWidth = 3; c.stroke();
+  c.beginPath(); c.moveTo(x - 40, y - 2); c.lineTo(x, y - 120); c.lineTo(x + 40, y - 2); c.closePath(); c.fillStyle = "rgba(40,22,10,.55)"; c.fill();
+  // 간판 '환전소'
+  c.fillStyle = "#3a2410"; c.strokeStyle = "#ffd23f"; c.lineWidth = 2.5; c.beginPath(); c.roundRect ? c.roundRect(x - 52, y - 178, 104, 34, 8) : c.rect(x - 52, y - 178, 104, 34); c.fill(); c.stroke();
+  c.fillStyle = "#ffe27a"; c.font = "bold 20px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("환전소", x, y - 160);
+  c.restore();
+}
 function drawNpc(n) {
   const N = R.NPCS[n.id]; const h = N.h || 106;
+  if (N.exchange) drawTent(n.x, n.y, n.t || 0);
   c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(n.x, n.y, 28, 7, 0, 0, 7); c.fill();
   spr(c, N.img, n.x, n.y + 4 + Math.sin(n.t * 2) * 1, h, { flip: P.x < n.x - 20 && !/^n_(donkey)$/.test(N.img) ? false : false });
   tag(n.x, n.y + 22, N.name + (N.shop ? { arms: " · 무기", wear: " · 옷", food: " · 음식" }[N.shop] : N.well ? " · 쉼터" : ""), "rgba(30,24,70,.85)", N.shop || N.well ? "#ffe27a" : "#fff", 15);
@@ -1176,6 +1198,6 @@ function cont() { S = load(); if (!S) return false; if (!S.eq.weapon) S.eq.weapo
 return {
   boot, sim, enter, travel, ownUnlocked, reach, get slot() { return SLOT; }, cheat, cheatClear, cheatLv, partyDone, cost, afford, owned, unlocked, NODE, load, save, wipe, newGame, cont, recalc, need, eat, equip, unequip, buy, sell, price, canUse, keys, press, respawn, target, curQ, qs, CLS,
   get S() { return S; }, get SS() { return SS; }, get P() { return P; }, get node() { return node; }, get zi() { return zi; }, get mode() { return mode; }, set mode(v) { mode = v; },
-  get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename, showLv, showExp, setServer, get server() { return SRV; }
+  get mobs() { return mobs; }, get boss() { return boss; }, get hands() { return hands; }, actLabel, resize, fb, img, ok, setQ, complete, get drops() { return drops; }, get objs() { return objs; }, useObj, talkTo, tag, shareExp: n => gainExp(n, true), netMobs, netApply, netHit, netRole, netEv, skill, enterArena, leaveArena, reward, need, giftOut, giftIn, makeAdmin, rename, showLv, showExp, setServer, get server() { return SRV; }
 };
 })();

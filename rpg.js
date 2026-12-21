@@ -513,6 +513,7 @@ function tryPortal() {
 function actLabel() {
   if (!P || P.dead) return "기도";
   if (boss) return "기도";
+  if (window.NET && NET.floorNear && NET.floorNear()) return "줍기";
   if (nearNpc()) return "대화"; if (nearObj()) return "살펴보기"; if (portalAt()) return "이동";
   if (mobs.some(m => m.k === "grumble" && !m.dead && Math.abs(m.x - P.x) < 420)) return "기도";
   return "기도";
@@ -520,6 +521,7 @@ function actLabel() {
 function act() {
   if (P.dead) return;
   if (boss && Z.hill) { if (handCd <= 0) { handCd = 0.22; hands = Math.min(1, hands + 0.2); A && A.sfx("pray"); const h = Z.hill; parts.push({ x: h.x + h.w / 2, y: h.y - 150, vx: 0, vy: -60, life: 0.8, max: 0.8, col: "#fff3b0", sz: 10, ty: "glow" }); } return; }
+  if (window.NET && NET.floorNear && NET.floorNear()) { NET.pickNear(); return; }
   const n = nearNpc(); if (n) { P.vx = 0; P.dir = Math.sign(n.x - P.x) || P.dir; return talkTo(n.id); }
   const o = nearObj(); if (o) return useObj(o);
   if (portalAt()) return tryPortal();

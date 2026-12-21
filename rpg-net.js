@@ -213,7 +213,7 @@ function tick() {
   const s = JSON.stringify(pos); if (s !== lastPos) { lastPos = s; posRef.set(pos).catch(() => {}); }
   if (role === "owner" && Date.now() - netMobT > 190) { netMobT = Date.now(); const d = g.netMobs(); room.child("mob/" + zone).set({ o: uid, m: JSON.stringify(d), t: TS() }).catch(() => {}); }
   if (role === "guest" && lastSnap && Date.now() - lastSnap > 3000) { lastSnap = 0; computeRole(); }
-  floorTick(P); nearTick(P);
+  floorTick(P);
 }
 // ---------- 바닥에 떨구기 · 줍기 ----------
 let floor = {}; const picking = {};
@@ -232,14 +232,29 @@ function floorTick(P) {
   for (const [id, d] of Object.entries(floor)) {
     if (!d || picking[id]) continue;
     if (now() - (d.t || 0) > FLOOR_LIFE) { picking[id] = 1; room.child("drops/" + z + "/" + id).remove().catch(() => {}); continue; }
-    if (d.u === uid && now() - (d.t || 0) < 3000) continue; // 방금 떨군 것은 바로 안 주움
-    if (Math.abs(d.x - P.x) > 45 || Math.abs(d.y - P.y) > 100) continue;
-    picking[id] = 1;
-    room.child("drops/" + z + "/" + id).transaction(cur => cur ? null : undefined).then(r => {
-      if (!r.committed) return; const what = M().giftIn(String(d.c || ""), +d.v || 0);
-      if (what) U().toast(d.u === uid ? what + "을(를) 다시 주웠어요." : cleanName(d.n) + "이(가) 떨군 " + what + "을(를) 주웠어요!");
-    }).catch(() => { delete picking[id]; });
   }
+}
+// 바닥 물건 앞에 서면 '대화' 버튼이 '줍기'로 바뀌어요
+function floorNear() {
+  if (!joined || !zone) return null; const P = M().P; if (!P) return null; let best = null, bd = 80;
+  for (const [id, d] of Object.entries(floor)) { if (!d || picking[id]) continue; const dx = Math.abs(d.x - P.x); if (dx < bd && Math.abs(d.y - P.y) < 120) { bd = dx; best = id; } }
+  return best;
+}
+function pickNear() {
+  const id = floorNear(); if (!id) return false; const d = floor[id], z = zone; picking[id] = 1;
+  room.child("drops/" + z + "/" + id).transaction(cur => cur ? null : undefined).then(r => {
+    if (!r.committed) { U().toast("다른 친구가 먼저 주웠어요."); return; } const what = M().giftIn(String(d.c || ""), +d.v || 0);
+    if (what) U().toast(d.u === uid ? what + "을(를) 다시 주웠어요." : cleanName(d.n) + "이(가) 떨군 " + what + "을(를) 주웠어요!");
+  }).catch(() => { delete picking[id]; });
+  return true;
+}
+// 위쪽 '선물' 버튼: 가장 가까운 친구에게
+function giftNear() {
+  if (!joined) { U().toast("함께하기 방에 들어가 있어야 선물할 수 있어요."); return; }
+  const P = M().P; let best = null, bd = 450;
+  for (const [u, o] of Object.entries(others)) { if (!members[u]) continue; const dd = Math.abs(o.tx - P.x); if (dd < bd) { bd = dd; best = u; } }
+  if (!best) { U().toast("선물은 가까이 있는 친구에게만 줄 수 있어요. 친구 옆으로 가 보세요."); return; }
+  giftCard(best);
 }
 function drawFloor(c) {
   const g = M(), tt = performance.now() / 1000;
@@ -702,7 +717,7 @@ async function prayers() {
 }
 
 return {
-  create, join, leave, panel, gift, partyDone, partyCap, hasPw, checkPw, setSrvPw, claimJubilee, hub, together, solo, useServer, get serverName() { return SRVNAME; }, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
+  create, join, leave, panel, gift, floorNear, pickNear, giftNear, dropOut, partyDone, partyCap, hasPw, checkPw, setSrvPw, claimJubilee, hub, together, solo, useServer, get serverName() { return SRVNAME; }, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
   role: () => role, others: others4ai, get joined() { return joined; }, get code() { return code; }, get uid() { return uid; }
 };
 })();

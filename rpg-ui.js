@@ -203,7 +203,7 @@ function bag() {
     const inv = Object.keys(S.inv).filter(id => R.ITEMS[id]);
     card(`<button class="x" id="cx">✕</button><h2>가방 <small style="font-size:15px">세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0}</small></h2>
       <div class="ilist">${inv.length ? inv.map(id => { const it = R.ITEMS[id], food = it.slot === "food", can = M.canUse(id);
-        return `<div class="it ${!food && !can ? "no" : ""}"><img src="img/e_${id}.png" alt=""><div><b>${esc(it.name)}</b> ×${S.inv[id]}<small>${statTxt(it)}</small>${food ? "" : `<small>${reqTxt(id)}</small>`}</div><div class="itb">${food ? `<button data-eat="${id}">먹기</button>` : `<button data-eq="${id}" ${can ? "" : "disabled"}>입기</button>`}${qbFix(S).includes(id) ? "" : `<button class="qput" data-qb="${id}">빠른 칸에 놓기</button>`}</div></div>`; }).join("") : `<p class="small">가방이 비어 있어요.</p>`}</div>
+        return `<div class="it ${!food && !can ? "no" : ""}"><img src="img/e_${id}.png" alt=""><div><b>${esc(it.name)}</b> ×${S.inv[id]}<small>${statTxt(it)}</small>${food ? "" : `<small>${reqTxt(id)}</small>`}</div><div class="itb"><div class="row2b">${food ? `<button data-eat="${id}">먹기</button>` : `<button data-eq="${id}" ${can ? "" : "disabled"}>입기</button>`}<button class="drop" data-drop="${id}">버리기</button></div>${qbFix(S).includes(id) ? "" : `<button class="qput" data-qb="${id}">빠른 칸에 놓기</button>`}</div></div>`; }).join("") : `<p class="small">가방이 비어 있어요.</p>`}</div>
       <h3 class="cth" style="margin-top:12px">입은 장비</h3><div class="slots">${slots.map(([k, n]) => S.eq[k] ? `<button class="slot on" data-un="${k}" title="${esc(R.ITEMS[S.eq[k]].name)}"><img src="img/e_${S.eq[k]}.png" alt="${esc(R.ITEMS[S.eq[k]].name)}"></button>` : `<div class="slot">${n}</div>`).join("")}</div>
       <p class="small" style="margin:0 0 6px">입은 장비를 누르면 벗어요 (무기는 바꾸기만 가능).</p>
       <div class="qbedit"><b>빠른 칸</b>${qbFix(S).map((id, i) => id && R.ITEMS[id] ? `<button data-qx="${i}" title="빼기"><img src="img/e_${id}.png" alt=""><i>✕</i></button>` : `<span>${i + 1}</span>`).join("")}</div>
@@ -211,6 +211,12 @@ function bag() {
       <button class="btn g" id="myB">👤 마이캐릭터 (능력치·꾸미기)</button>`, true);
     $("cx").onclick = closeCard; $("myB").onclick = myChar;
     $("cd").querySelectorAll("[data-eat]").forEach(b => b.onclick = () => { M.eat(b.dataset.eat); render(); });
+    $("cd").querySelectorAll("[data-drop]").forEach(b => b.onclick = async () => {
+      const id = b.dataset.drop, nm = R.ITEMS[id].name, net = window.NET && NET.joined;
+      if (!confirm(net ? `${nm} 1개를 바닥에 버릴까요?\n(같은 방 친구가 주울 수 있어요)` : `${nm} 1개를 버릴까요?\n(혼자 할 때는 그냥 사라져요)`)) return;
+      if (net) await NET.dropOut(id, 1); else if (M.giftOut(id, 1)) toast(nm + "을(를) 버렸어요");
+      render();
+    });
     $("cd").querySelectorAll("[data-qb]").forEach(b => b.onclick = () => { qbPut(b.dataset.qb); render(); });
     $("cd").querySelectorAll("[data-qx]").forEach(b => b.onclick = () => { qbFix(M.S)[+b.dataset.qx] = null; M.save(); qbKey = ""; hud(); render(); });
     $("cd").querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { M.equip(b.dataset.eq); render(); });
@@ -564,6 +570,7 @@ function bindPads() {
   $("bagB").onclick = () => { if (M.mode === "play") bag(); };
   $("myC").onclick = () => { if (M.mode === "play") myChar(); };
   $("eatB").onclick = () => { if (M.mode === "play") M.eat(); };
+  $("giftB").onclick = () => { if (M.mode === "play" && window.NET) NET.giftNear(); };
   $("menuB").onclick = () => { if (M.mode === "play") menu(); };
   document.addEventListener("visibilitychange", () => { if (document.hidden) M.save(); });
 }

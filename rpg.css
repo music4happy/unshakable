@@ -364,3 +364,7 @@ body.touch.pt.padswap #rpad{justify-content:start}body.touch.pt.padswap #lpad{ju
 .myc{border:0;background:none;padding:0;display:grid;justify-items:center;color:#ffd23f;font-family:Jua,sans-serif;line-height:1}
 .myc small{font-size:10px;margin-top:2px;white-space:nowrap}
 .myc canvas{width:40px;height:40px}
+
+.hb .gi{font-size:24px;line-height:30px;font-weight:400}
+.row2b{display:flex;gap:4px}.row2b .drop{background:#e9e4f5;color:#7a3040}
+@media (max-width:520px){.hb .gi{font-size:20px;line-height:26px}}

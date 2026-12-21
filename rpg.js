@@ -730,9 +730,9 @@ function update(dt) {
   // 병거
   const q = curQ();
   if (Z.chariot && q && q.chariot && qs(q.id) === 1) {
-    if (!chariot && P.x > Z.chariot.from) { chariot = { x: P.x - Math.min(760, VW * 0.5 + 40), t: 0 }; quake(6); A && A.sfx("horn"); toast("병거가 쫓아온다! 오른쪽으로 달려요!"); }
+    if (!chariot && P.x > Z.chariot.from) { chariot = { x: P.x - Math.min(760, VW * 0.5 + 120), t: 0 }; quake(6); A && A.sfx("horn"); toast("병거가 쫓아온다! 오른쪽으로 달려요!"); }
     if (chariot) {
-      chariot.t += dt; chariot.x += 265 * dt; const lag = Math.min(820, VW * 0.5 + 50); if (P.x - chariot.x > lag) chariot.x = P.x - lag; if (Math.random() < 0.04) quake(3); // 화면 왼쪽 끝에서 바짝 쫓아와요
+      chariot.t += dt; chariot.x += 265 * dt; const lag = Math.min(820, VW * 0.5 - 10); if (P.x - chariot.x > lag) chariot.x = P.x - lag; if (Math.random() < 0.04) quake(3); // 화면 왼쪽 끝에서 바짝 쫓아와요
       if (Math.random() < 0.6) dust(chariot.x - 60, G, 1);
       if (!P.dead && P.inv <= 0 && Math.abs(chariot.x + 70 - P.x) < 90 && P.y > G - 110) { hurtP(SS.hp * 0.22 * 60 / 40, chariot.x - 200, { kb: 2.2 }); chariot.x -= 420; }
       if (P.x >= q.x) { // 바다가 덮인다

@@ -337,3 +337,16 @@ body.touch.pt.padswap #rpad{justify-content:start}body.touch.pt.padswap #lpad{ju
 @keyframes blinkC{50%{opacity:0}}
 .qwait{font-size:15px;color:#8a7a5a;margin-top:6px}
 .mcover .mlast{font-size:17px;line-height:1.5;padding:0 18px;font-family:"Gowun Dodum",sans-serif}.mcover .mq{font:20px Jua,sans-serif;color:#ffd23f}.mcover .mlast small{font-size:14px}
+
+/* 빠른 칸 5개 */
+.qbar{display:flex;gap:5px;flex:0 0 auto}
+.qbar button{width:42px;height:42px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);padding:0;position:relative;display:grid;place-items:center}
+.qbar .qs0{border-style:dashed}
+.qbar img{width:32px;height:32px;object-fit:contain}
+.qbar small{position:absolute;right:1px;bottom:-1px;font:12px Jua,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+.qbar .on{border-color:#ffd23f}.qbar .dim img{opacity:.35}
+@media (max-width:620px){#hud .qbar{order:8;flex:1 1 100%;justify-content:center}.qbar button{width:48px;height:48px}.qbar img{width:36px;height:36px}}
+.qbedit{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-family:Jua,sans-serif}
+.qbedit span,.qbedit button{width:40px;height:40px;border-radius:10px;border:2px dashed #ccc;display:grid;place-items:center;color:#aaa;background:#fafafa;padding:0;position:relative}
+.qbedit button{border-style:solid;border-color:#7c5cff}.qbedit img{width:32px;height:32px}.qbedit i{position:absolute;right:-6px;top:-6px;background:#d62828;color:#fff;border-radius:50%;font-size:11px;width:16px;height:16px;line-height:16px;font-style:normal}
+.itb{display:grid;gap:4px}.itb .qput{background:#ffd23f;color:#2b2340;font-size:13px;padding:6px 8px}

@@ -25,8 +25,28 @@ function drawFace(cv, s = 1.15, y = 1.32) {
   const S = M.S; if (!S) return; const c = cv.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
   V.draw(c, cv.width / 2, cv.height * y, { look: S.look, eq: { head: S.eq.head }, s: s * cv.width / 96, t: 0, pose: "idle" });
 }
+// ---------- 빠른 칸 5개 (가방에서 '빠른 칸에 놓기') ----------
+function qbFix(S) { if (!Array.isArray(S.qb)) S.qb = [null, null, null, null, null]; while (S.qb.length < 5) S.qb.push(null); return S.qb; }
+let qbKey = "";
+function qbar() {
+  const S = M.S, el = $("qbar"); if (!S || !el) return; const qb = qbFix(S);
+  const k = JSON.stringify(qb.map(id => id ? [id, S.inv[id] || 0, S.eq[(R.ITEMS[id] || {}).slot] === id] : 0)); if (k === qbKey) return; qbKey = k;
+  el.innerHTML = qb.map((id, i) => { const it = id && R.ITEMS[id]; if (!it) return `<button class="qs0" data-q="${i}" aria-label="빈 칸"></button>`;
+    const n = S.inv[id] || 0, on = S.eq[it.slot] === id; return `<button class="qs1 ${!n && !on ? "dim" : ""} ${on ? "on" : ""}" data-q="${i}" aria-label="${esc(it.name)}"><img src="img/e_${id}.png" alt=""><small>${on ? "입음" : n}</small></button>`; }).join("");
+  el.querySelectorAll("[data-q]").forEach(b => b.onclick = () => {
+    const id = qbFix(M.S)[+b.dataset.q]; if (!id) { toast("가방에서 '빠른 칸에 놓기'를 눌러 채워요"); return; }
+    const it = R.ITEMS[id]; if (!it) return;
+    if (it.slot === "food") { if (!M.S.inv[id]) { A.sfx("no"); toast(it.name + "이(가) 없어요"); } else M.eat(id); }
+    else if (M.S.eq[it.slot] === id) toast(it.name + "을(를) 입고 있어요");
+    else if (!M.S.inv[id]) { A.sfx("no"); toast(it.name + "이(가) 가방에 없어요"); }
+    else if (!M.canUse(id)) { A.sfx("no"); toast("아직 쓸 수 없는 물건이에요"); }
+    else { M.equip(id); A.sfx("pop"); toast(it.name + "(으)로 바꿨어요"); }
+    qbKey = ""; hud();
+  });
+}
+function qbPut(id) { const qb = qbFix(M.S); if (qb.includes(id)) { toast("이미 빠른 칸에 있어요"); return; } let i = qb.indexOf(null); if (i < 0) i = 4; qb[i] = id; M.save(); qbKey = ""; hud(); toast(R.ITEMS[id].name + "을(를) 빠른 칸 " + (i + 1) + "번에 놓았어요"); }
 function hud() {
-  const S = M.S, SS = M.SS; if (!S || !SS) return;
+  const S = M.S, SS = M.SS; if (!S || !SS) return; qbar();
   $("lvT").textContent = `Lv.${M.showLv()}`; $("nmT").textContent = S.name;
   $("hpB").style.width = (100 * Math.max(0, S.hp) / SS.hp) + "%"; $("hpT").textContent = `HP ${Math.ceil(Math.max(0, S.hp))}/${SS.hp}`;
   $("hpB").classList.toggle("poison", M.P && M.P.poison > 0);
@@ -187,13 +207,16 @@ function bag() {
       <span>공격</span><b>${SS.atk} <small>(신앙심 +${Math.round(M.fb() * 100)}%)</small></b><span>방어</span><b>${SS.def}</b><span>기술</span><b>${C.skill.name} (신앙심 ${C.skill.cost})</b>${C.skill2 ? `<span>기술2</span><b>${C.skill2.name} (Lv.${C.skill2.lv || 4}부터, 신앙심 ${C.skill2.cost})<br><small>${esc(C.skill2.desc)}</small></b>` : ""}<span>돈</span><b>세겔 ${S.coin} · 은화 ${S.silver || 0} · 금화 ${S.gold || 0} <button class="mini" id="exB">환전</button></b><span>특성</span><b>${C.passive}</b></div>
       <div class="slots">${slots.map(([k, n]) => S.eq[k] ? `<button class="slot on" data-un="${k}" title="${esc(R.ITEMS[S.eq[k]].name)}"><img src="img/e_${S.eq[k]}.png" alt="${esc(R.ITEMS[S.eq[k]].name)}"></button>` : `<div class="slot">${n}</div>`).join("")}</div>
       <p class="small" style="margin:0 0 6px">입은 장비를 누르면 벗어요 (무기는 바꾸기만 가능).</p>
+      <div class="qbedit"><b>빠른 칸</b>${qbFix(S).map((id, i) => id && R.ITEMS[id] ? `<button data-qx="${i}" title="빼기"><img src="img/e_${id}.png" alt=""><i>✕</i></button>` : `<span>${i + 1}</span>`).join("")}</div>
       <div class="ilist">${inv.length ? inv.map(id => { const it = R.ITEMS[id], food = it.slot === "food", can = M.canUse(id);
-        return `<div class="it ${!food && !can ? "no" : ""}"><img src="img/e_${id}.png" alt=""><div><b>${esc(it.name)}</b> ×${S.inv[id]}<small>${statTxt(it)}</small>${food ? "" : `<small>${reqTxt(id)}</small>`}</div>${food ? `<button data-eat="${id}">먹기</button>` : `<button data-eq="${id}" ${can ? "" : "disabled"}>입기</button>`}</div>`; }).join("") : `<p class="small">가방이 비어 있어요.</p>`}</div></div></div>`, true);
+        return `<div class="it ${!food && !can ? "no" : ""}"><img src="img/e_${id}.png" alt=""><div><b>${esc(it.name)}</b> ×${S.inv[id]}<small>${statTxt(it)}</small>${food ? "" : `<small>${reqTxt(id)}</small>`}</div><div class="itb">${food ? `<button data-eat="${id}">먹기</button>` : `<button data-eq="${id}" ${can ? "" : "disabled"}>입기</button>`}${qbFix(S).includes(id) ? "" : `<button class="qput" data-qb="${id}">빠른 칸에 놓기</button>`}</div></div>`; }).join("") : `<p class="small">가방이 비어 있어요.</p>`}</div></div></div>`, true);
     $("cx").onclick = closeCard;
     preview($("bpv"), () => ({ look: M.S.look, eq: M.S.eq, wtype: M.SS.wt }));
     $("lookB").onclick = () => looks(M.S.look, () => { hud(); bag(); });
     $("exB").onclick = () => exchange(bag);
     $("cd").querySelectorAll("[data-eat]").forEach(b => b.onclick = () => { M.eat(b.dataset.eat); render(); });
+    $("cd").querySelectorAll("[data-qb]").forEach(b => b.onclick = () => { qbPut(b.dataset.qb); render(); });
+    $("cd").querySelectorAll("[data-qx]").forEach(b => b.onclick = () => { qbFix(M.S)[+b.dataset.qx] = null; M.save(); qbKey = ""; hud(); render(); });
     $("cd").querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { M.equip(b.dataset.eq); render(); });
     $("cd").querySelectorAll("[data-un]").forEach(b => b.onclick = () => { if (!M.unequip(b.dataset.un)) toast("무기는 다른 무기로 바꿀 수만 있어요"); render(); });
   };

@@ -538,14 +538,27 @@ function hostWatch() {
     if (!ar || !ab || over) { const win = ar && !ab ? "r" : ab && !ar ? "b" : over ? (ar > ab ? "r" : ab > ar ? "b" : "draw") : "draw"; try { await room.child("match").update({ st: "end", win }); } catch (e) {} setTimeout(() => { if (match && match.st === "end") room.child("match").remove().catch(() => {}); }, 8000); }
   }, 1000);
 }
-async function startMatch(mode, map, r, b) { if (!joined || !mStale(match)) return; const id = Math.random().toString(36).slice(2, 8); try { await room.child("match").set({ id, by: uid, mode, map, r, b, st: "fight", t0: TS() }); } catch (e) { U().toast("지금은 대회를 열 수 없어요. 잠시 후 다시 해 봐요."); } }
+async function startMatch(mode, map, r, b) { if (!joined || !mStale(match)) return; if (!inTown()) { U().toast(TOWN_MSG); return; } const id = Math.random().toString(36).slice(2, 8); try { await room.child("match").set({ id, by: uid, mode, map, r, b, st: "fight", t0: TS() }); } catch (e) { U().toast("지금은 대회를 열 수 없어요. 잠시 후 다시 해 봐요."); } }
 
 // ---------- 신앙대회 (말씀 퀴즈) ----------
 let quiz = null, qShown = null, qAns = {}, qw = null;
-const BANK = () => { if (!BANK.v) BANK.v = window.RPG.NODES.flatMap(n => (n.quests || []).filter(q => Array.isArray(q.questions)).flatMap(q => q.questions)).filter(q => q && q.q && Array.isArray(q.a) && q.c != null); return BANK.v; };
+// 문제 은행: 각 문제가 어느 지역에서 나왔는지(ni)도 기억해요
+const BANK = () => { if (!BANK.v) { BANK.v = []; BANK.ni = []; window.RPG.NODES.forEach((n, ni) => (n.quests || []).filter(q => Array.isArray(q.questions)).forEach(q => q.questions.forEach(x => { if (x && x.q && Array.isArray(x.a) && x.c != null) { BANK.v.push(x); BANK.ni.push(ni); } }))); } return BANK.v; };
+// 안전한 마을(⌂)에서만 대회를 열 수 있어요
+const inTown = () => { const nd = M() && M().node; return !!(nd && nd.kind === "town" && !nd.arena); };
+const TOWN_MSG = "대회는 안전한 마을(⌂ 비하히롯 진영·엘림·시내산·요단강 등)에서만 열 수 있어요.";
+// 이 마을까지 오며 겪은 이야기에서만 문제를 내요
+function quizPool() {
+  BANK(); const R = window.RPG, nd = M().node, here = R.NODES.indexOf(nd);
+  let upTo = here, pool = [];
+  while (upTo < R.NODES.length) { pool = BANK.ni.map((ni, i) => ni <= upTo ? i : -1).filter(i => i >= 0); if (pool.length >= 5) break; upTo++; }
+  return pool;
+}
 const QT = 15000;
 async function startQuiz(n = 5) {
-  if (!joined || !qStale(quiz)) return; const b = BANK(); const idx = b.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, Math.min(n, b.length));
+  if (!joined || !qStale(quiz)) return;
+  if (!inTown()) { U().toast(TOWN_MSG); return; }
+  const pool = quizPool(); const idx = pool.sort(() => Math.random() - 0.5).slice(0, Math.min(n, pool.length));
   try { await room.child("quiz").set({ id: Math.random().toString(36).slice(2, 8), by: uid, qs: idx.join(","), i: 0, t: TS(), st: "run", sc: {} }); } catch (e) { U().toast("지금은 대회를 열 수 없어요. 잠시 후 다시 해 봐요."); return; }
   await room.child("qa").remove().catch(() => {});
 }
@@ -603,15 +616,15 @@ function contest() {
   const isH = true; let mode = contest.mode || 1, map = contest.map || 0; const T = contest.T || (contest.T = {});
   const ids = Object.keys(members);
   const names = window.RPG.ARENAS.map(a => a.name);
-  let h = `<button class="x" id="ctX">✕</button><h2>대회</h2>`;
+  let h = `<button class="x" id="ctX">✕</button><h2>대회</h2>${inTown() ? "" : `<p class="small" style="color:#d62828;margin:4px 0 8px">🏠 ${TOWN_MSG}</p>`}`;
   if (!isH) h += `<p>대회는 방장(선생님)이 열어요. 시작되면 자동으로 시합장이나 퀴즈 화면으로 가요.</p><div class="help">· <b>무술대회</b> 1:1 · 2:2 · 3:3. 시합용 체력으로 겨루고, 진짜 HP와 경험치는 잃지 않아요. 이긴 팀은 경험치와 아이템을 받아요.<br>· <b>신앙대회</b> 말씀 퀴즈 5문제. 빨리, 정확히 맞힌 1~3등은 상금과 아이템을 받아요.</div>`;
   else {
     const cnt = t => ids.filter(u => T[u] === t).length;
-    h += `<h3 class="cth">신앙대회 (말씀 퀴즈)</h3><p class="small" style="margin:2px 0 6px">누구나 대회를 열 수 있어요. 대회를 연 친구가 진행을 맡아요(끝날 때까지 방에 있어 주세요).</p><button class="btn" id="ctQ">${!qStale(quiz) ? "진행 중…" : "퀴즈 5문제 시작"}</button>
+    h += `<h3 class="cth">신앙대회 (말씀 퀴즈)</h3><p class="small" style="margin:2px 0 6px">누구나 대회를 열 수 있어요. 대회를 연 친구가 진행을 맡아요(끝날 때까지 방에 있어 주세요).</p><p class="small" style="margin:2px 0 6px">문제는 지금 마을까지 지나온 이야기에서 나와요.</p><button class="btn" id="ctQ" ${inTown() ? "" : "disabled"}>${!qStale(quiz) ? "진행 중…" : inTown() ? "퀴즈 5문제 시작" : "마을에서 열 수 있어요"}</button>
       <h3 class="cth">무술대회</h3><div class="ctm">${[1, 2, 3].map(n => `<button class="${mode === n ? "on" : ""}" data-m="${n}">${n}:${n}</button>`).join("")}</div>
       <div class="ctm">${names.map((n, i) => `<button class="${map === i ? "on" : ""}" data-p="${i}">${esc(n)}</button>`).join("")}</div>
       <div class="nlist">${ids.map(u => `<div class="nm"><span><b>${esc((members[u] || {}).n || "친구")}</b> Lv.${(members[u] || {}).lv || 1}</span><button data-t="r" data-u="${u}" class="${T[u] === "r" ? "tr" : ""}">빨강</button><button data-t="b" data-u="${u}" class="${T[u] === "b" ? "tb" : ""}">파랑</button></div>`).join("")}</div>
-      <p>빨강 ${cnt("r")}/${mode} · 파랑 ${cnt("b")}/${mode}</p><button class="btn" id="ctS" ${cnt("r") === mode && cnt("b") === mode && mStale(match) ? "" : "disabled"}>${!mStale(match) ? "경기 중…" : "무술대회 시작"}</button>`;
+      <p>빨강 ${cnt("r")}/${mode} · 파랑 ${cnt("b")}/${mode}</p><button class="btn" id="ctS" ${inTown() && cnt("r") === mode && cnt("b") === mode && mStale(match) ? "" : "disabled"}>${!mStale(match) ? "경기 중…" : "무술대회 시작"}</button>`;
   }
   U().card(h);
   $("ctX").onclick = () => U().closeCard();

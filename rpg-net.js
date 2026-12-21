@@ -133,11 +133,12 @@ function readyBtn() {
   const free = joined ? freeIds() : [];
   const show = joined && !myPt() && M() && M().mode === "play";
   if (!show) { if (b) b.hidden = true; return; }
-  if (!b) { b = document.createElement("button"); b.id = "pstart"; b.className = "nearG"; b.onclick = () => { setReady(!myReady); readyBtn(); }; const st = $("stage"); if (!st) return; st.appendChild(b); }
+  if (!b) { b = document.createElement("button"); b.id = "pstart"; b.onclick = () => { setReady(!myReady); readyBtn(); }; const st = $("stage"); if (!st) return; st.appendChild(b); }
   const ready = free.filter(u => u === uid ? myReady : members[u] && members[u].rd).length;
-  if (free.length < 2) { b.textContent = `👋 친구를 기다려요 (${Object.keys(members).length}/${MAXP}명)`; b.disabled = true; b.classList.remove("on"); b.hidden = false; return; }
+  const pill = $("netPill"); if (pill && !pill.hidden) { b.style.left = (pill.offsetLeft + pill.offsetWidth + 6) + "px"; b.style.top = pill.offsetTop + "px"; }
+  if (free.length < 2) { b.textContent = "👋 친구를 기다려요"; b.disabled = true; b.classList.remove("on"); b.hidden = false; return; }
   b.disabled = false;
-  b.textContent = myReady ? `⏳ 친구 기다리는 중 (${ready}/${free.length}) · 취소` : `🤝 연합게임 시작 (${ready}/${free.length} 준비)`;
+  b.textContent = myReady ? `⏳ 기다리는 중 ${ready}/${free.length} · 취소` : `▶ 플레이하기 ${ready}/${free.length}`;
   b.classList.toggle("on", myReady); b.hidden = false;
 }
 setInterval(() => {
@@ -213,13 +214,23 @@ async function listRooms() {
   const v = (await db.ref("lobby/" + HOME).get()).val() || {};
   const out = await Promise.all(Object.entries(v).map(async ([c, r]) => {
     let cnt = 0; try { cnt = Object.keys((await db.ref("rooms/" + c + "/members").get()).val() || {}).length; } catch (e) { cnt = -1; }
-    if (cnt === 0) { db.ref("lobby/" + HOME + "/" + c).remove().catch(() => {}); return null; }
+    if (cnt === 0 && Date.now() - (r.t || 0) > 1800000) { db.ref("lobby/" + HOME + "/" + c).remove().catch(() => {}); return null; }
     if (cnt < 0) { db.ref("lobby/" + HOME + "/" + c).remove().catch(() => {}); return null; }
     return { c, n: cleanName(r.n || "방"), cnt, t: r.t || 0 };
   }));
   return out.filter(Boolean).sort((a, b) => b.t - a.t);
 }
-let pend = null, roomName = ""; // 처음 화면에서 고른 방: { j: 코드 } 또는 { c: 새 방 이름 }
+let pend = null, roomName = "";
+async function makeRoom(name, who) {
+  await init();
+  name = cleanName(String(name || "").trim()).slice(0, 12); if (name === "친구") name = cleanName(who || "친구") + "의 방";
+  for (let i = 0; i < 8; i++) { const c = genCode();
+    try { await db.ref("rooms/" + c).update({ host: uid, created: TS() }); }
+    catch (e) { continue; }
+    await db.ref("lobby/" + HOME + "/" + c).set({ n: name, h: uid, t: TS() });
+    return c; }
+  throw new Error("방을 만들지 못했어요. 잠시 후 다시 해 보세요.");
+} // 처음 화면에서 고른 방: { j: 코드 } 또는 { c: 새 방 이름 }
 function setPending(p) { pend = p; }
 function roomListHtml(list) {
   return (list.length ? list.map(r => `<button class="srv room1" data-rc="${r.c}" ${r.cnt >= MAXP ? "disabled" : ""}><b>${esc(r.n)}</b><small>${r.cnt}/${MAXP}명${r.cnt >= MAXP ? " · 꽉 찼어요" : ""}</small></button>`).join("") : '<p class="small">아직 열린 방이 없어요. 새 방을 만들어 보세요!</p>');
@@ -530,7 +541,7 @@ function el(id, tag, parent, cls) { let e = $(id); if (!e) { e = document.create
 function ui() {
   const st = $("stage"); if (!st) return;
   const pill = el("netPill", "button"); pill.hidden = !joined;
-  if (joined) { pill.innerHTML = `${code === HOME ? esc(SRVNAME) : "방 <b>" + esc(code) + "</b>"} · ${Math.max(1, Object.keys(members).length)}명${muted[uid] ? " · 채팅 막힘" : ""}`; pill.onclick = () => panel(); }
+  if (joined) { pill.innerHTML = `${code === HOME ? esc(SRVNAME) : "<b>" + esc(roomName || "우리 방") + "</b>"} · ${Math.max(1, Object.keys(members).length)}/${MAXP}명${muted[uid] ? " · 채팅 막힘" : ""}`; pill.onclick = () => panel(); }
   const cb = el("chatBtn", "button"); cb.hidden = !joined || chatOpen; cb.innerHTML = "💬<small>채팅</small>"; { const hud = $("hud"); if (hud && cb.parentNode !== hud) hud.insertBefore(cb, $("menuB")); } cb.onclick = openChat;
   const pf = el("partyF"); const ids = joined ? partyIds() : [];
   pf.hidden = !ids.length;
@@ -600,7 +611,7 @@ function bindPanel() {
   const err = t => { const e = $("npE"); if (e) e.textContent = t; };
   if (!joined) {
     const go = async fn => { err("연결하는 중…"); try { await fn(); close(); gather(); } catch (e) { err(e.message || "연결하지 못했어요."); } };
-    $("npN").onclick = () => go(() => create($("npNm").value));
+    $("npN").onclick = async () => { err("방을 만드는 중…"); try { await makeRoom($("npNm").value, M().S.name); err("방을 만들었어요! 아래 목록에서 방 이름을 눌러 들어가요."); panel(null, true); } catch (e) { err(e.message || "방을 만들지 못했어요."); } };
     listRooms().then(list => { const el = $("npList"); if (!el) return; el.innerHTML = roomListHtml(list); el.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => go(() => join(b.dataset.rc))); }).catch(() => { const el = $("npList"); if (el) el.innerHTML = '<p class="small">방 목록을 불러오지 못했어요.</p>'; });
     $("npR").onclick = () => { panelOpen = false; ranking(); };
     return;
@@ -800,7 +811,7 @@ async function prayers() {
 }
 
 return {
-  mobScale, partyStarted, setReady, partyShare, listRooms, roomListHtml, setPending, get maxp() { return MAXP; }, create, join, leave, panel, gift, floorNear, pickNear, giftNear, dropOut, partyDone, partyCap, hasPw, checkPw, setSrvPw, claimJubilee, hub, together, solo, useServer, get serverName() { return SRVNAME; }, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
+  mobScale, partyStarted, setReady, partyShare, makeRoom, listRooms, roomListHtml, setPending, get maxp() { return MAXP; }, create, join, leave, panel, gift, floorNear, pickNear, giftNear, dropOut, partyDone, partyCap, hasPw, checkPw, setSrvPw, claimJubilee, hub, together, solo, useServer, get serverName() { return SRVNAME; }, send, clean, hit, support, enemies, pvpHit, arenaDead, contest, ranking, sendPrayer, prayers, isHost: () => joined && host === uid, count, nearby, bossWant, drawOthers, drawBubbles,
   role: () => role, others: others4ai, get joined() { return joined; }, get code() { return code; }, get uid() { return uid; }
 };
 })();

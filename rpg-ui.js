@@ -482,7 +482,7 @@ function titleMenu() {
     const mx = NET.maxp || 7;
     m.innerHTML = `<div class="tsv">${esc(s.name)} · 방을 골라요 (한 방 최대 ${mx}명)</div><div class="srvs" id="rmL"><p class="small" style="color:#fff">방 목록을 불러오는 중…</p></div><div class="pwbox"><input id="rmN" maxlength="12" placeholder="새 방 이름" autocomplete="off"><button id="rmC">새 방 만들기</button></div><p class="pwmsg" id="rmM">2명 이상 모이면 게임 화면에서 '연합게임 시작'을 모두 눌러요.</p><div class="row"><button id="rmR">↻ 새로고침</button><button id="rmBk">◀ 뒤로</button></div>`;
     $("rmBk").onclick = () => pickMode(s, k); $("rmR").onclick = () => pickRoom(s, k);
-    $("rmC").onclick = () => { NET.setPending({ c: $("rmN").value }); startGame(k); };
+    $("rmC").onclick = async () => { const nm = $("rmN").value, sv = M.load(); $("rmM").textContent = "방을 만드는 중…"; try { await NET.makeRoom(nm, sv && sv.name); A.sfx("buy"); pickRoom(s, k); setTimeout(() => { const e = $("rmM"); if (e) e.textContent = "방을 만들었어요! 방 이름을 눌러 들어가요."; }, 300); } catch (e) { A.sfx("no"); $("rmM").textContent = e.message || "방을 만들지 못했어요."; } };
     NET.listRooms().then(list => { const el = $("rmL"); if (!el) return; el.innerHTML = NET.roomListHtml(list); el.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => { A.sfx("pop"); NET.setPending({ j: b.dataset.rc }); startGame(k); }); })
       .catch(() => { const el = $("rmL"); if (el) el.innerHTML = '<p class="small" style="color:#fff">방 목록을 불러오지 못했어요. 새로고침을 눌러 주세요.</p>'; });
   };

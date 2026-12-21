@@ -378,3 +378,6 @@ body.touch.pt.padswap #rpad{justify-content:start}body.touch.pt.padswap #lpad{ju
 #pstart:disabled{opacity:.75;filter:grayscale(.3)}
 .srv.room1{width:100%;text-align:left}.srv.room1 small{float:right}
 #rmL{max-height:42vh;overflow:auto}
+
+#pstart{position:absolute;z-index:6;left:120px;top:8px;border:0;border-radius:14px;background:#ffd23f;color:#2b2340;font:16px Jua,sans-serif;padding:6px 12px;box-shadow:0 3px 0 rgba(0,0,0,.3);white-space:nowrap}
+#pstart.on{background:#7ad17a}

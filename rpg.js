@@ -901,7 +901,7 @@ function drawTent(x, y, t) { // 환전소 천막 + 돈 깃발
 }
 function drawNpc(n) {
   const N = R.NPCS[n.id]; const h = N.h || 106;
-  if (N.exchange) drawTent(n.x, n.y, n.t || 0);
+  if (N.exchange) { drawTent(n.x, n.y, n.t || 0); return; } // 환전소: 천막만 (사람 없음)
   c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(n.x, n.y, 28, 7, 0, 0, 7); c.fill();
   spr(c, N.img, n.x, n.y + 4 + Math.sin(n.t * 2) * 1, h, { flip: P.x < n.x - 20 && !/^n_(donkey)$/.test(N.img) ? false : false });
   tag(n.x, n.y + 22, N.name + (N.shop ? { arms: " · 무기", wear: " · 옷", food: " · 음식" }[N.shop] : N.well ? " · 쉼터" : ""), "rgba(30,24,70,.85)", N.shop || N.well ? "#ffe27a" : "#fff", 15);

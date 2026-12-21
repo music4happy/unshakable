@@ -217,19 +217,19 @@ function touching(m) { return Math.abs(P.x - m.x) < m.w * 0.36 + 18 && P.y > m.y
 // ---------- 보스: 아말렉 대장 ----------
 function upBoss(m, dt, dx) {
   const adx = Math.abs(dx); m.age = (m.age || 0) + dt;
-  if (!m.rage && m.age > 90) { m.rage = 1; m.atk *= 1.8; m.d = Object.assign({}, m.d, { spd: m.d.spd * 1.3 }); toast(`${m.d.name}이(가) 크게 화를 낸다! 친구들과 힘을 모아요!`); quake(10); A && A.sfx("horn"); } m.cd -= dt; m.cd2 = (m.cd2 || 7) - dt; m.cd3 = (m.cd3 || 11) - dt;
+  if (!m.rage && m.age > 90) { m.rage = 1; m.atk *= 1.8; m.d = Object.assign({}, m.d, { spd: m.d.spd * 1.3 }); toast(`${m.d.name}이(가) 크게 화를 낸다! 친구들과 힘을 모아요!`); quake(10); A && A.sfx("horn"); } m.cd -= dt; m.cd2 = (m.cd2 || 3) - dt; m.cd3 = (m.cd3 || 6) - dt;
   if (m.st === "wind") { m.actT -= dt; if (m.actT <= 0) { m.st = m.next; m.actT = m.next === "charge" ? 0.8 : 0.25; if (m.next === "swing") A && A.sfx("swing"); if (m.next === "charge") A && A.sfx("horn"); } return gravMob(m, dt); }
-  if (m.st === "swing") { m.actT -= dt; if (!m.didHit && Math.abs(P.x - (m.x + m.dir * 90)) < 120 && P.y > m.y - 200) { m.didHit = true; hurtP(m.atk * bossMul(), m.x, { kb: 2 }); } if (m.actT <= 0) { m.st = "walk"; m.cd = 1.6; } return gravMob(m, dt); }
+  if (m.st === "swing") { m.actT -= dt; if (!m.didHit && Math.abs(P.x - (m.x + m.dir * 90)) < 120 && P.y > m.y - 200) { m.didHit = true; hurtP(m.atk * bossMul(), m.x, { kb: 2 }); } if (m.actT <= 0) { m.st = "walk"; m.cd = 1.0; } return gravMob(m, dt); }
   if (m.st === "charge") { m.actT -= dt; m.x += m.dir * 560 * dt; if (Math.random() < 0.5) dust(m.x - m.dir * 40, G, 2); if (!m.didHit && touching(m)) { m.didHit = true; hurtP(m.atk * 1.2 * bossMul(), m.x, { kb: 2.4 }); } if (m.actT <= 0 || m.x <= Z.boss.arena[0] + 70 || m.x >= Z.boss.arena[1] - 70) { m.st = "walk"; m.cd = 1; } clampMob(m); return gravMob(m, dt); }
   if (m.st === "slam") { m.vy += 1900 * dt; m.y += m.vy * dt; m.x += m.dir * 160 * dt; if (m.y >= G) { m.y = G; m.vy = 0; m.st = "walk"; m.cd = 1.2; quake(10); A && A.sfx("quake");
       [-1, 1].forEach(s => shots.push({ k: "wave", x: m.x + s * 60, y: G, vx: s * 460, vy: 0, g: 0, life: 1.6, dmg: m.atk * 0.9, foe: 1 })); } clampMob(m); return; }
   // 걷기
   m.didHit = false; m.dir = Math.sign(dx) || 1;
   if (m.hp < m.max * 0.5 && !m.summoned) { m.summoned = true; toast("아말렉 대장이 부하들을 불렀다!"); for (let i = 0; i < 2; i++) { const r = mkMob("raider", 9, Z.boss.arena[1] - 60 - i * 80); r.x1 = Z.boss.arena[0]; r.x2 = Z.boss.arena[1]; mobs.push(r); } }
-  if (m.cd3 <= 0) { m.cd3 = rnd(9, 12); m.st = "slam"; m.vy = -980; m.y -= 2; telegraph(m); return; }
-  if (m.cd2 <= 0 && adx > 220) { m.cd2 = rnd(6, 8); m.st = "wind"; m.next = "charge"; m.actT = 0.6; telegraph(m); return; }
+  if (m.cd3 <= 0) { m.cd3 = rnd(6, 8.5); m.st = "slam"; m.vy = -980; m.y -= 2; telegraph(m); return; }
+  if (m.cd2 <= 0 && adx > 200) { m.cd2 = rnd(3.5, 5.5); m.st = "wind"; m.next = "charge"; m.actT = 0.6; telegraph(m); return; }
   if (adx < 170 && m.cd <= 0) { m.st = "wind"; m.next = "swing"; m.actT = 0.55; telegraph(m); return; }
-  m.x += m.dir * m.d.spd * (m.hp < m.max * 0.5 ? 1.3 : 1) * dt; clampMob(m); gravMob(m, dt);
+  m.x += m.dir * Math.max(120, m.d.spd) * (m.hp < m.max * 0.5 ? 1.3 : 1) * dt; clampMob(m); gravMob(m, dt);
   if (!P.dead && m.hitCd <= 0 && touching(m)) { m.hitCd = 1; hurtP(m.atk * 0.6 * bossMul(), m.x, { kb: 1.6 }); }
 }
 function telegraph(m) { m.warn = 0.5; }
@@ -730,9 +730,9 @@ function update(dt) {
   // 병거
   const q = curQ();
   if (Z.chariot && q && q.chariot && qs(q.id) === 1) {
-    if (!chariot && P.x > Z.chariot.from) { chariot = { x: P.x - 760, t: 0 }; A && A.sfx("horn"); toast("병거가 쫓아온다! 오른쪽으로 달려요!"); }
+    if (!chariot && P.x > Z.chariot.from) { chariot = { x: P.x - Math.min(760, VW * 0.5 + 40), t: 0 }; quake(6); A && A.sfx("horn"); toast("병거가 쫓아온다! 오른쪽으로 달려요!"); }
     if (chariot) {
-      chariot.t += dt; chariot.x += 255 * dt; if (P.x - chariot.x > 820) chariot.x = P.x - 820;
+      chariot.t += dt; chariot.x += 265 * dt; const lag = Math.min(820, VW * 0.5 + 50); if (P.x - chariot.x > lag) chariot.x = P.x - lag; if (Math.random() < 0.04) quake(3); // 화면 왼쪽 끝에서 바짝 쫓아와요
       if (Math.random() < 0.6) dust(chariot.x - 60, G, 1);
       if (!P.dead && P.inv <= 0 && Math.abs(chariot.x + 70 - P.x) < 90 && P.y > G - 110) { hurtP(SS.hp * 0.22 * 60 / 40, chariot.x - 200, { kb: 2.2 }); chariot.x -= 420; }
       if (P.x >= q.x) { // 바다가 덮인다
@@ -935,8 +935,19 @@ function drawMob(m) {
   if (m.k === "whirl") sy = 1 + Math.sin(m.t * 20) * 0.04;
   if (m.warn > 0) { m.warn -= 1 / 60; c.save(); c.globalAlpha = 0.5; c.fillStyle = "#ff3b3b"; c.beginPath(); c.arc(m.x, m.y - m.h * 0.55, m.h * 0.6, 0, 7); c.fill(); c.restore(); }
   if (m === boss && m.st === "wind") { c.save(); c.globalAlpha = 0.4 + 0.3 * Math.sin(T * 30); c.fillStyle = "#ff3b3b"; c.beginPath(); c.ellipse(m.x + m.dir * 90, G, 120, 16, 0, 0, 7); c.fill(); c.restore(); }
+  // 보스 몸짓: 숨쉬기 · 걸음 들썩임 · 기 모으기 떨림 · 돌진 · 내려치기
+  let bx = 0, by = 0;
+  if (m === boss && !m.dead) {
+    const mv = Math.abs(m.x - (m._px == null ? m.x : m._px)); m._px = m.x;
+    sy = 1 + Math.sin(T * 3.2) * 0.035;
+    if (m.st === "walk" && mv > 0.2) { by = -Math.abs(Math.sin(T * 9)) * 12; rot = Math.sin(T * 9) * 0.05; }
+    else if (m.st === "wind") { bx = Math.sin(T * 70) * 4; rot = -0.14 * m.dir; sy = 0.94; }
+    else if (m.st === "charge") { rot = 0.2 * m.dir; by = -Math.abs(Math.sin(T * 16)) * 6; }
+    else if (m.st === "swing") { rot = 0.32 * m.dir; }
+    else if (m.st === "slam") { sy = 1.06; }
+  }
   if (d.tint) c.filter = d.tint;
-  spr(c, d.img, m.x, rot ? m.y - m.h / 2 : m.y + 4, m.h, { flip, rot, center: !!rot, sy, flash: m.flash > 0 ? 0.8 : 0 });
+  spr(c, d.img, m.x + bx, (rot ? m.y - m.h / 2 : m.y + 4) + by, m.h, { flip, rot, center: !!rot, sy, flash: m.flash > 0 ? 0.8 : 0 });
   if (d.tint) c.filter = "none";
   if (m.horn > 0 || (m.stun > 0.2 && m !== boss)) { c.fillStyle = "#ffe27a"; for (let i = 0; i < 3; i++) { const a = T * 6 + i * 2.1; c.beginPath(); c.arc(m.x + Math.cos(a) * 24, m.y - m.h - 6 + Math.sin(a) * 6, 4, 0, 7); c.fill(); } }
   c.restore();

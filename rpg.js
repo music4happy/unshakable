@@ -547,6 +547,7 @@ function talkTo(id) {
     if (st === 2 && (q.turnIn || q.giver) === id) return complete(q);
   }
   if (N.shop) return UI().shop(N.shop, id);
+  if (N.exchange) return UI().exchange();
   if (N.well) { recalc(); S.hp = SS.hp; S.fp = SS.fp; P.poison = 0; S.cp = { node: node.id, zone: zi, x: npcs.find(n => n.id === id).x + 60 }; save(); A && A.sfx("heal"); heal(0); return UI().say(id, [N.idle, "HP와 신앙심이 모두 찼어요. 여기까지 저장했어요!"]); }
   UI().say(id, [N.idle || "…"]);
 }

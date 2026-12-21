@@ -381,3 +381,5 @@ body.touch.pt.padswap #rpad{justify-content:start}body.touch.pt.padswap #lpad{ju
 
 #pstart{position:absolute;z-index:6;left:120px;top:8px;border:0;border-radius:14px;background:#ffd23f;color:#2b2340;font:16px Jua,sans-serif;padding:6px 12px;box-shadow:0 3px 0 rgba(0,0,0,.3);white-space:nowrap}
 #pstart.on{background:#7ad17a}
+
+#tmenu .slots2 .srv b{font-size:17px;white-space:nowrap}

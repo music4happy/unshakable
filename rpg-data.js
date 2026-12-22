@@ -702,8 +702,11 @@ const ITEMNAME = { manna: "만나", scroll: "축복 두루마리" };
 // 새 교회 서버를 열 때: open: 1, room(5글자 방 코드)을 정하고 DB 규칙에도 방 코드를 추가합니다.
 const SERVERS = [
   { id: "chak", name: "착한이웃 서버", sub: "착한이웃교회 · 천안 백석동", room: "AMEN7", open: 1 },
-  { id: "s2", name: "서버 2", sub: "오픈 준비중" }, { id: "s3", name: "서버 3", sub: "오픈 준비중" },
-  { id: "s4", name: "서버 4", sub: "오픈 준비중" }, { id: "s5", name: "서버 5", sub: "오픈 준비중" }, { id: "s6", name: "서버 6", sub: "오픈 준비중" }
+  { id: "s2", name: "베다니 서버", sub: "베다니교회", room: "BETH2", open: 1 },
+  { id: "s3", name: "워싱턴 서버", sub: "워싱턴교회", room: "WASH3", open: 1 },
+  { id: "s4", name: "예닮 서버", sub: "예닮교회", room: "YEDM4", open: 1 },
+  { id: "s5", name: "효성 서버", sub: "효성교회", room: "HYSG5", open: 1 },
+  { id: "s6", name: "서버 6", sub: "오픈 준비중" }
 ];
 window.RPG = { SERVERS, ARENAS, G, CLASSES, ITEMS, WT_NAME, MOBS, NPCS, PROLOGUE, CH, NODES, ITEMNAME,
   title: "언쉐이커블", sub: "UNSHAKABLE · 구약 성경 RPG", motto: "그러므로 우리가 흔들리지 않는 나라를 받았은즉", mottoRef: "히브리서 12장 28절 일부" };

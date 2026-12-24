@@ -89,6 +89,7 @@ function curQ() { return nq().find(q => qs(q.id) < 3); }
 function ownUnlocked(id) {
   const i = R.NODES.findIndex(n => n.id === id), n = R.NODES[i];
   if (!n || n.kind === "locked") return false; if (i === 0) return true;
+  if (n.minLv && !S.admin && S.lv < n.minLv) return false; // 왕국: Lv.40 이상
   return !!S.clear[R.NODES[i - 1].id];
 }
 // 내가 갈 수 있는 가장 먼 곳 (번호)
@@ -125,6 +126,7 @@ function enter(id, zone = 0, x = null, opt = {}) {
   mode = "play";
   if (A) { A.play(A.has && A.has(node.id) ? node.id : (node.song || "desert")); }
   if (!opt.quiet) UI().place(Z.name, node.zones.length > 1 ? `${node.name} ${zi + 1}/${node.zones.length}` : (R.CH.find(ch => ch.id === node.ch) || {}).name || "");
+  if (node.party && !opt.quiet) setTimeout(() => { if (soloK()) toast("왕국의 적은 아주 강해요! 혼자서는 이길 수 없어요. 연합 친구와 함께 오세요."); }, 1800);
   UI().quest(); UI().hud(); save();
 }
 function travel(id) { if (!unlocked(id)) return false; const n = NODE(id); enter(id, 0, null); return true; }
@@ -225,7 +227,7 @@ function upBoss(m, dt, dx) {
       [-1, 1].forEach(s => shots.push({ k: "wave", x: m.x + s * 60, y: G, vx: s * 460, vy: 0, g: 0, life: 1.6, dmg: m.atk * 0.9, foe: 1 })); } clampMob(m); return; }
   // 걷기
   m.didHit = false; m.dir = Math.sign(dx) || 1;
-  if (m.hp < m.max * 0.5 && !m.summoned) { m.summoned = true; toast("아말렉 대장이 부하들을 불렀다!"); for (let i = 0; i < 2; i++) { const r = mkMob("raider", 9, Z.boss.arena[1] - 60 - i * 80); r.x1 = Z.boss.arena[0]; r.x2 = Z.boss.arena[1]; mobs.push(r); } }
+  if (m.hp < m.max * 0.5 && !m.summoned) { m.summoned = true; toast(`${m.d.name}이(가) 부하들을 불렀다!`); for (let i = 0; i < 2; i++) { const r = mkMob(m.d.minion || "raider", m.d.minion ? m.lv : 9, Z.boss.arena[1] - 60 - i * 80); r.x1 = Z.boss.arena[0]; r.x2 = Z.boss.arena[1]; mobs.push(r); } }
   if (m.cd3 <= 0) { m.cd3 = rnd(6, 8.5); m.st = "slam"; m.vy = -980; m.y -= 2; telegraph(m); return; }
   if (m.cd2 <= 0 && adx > 200) { m.cd2 = rnd(3.5, 5.5); m.st = "wind"; m.next = "charge"; m.actT = 0.6; telegraph(m); return; }
   if (adx < 170 && m.cd <= 0) { m.st = "wind"; m.next = "swing"; m.actT = 0.55; telegraph(m); return; }
@@ -233,6 +235,8 @@ function upBoss(m, dt, dx) {
   if (!P.dead && m.hitCd <= 0 && touching(m)) { m.hitCd = 1; hurtP(m.atk * 0.6 * bossMul(), m.x, { kb: 1.6 }); }
 }
 function telegraph(m) { m.warn = 0.5; }
+// 왕국(연합 전용 지역)에서 같은 지역에 연합 친구가 없으면 true
+function soloK() { return !!(node && node.party && !node.arena && !S.admin && !(window.NET && NET.mobScale && NET.mobScale() >= 2)); }
 const bossMul = () => hands > 0.5 ? 0.75 : hands < 0.25 ? 1.4 : 1;
 const handMul = () => !boss ? 1 : hands > 0.5 ? 1.4 : hands < 0.25 ? 0.6 : 1;
 function startBoss() {
@@ -249,6 +253,7 @@ function jump() {
 }
 function hurtP(raw, fromX, o = {}) {
   if (P.dead || P.inv > 0 || P.dash > 0) return;
+  if (soloK()) raw *= 2.5; // 왕국: 혼자면 훨씬 아프게
   if (P.guard > 0) { A && A.sfx("block"); spark(P.x, P.y - 60, "#bfe6ff", 8); P.inv = 0.4; return; }
   const def = SS.def * (1 + fb()) * (P.brave > 0 ? 1.3 : 1) * (P.buffD > 0 ? 1.35 : 1);
   let d = Math.max(1, Math.round(raw * 60 / (60 + def * 3) * rnd(0.9, 1.1)));
@@ -373,6 +378,7 @@ function dmgMob(m, mult, o = {}) {
   if (m.d.prayOnly && !o.pray) { if (!m.tip || T - m.tip > 1.5) { m.tip = T; nums.push({ x: m.x, y: m.y - m.h - 10, v: "기도로!", t: 0, col: "#ffe27a", sm: 1 }); } return; }
   let d = SS.atk * mult * (1 + fb()) * (P.brave > 0 ? 1.3 : 1) * (P.buffA > 0 ? 1.3 : 1) * rnd(0.9, 1.1) * (m === boss ? handMul() : 1);
   d *= 50 / (50 + m.df * 2);
+  if (soloK()) { d *= 0.2; if (!m.tipS || T - m.tipS > 2.5) { m.tipS = T; nums.push({ x: m.x, y: m.y - m.h - 40, v: "혼자서는 역부족! 연합 친구와 함께", t: 0, col: "#ffb3b3", sm: 1 }); } }
   const crit = !o.pray && Math.random() < SS.crit; if (crit) d *= 1.6;
   d = Math.max(1, Math.round(d)); if (o.pray) d = m.hp;
   m.hp -= d; m.flash = 0.14; m.stun = Math.max(m.stun, m === boss ? 0.04 : 0.28); m.kbv = (o.dir || 1) * (m === boss ? 40 : 300) * (o.kb || 1);
@@ -627,7 +633,7 @@ function checkClear() {
   S.clear[node.id] = 1; save();
   const i = R.NODES.indexOf(node), nx = R.NODES[i + 1];
   setTimeout(() => {
-    A && A.jingle("clear"); UI().banner(`${node.name} 클리어!`, nx && nx.kind !== "locked" ? `지도에 '${nx.name}'이(가) 열렸어요` : nx ? "다음 장은 곧 열려요" : "");
+    A && A.jingle("clear"); UI().banner(`${node.name} 클리어!`, nx && nx.minLv && !S.admin && S.lv < nx.minLv ? `Lv.${nx.minLv}이 되면 '${nx.name}'에 갈 수 있어요 (연합 전용)` : nx && nx.kind !== "locked" ? `지도에 '${nx.name}'이(가) 열렸어요` : nx ? "다음 장은 곧 열려요" : "");
     for (let k = 0; k < 50; k++) parts.push({ x: P.x + rnd(-300, 300), y: P.y - rnd(200, 400), vx: rnd(-60, 60), vy: rnd(40, 160), life: 2, max: 2, col: ["#ffd23f", "#ff6b8b", "#7fd4ff", "#9dffb0"][k % 4], sz: rnd(4, 8), g: 80, ty: "conf" });
   }, 600);
   const nd = node; setTimeout(() => { if (UI().review) UI().review(nd); }, 3200);

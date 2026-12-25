@@ -383,3 +383,5 @@ body.touch.pt.padswap #rpad{justify-content:start}body.touch.pt.padswap #lpad{ju
 #pstart.on{background:#7ad17a}
 
 #tmenu .slots2 .srv b{font-size:17px;white-space:nowrap}
+
+.mtabs{gap:4px}.mtabs button{padding:5px 8px;font-size:15px}

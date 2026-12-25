@@ -126,7 +126,7 @@ function enter(id, zone = 0, x = null, opt = {}) {
   mode = "play";
   if (A) { A.play(A.has && A.has(node.id) ? node.id : (node.song || "desert")); }
   if (!opt.quiet) UI().place(Z.name, node.zones.length > 1 ? `${node.name} ${zi + 1}/${node.zones.length}` : (R.CH.find(ch => ch.id === node.ch) || {}).name || "");
-  if (node.party && !opt.quiet) setTimeout(() => { if (soloK()) toast("왕국의 적은 아주 강해요! 혼자서는 이길 수 없어요. 연합 친구와 함께 오세요."); }, 1800);
+  if (node.party && !opt.quiet && (Z.mobs || []).length) setTimeout(() => { if (soloK()) toast("이 지역의 적은 아주 강해요! 혼자서는 이길 수 없어요. 연합 친구와 함께 오세요."); }, 1800);
   UI().quest(); UI().hud(); save();
 }
 function travel(id) { if (!unlocked(id)) return false; const n = NODE(id); enter(id, 0, null); return true; }

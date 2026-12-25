@@ -367,20 +367,20 @@ function map(fromTitle) {
   const JI = R.NODES.findIndex(n => n.id === "jericho");
   const curI = R.NODES.findIndex(n => n.id === (mapSel || S.node));
   const KI = R.NODES.findIndex(n => n.ch === 5);
-  const XI = R.NODES.findIndex(n => n.ch === 6);
-  if (mapPg == null) mapPg = XI >= 0 && curI >= XI ? 3 : KI >= 0 && curI >= KI ? 2 : curI > JI ? 1 : 0;
-  const cnOpen = !!S.clear.jericho || !!S.admin, kgOpen = !!S.clear.gaza || !!S.admin, exOpen = !!S.clear.zion || !!S.admin;
-  const later = mapPg >= 4;
-  const shut = (mapPg === 1 && !cnOpen) || (mapPg === 2 && !kgOpen) || (mapPg === 3 && !exOpen);
-  const NS = later ? [] : mapPg === 3 ? R.NODES.filter(n => n.ch === 6) : mapPg === 2 ? R.NODES.filter(n => n.ch === 5) : mapPg ? R.NODES.filter((n, i) => i >= JI && n.ch <= 4) : R.NODES.slice(0, JI + 1);
+  const XI = R.NODES.findIndex(n => n.ch === 6), RI = R.NODES.findIndex(n => n.ch === 7);
+  if (mapPg == null) mapPg = RI >= 0 && curI >= RI ? 4 : XI >= 0 && curI >= XI ? 3 : KI >= 0 && curI >= KI ? 2 : curI > JI ? 1 : 0;
+  const cnOpen = !!S.clear.jericho || !!S.admin, kgOpen = !!S.clear.gaza || !!S.admin, exOpen = !!S.clear.zion || !!S.admin, rmOpen = !!S.clear.nehwall || !!S.admin;
+  const later = mapPg >= 5;
+  const shut = (mapPg === 1 && !cnOpen) || (mapPg === 2 && !kgOpen) || (mapPg === 3 && !exOpen) || (mapPg === 4 && !rmOpen);
+  const NS = later ? [] : mapPg === 4 ? R.NODES.filter(n => n.ch === 7) : mapPg === 3 ? R.NODES.filter(n => n.ch === 6) : mapPg === 2 ? R.NODES.filter(n => n.ch === 5) : mapPg ? R.NODES.filter((n, i) => i >= JI && n.ch <= 4) : R.NODES.slice(0, JI + 1);
   const XY = n => mapPg ? [(n.x - 0.5) * 2, n.y * 2] : [n.x, n.y];
   $("mbox").classList.toggle("cn", mapPg >= 1);
   let tb = $("mTabs"); if (!tb) { tb = document.createElement("div"); tb.id = "mTabs"; tb.className = "mtabs"; $("mbox").parentNode.insertBefore(tb, $("mbox")); }
-  tb.innerHTML = [["출애굽", 1], ["가나안", cnOpen], ["왕국", kgOpen], ["포로·귀환", exOpen]].map(([t, op], i) => `<button class="${mapPg === i ? "on" : ""}" data-pg="${i}">${t}${op ? "" : " 🔒"}</button>`).join("");
+  tb.innerHTML = [["출애굽", 1], ["가나안", cnOpen], ["왕국", kgOpen], ["포로·귀환", exOpen], ["로마", rmOpen]].map(([t, op], i) => `<button class="${mapPg === i ? "on" : ""}" data-pg="${i}">${t}${op ? "" : " 🔒"}</button>`).join("");
   tb.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { mapPg = +b.dataset.pg; A.sfx("pop"); map(mapFromTitle); });
   let cover = $("mCover"); if (!cover) { cover = document.createElement("div"); cover.id = "mCover"; cover.className = "mcover"; $("mbox").append(cover); }
   cover.hidden = !(later || shut);
-  cover.innerHTML = mapPg === 2 ? "<b>🔒</b><p>이스라엘 왕국 지도</p><p class='mlast'>가나안의 마지막 정벌<br><b class='mq'>블레셋 가사 · 삼손의 마지막 싸움</b><br>\"이번만 나를 강하게 하사\"<br><small>(사사기 16장 28절 일부)</small><br>을 이기면 열려요<br><b>Lv.40 이상 · 연합 전용</b></p>" : mapPg === 3 ? "<b>🔒</b><p>포로와 귀환 지도</p><p class='mlast'>왕국의 마지막 정벌<br><b class='mq'>예루살렘 · 앗수르 군대를 물리침</b><br>\"이 밤에 여호와의 사자가 나와서<br>앗수르 진영에서 군사 십팔만 오천 명을 친지라\"<br><small>(열왕기하 19장 35절 일부)</small><br>을 이기면 열려요<br><b>Lv.50 이상 · 연합 전용</b></p>" : "<b>🔒</b><p>여리고 성을 무너뜨리면<br>가나안 지도가 열려요</p>";
+  cover.innerHTML = mapPg === 2 ? "<b>🔒</b><p>이스라엘 왕국 지도</p><p class='mlast'>가나안의 마지막 정벌<br><b class='mq'>블레셋 가사 · 삼손의 마지막 싸움</b><br>\"이번만 나를 강하게 하사\"<br><small>(사사기 16장 28절 일부)</small><br>을 이기면 열려요<br><b>Lv.40 이상 · 연합 전용</b></p>" : mapPg === 3 ? "<b>🔒</b><p>포로와 귀환 지도</p><p class='mlast'>왕국의 마지막 정벌<br><b class='mq'>예루살렘 · 앗수르 군대를 물리침</b><br>\"이 밤에 여호와의 사자가 나와서<br>앗수르 진영에서 군사 십팔만 오천 명을 친지라\"<br><small>(열왕기하 19장 35절 일부)</small><br>을 이기면 열려요<br><b>Lv.50 이상 · 연합 전용</b></p>" : mapPg === 4 ? "<b>🔒</b><p>로마 제국 지도</p><p class='mlast'>포로와 귀환의 마지막 이야기<br><b class='mq'>성벽 재건 · 오십이 일 만에</b><br>\"여호와로 인하여 기뻐하는 것이 너희의 힘이니라\"<br><small>(느헤미야 8장 10절 일부)</small><br>을 이기면 열려요<br><b>Lv.60 이상 · 연합 전용</b></p>" : "<b>🔒</b><p>여리고 성을 무너뜨리면<br>가나안 지도가 열려요</p>";
   const svg = $("msvg"); let lines = "";
   [1, 2, 3].forEach(ch => { const ns = R.NODES.filter(n => n.ch === ch); const all = R.NODES; 
     for (let i = 0; i < all.length - 1; i++) { const a = all[i], b = all[i + 1]; const open = M.unlocked(b.id); lines += `<line x1="${a.x * 1000}" y1="${a.y * 1000}" x2="${b.x * 1000}" y2="${b.y * 1000}" stroke="${open ? "#fff3c4" : "rgba(60,40,20,.55)"}" stroke-width="${open ? 6 : 4}" stroke-dasharray="${open ? "14 10" : "6 10"}" stroke-linecap="round"/>`; } });
